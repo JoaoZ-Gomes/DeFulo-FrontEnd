@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:defulo/core/theme/app_theme.dart';
+import 'package:defulo/shared/widgets/connectivity_banner.dart';
 import 'relatorios_screen.dart';
 import '../../usuario/screens/perfil_screen.dart';
 
@@ -20,6 +21,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         title: const Text('DeFulo'),
         elevation: 0,
         actions: [
+          // Indicador de status de conectividade
+          const ConnectivityBanner(),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () {

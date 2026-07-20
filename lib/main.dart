@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/auth_service.dart';
+import 'shared/widgets/connectivity_wrapper.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/fazenda/screens/fazendas_screen.dart';
@@ -12,7 +13,7 @@ import 'features/usuario/screens/perfil_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Inicializar serviços
+  // Inicializar outros serviços
   // await initializeServices();
   
   runApp(
@@ -40,7 +41,8 @@ class DeFuloApp extends ConsumerWidget {
         loading: () => const _SplashScreen(),
         error: (err, stack) => _ErrorScreen(error: err.toString()),
         data: (user) => user != null 
-          ? const MainTabScreen() 
+          // Envolver com ConnectivityWrapper para monitorar conexão
+          ? const ConnectivityWrapper(child: MainTabScreen())
           : const LoginScreen(),
       ),
     );

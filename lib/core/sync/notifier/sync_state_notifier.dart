@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../engine/sync_engine.dart';
+import '../../connectivity/connectivity_providers.dart';
 
 /// Estados possíveis do sync na UI
 enum SyncState {
@@ -213,16 +214,18 @@ final lastSyncTimeProvider = FutureProvider<DateTime?>((ref) async {
   return null;
 });
 
-/// Provider com indicador se está online
+/// Provider com indicador se está online.
+/// Delega para o connectivityStatusProvider do ConnectivityService.
 final isOnlineProvider = StreamProvider<bool>((ref) {
-  // TODO: Obter do ConnectivityService
-  throw UnimplementedError('ConnectivityService não disponível');
+  final service = ref.watch(connectivityServiceProvider);
+  return service.onlineStateStream;
 });
 
-/// Provider com latência atual
+/// Provider com latência atual em milissegundos.
+/// Delega para o latencyStream do ConnectivityService.
 final latencyProvider = StreamProvider<int>((ref) {
-  // TODO: Obter do ConnectivityService
-  throw UnimplementedError('ConnectivityService não disponível');
+  final service = ref.watch(connectivityServiceProvider);
+  return service.latencyStream;
 });
 
 /// Provider para disparar sync automático periodicamente
