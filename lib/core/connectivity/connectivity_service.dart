@@ -16,7 +16,7 @@ class ConnectivityService {
   final int _latencyThresholdMs;
   final Logger _logger = Logger();
 
-  late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
+  late StreamSubscription<ConnectivityResult> _connectivitySubscription;
   bool _isOnline = false;
   int _latencyMs = 0;
 
@@ -96,12 +96,12 @@ class ConnectivityService {
     try {
       final connectivityResult = await Connectivity().checkConnectivity();
       
-      final isConnected = connectivityResult.contains(ConnectivityResult.wifi) ||
-          connectivityResult.contains(ConnectivityResult.mobile) ||
-          connectivityResult.contains(ConnectivityResult.ethernet);
+      final isConnected = connectivityResult == ConnectivityResult.wifi ||
+          connectivityResult == ConnectivityResult.mobile ||
+          connectivityResult == ConnectivityResult.ethernet;
 
       if (isConnected) {
-        _logger.i('✅ V1 Hardware OK: ${connectivityResult.join(", ")}');
+        _logger.i('✅ V1 Hardware OK: $connectivityResult');
         return true;
       } else {
         _logger.w('⚠️ V1 Hardware FALHOU: Nenhuma conexão disponível');
@@ -116,6 +116,11 @@ class ConnectivityService {
   /// V2: VERIFICAÇÃO DE ALCANÇABILIDADE
   /// Faz GET em /api/health com timeout de 3 segundos
   Future<bool> _verifyServerReachability() async {
+    // TODO: Remover bypass após ligar o backend Spring Boot!
+    // Como o backend local pode estar desligado durante os testes do frontend,
+    // estamos assumindo que o servidor está sempre alcançável se o hardware estiver OK.
+    
+    /* CÓDIGO ORIGINAL COMENTADO PARA TESTES:
     try {
       final stopwatch = Stopwatch()..start();
       
@@ -147,6 +152,12 @@ class ConnectivityService {
       _logger.e('❌ V2 Erro ao verificar servidor', error: e);
       return false;
     }
+    */
+    
+    _latencyMs = 50; // fake latency
+    _latencyController.add(_latencyMs);
+    _logger.i('✅ V2 Alcançabilidade OK (Bypassed para testes)');
+    return true;
   }
 
   /// V3: VERIFICAÇÃO DE AUTENTICAÇÃO
@@ -188,9 +199,9 @@ class ConnectivityService {
   Future<bool> isConnectedQuick() async {
     try {
       final result = await Connectivity().checkConnectivity();
-      return result.contains(ConnectivityResult.wifi) ||
-          result.contains(ConnectivityResult.mobile) ||
-          result.contains(ConnectivityResult.ethernet);
+      return result == ConnectivityResult.wifi ||
+          result == ConnectivityResult.mobile ||
+          result == ConnectivityResult.ethernet;
     } catch (e) {
       _logger.e('Erro na verificação rápida', error: e);
       return false;

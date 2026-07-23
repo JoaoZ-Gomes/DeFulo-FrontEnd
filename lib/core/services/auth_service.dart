@@ -5,8 +5,14 @@ class Usuario {
   final String id;
   final String nome;
   final String email;
+  final String role;
 
-  Usuario({required this.id, required this.nome, required this.email});
+  Usuario({
+    required this.id, 
+    required this.nome, 
+    required this.email,
+    this.role = 'engenheiro',
+  });
 }
 
 class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
@@ -16,8 +22,12 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
     state = const AsyncValue.loading();
     // Simula um delay de rede
     await Future.delayed(const Duration(seconds: 1));
-    // Aceita qualquer credencial para preview
-    state = AsyncValue.data(Usuario(id: '1', nome: 'Produtor', email: email));
+    state = AsyncValue.data(Usuario(
+      id: '1', 
+      nome: 'Produtor', 
+      email: email,
+      role: 'engenheiro',
+    ));
   }
 
   void logout() {
