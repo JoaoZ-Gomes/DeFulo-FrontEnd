@@ -53,6 +53,77 @@ class EventosManejosLocal extends Table {
 }
 
 // ============================================================================
+// MÓDULO: INSPEÇÃO FITOSSANITÁRIA E CADERNO DE MONITORAMENTO
+// ============================================================================
+
+/// Tabela local de Inspeções de Campo (Laudo Técnico Fitossanitário).
+///
+/// Regra Local-First: O salvamento aqui acontece em < 10ms e libera o
+/// agrônomo imediatamente. A sincronização com o servidor ocorre em
+/// background via [SyncQueue] quando a conectividade for restaurada.
+///
+/// Campos agronômicos:
+/// - [estagioFenologico]: ex. 'VEGETATIVO', 'FLORESCIMENTO', 'MATURACAO'
+/// - [nivelInfestacao]: escala de 'AUSENTE' a 'CRITICO' para tomada de decisão
+/// - [pragas]: JSON array com nomes das pragas/doenças detectadas
+/// - [recomendacaoManejo]: prescrição técnica do agrônomo
+/// - [fotoPathLocal]: caminho do arquivo de imagem no dispositivo
+/// - [statusSync]: 'PENDING' | 'SYNCED' | 'ERROR' — controla ícone na lista
+class InspecoesCampoLocal extends Table {
+  /// ID local autoincrement — gerado pelo SQLite sem depender de internet
+  IntColumn get id => integer().primaryKey().autoIncrement()();
+
+  /// ID remoto do servidor — preenchido APÓS sincronização bem-sucedida
+  IntColumn get idRemote => integer().nullable()();
+
+  /// Referência à fazenda (requerida para hierarquia correta dos dados)
+  IntColumn get fazendaId =>
+      integer().customConstraint('REFERENCES fazendas_local(id)')();
+
+  /// Referência ao talhão inspecionado
+  IntColumn get talhaoId =>
+      integer().customConstraint('REFERENCES talhoes_local(id)')();
+
+  /// Estágio fenológico da cultura no momento da inspeção
+  /// Valores: 'GERMINACAO' | 'VEGETATIVO' | 'FLORESCIMENTO' |
+  ///          'ENCHIMENTO_GRAOS' | 'MATURACAO' | 'COLHEITA'
+  TextColumn get estagioFenologico => text()();
+
+  /// Nível de infestação/severidade detectado
+  /// Valores: 'AUSENTE' | 'BAIXO' | 'MEDIO' | 'ALTO' | 'CRITICO'
+  TextColumn get nivelInfestacao => text()();
+
+  /// JSON array das pragas/doenças detectadas
+  /// Ex: '["Ferrugem Asiática","Lagarta-do-Cartucho"]'
+  TextColumn get pragas => text().withDefault(const Constant('[]'))();
+
+  /// Observações técnicas livres do agrônomo
+  TextColumn get observacoesTecnicas => text().nullable()();
+
+  /// Prescrição técnica de manejo recomendada
+  TextColumn get recomendacaoManejo => text().nullable()();
+
+  /// Status de sincronização — exibido como ícone de nuvem na lista
+  /// 'PENDING': aguardando sync | 'SYNCED': no servidor | 'ERROR': falhou
+  TextColumn get statusSync =>
+      text().withDefault(const Constant('PENDING'))();
+
+  /// Coordenadas GPS capturadas no campo (satélite, sem internet)
+  TextColumn get latitude => text().nullable()();
+  TextColumn get longitude => text().nullable()();
+
+  /// Caminho local do arquivo de foto no dispositivo
+  TextColumn get fotoPathLocal => text().nullable()();
+
+  /// Timestamps ISO 8601 UTC
+  TextColumn get createdAt => text()();
+  TextColumn get updatedAt => text()();
+
+  @override
+  String get tableName => 'inspecoes_campo_local';
+}
+
+// ============================================================================
 // TABELAS DE CONTROLE DE SINCRONIZAÇÃO
 // ============================================================================
 

@@ -1896,6 +1896,777 @@ class EventosManejosLocalCompanion
   }
 }
 
+class $InspecoesCampoLocalTable extends InspecoesCampoLocal
+    with TableInfo<$InspecoesCampoLocalTable, InspecoesCampoLocalData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InspecoesCampoLocalTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _idRemoteMeta =
+      const VerificationMeta('idRemote');
+  @override
+  late final GeneratedColumn<int> idRemote = GeneratedColumn<int>(
+      'id_remote', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _fazendaIdMeta =
+      const VerificationMeta('fazendaId');
+  @override
+  late final GeneratedColumn<int> fazendaId = GeneratedColumn<int>(
+      'fazenda_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'REFERENCES fazendas_local(id)');
+  static const VerificationMeta _talhaoIdMeta =
+      const VerificationMeta('talhaoId');
+  @override
+  late final GeneratedColumn<int> talhaoId = GeneratedColumn<int>(
+      'talhao_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'REFERENCES talhoes_local(id)');
+  static const VerificationMeta _estagioFenologicoMeta =
+      const VerificationMeta('estagioFenologico');
+  @override
+  late final GeneratedColumn<String> estagioFenologico =
+      GeneratedColumn<String>('estagio_fenologico', aliasedName, false,
+          type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nivelInfestacaoMeta =
+      const VerificationMeta('nivelInfestacao');
+  @override
+  late final GeneratedColumn<String> nivelInfestacao = GeneratedColumn<String>(
+      'nivel_infestacao', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _pragasMeta = const VerificationMeta('pragas');
+  @override
+  late final GeneratedColumn<String> pragas = GeneratedColumn<String>(
+      'pragas', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('[]'));
+  static const VerificationMeta _observacoesTecnicasMeta =
+      const VerificationMeta('observacoesTecnicas');
+  @override
+  late final GeneratedColumn<String> observacoesTecnicas =
+      GeneratedColumn<String>('observacoes_tecnicas', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _recomendacaoManejoMeta =
+      const VerificationMeta('recomendacaoManejo');
+  @override
+  late final GeneratedColumn<String> recomendacaoManejo =
+      GeneratedColumn<String>('recomendacao_manejo', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _statusSyncMeta =
+      const VerificationMeta('statusSync');
+  @override
+  late final GeneratedColumn<String> statusSync = GeneratedColumn<String>(
+      'status_sync', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('PENDING'));
+  static const VerificationMeta _latitudeMeta =
+      const VerificationMeta('latitude');
+  @override
+  late final GeneratedColumn<String> latitude = GeneratedColumn<String>(
+      'latitude', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _longitudeMeta =
+      const VerificationMeta('longitude');
+  @override
+  late final GeneratedColumn<String> longitude = GeneratedColumn<String>(
+      'longitude', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _fotoPathLocalMeta =
+      const VerificationMeta('fotoPathLocal');
+  @override
+  late final GeneratedColumn<String> fotoPathLocal = GeneratedColumn<String>(
+      'foto_path_local', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        idRemote,
+        fazendaId,
+        talhaoId,
+        estagioFenologico,
+        nivelInfestacao,
+        pragas,
+        observacoesTecnicas,
+        recomendacaoManejo,
+        statusSync,
+        latitude,
+        longitude,
+        fotoPathLocal,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'inspecoes_campo_local';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<InspecoesCampoLocalData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('id_remote')) {
+      context.handle(_idRemoteMeta,
+          idRemote.isAcceptableOrUnknown(data['id_remote']!, _idRemoteMeta));
+    }
+    if (data.containsKey('fazenda_id')) {
+      context.handle(_fazendaIdMeta,
+          fazendaId.isAcceptableOrUnknown(data['fazenda_id']!, _fazendaIdMeta));
+    } else if (isInserting) {
+      context.missing(_fazendaIdMeta);
+    }
+    if (data.containsKey('talhao_id')) {
+      context.handle(_talhaoIdMeta,
+          talhaoId.isAcceptableOrUnknown(data['talhao_id']!, _talhaoIdMeta));
+    } else if (isInserting) {
+      context.missing(_talhaoIdMeta);
+    }
+    if (data.containsKey('estagio_fenologico')) {
+      context.handle(
+          _estagioFenologicoMeta,
+          estagioFenologico.isAcceptableOrUnknown(
+              data['estagio_fenologico']!, _estagioFenologicoMeta));
+    } else if (isInserting) {
+      context.missing(_estagioFenologicoMeta);
+    }
+    if (data.containsKey('nivel_infestacao')) {
+      context.handle(
+          _nivelInfestacaoMeta,
+          nivelInfestacao.isAcceptableOrUnknown(
+              data['nivel_infestacao']!, _nivelInfestacaoMeta));
+    } else if (isInserting) {
+      context.missing(_nivelInfestacaoMeta);
+    }
+    if (data.containsKey('pragas')) {
+      context.handle(_pragasMeta,
+          pragas.isAcceptableOrUnknown(data['pragas']!, _pragasMeta));
+    }
+    if (data.containsKey('observacoes_tecnicas')) {
+      context.handle(
+          _observacoesTecnicasMeta,
+          observacoesTecnicas.isAcceptableOrUnknown(
+              data['observacoes_tecnicas']!, _observacoesTecnicasMeta));
+    }
+    if (data.containsKey('recomendacao_manejo')) {
+      context.handle(
+          _recomendacaoManejoMeta,
+          recomendacaoManejo.isAcceptableOrUnknown(
+              data['recomendacao_manejo']!, _recomendacaoManejoMeta));
+    }
+    if (data.containsKey('status_sync')) {
+      context.handle(
+          _statusSyncMeta,
+          statusSync.isAcceptableOrUnknown(
+              data['status_sync']!, _statusSyncMeta));
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(_latitudeMeta,
+          latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta));
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(_longitudeMeta,
+          longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta));
+    }
+    if (data.containsKey('foto_path_local')) {
+      context.handle(
+          _fotoPathLocalMeta,
+          fotoPathLocal.isAcceptableOrUnknown(
+              data['foto_path_local']!, _fotoPathLocalMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InspecoesCampoLocalData map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InspecoesCampoLocalData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      idRemote: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id_remote']),
+      fazendaId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}fazenda_id'])!,
+      talhaoId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}talhao_id'])!,
+      estagioFenologico: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}estagio_fenologico'])!,
+      nivelInfestacao: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}nivel_infestacao'])!,
+      pragas: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}pragas'])!,
+      observacoesTecnicas: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}observacoes_tecnicas']),
+      recomendacaoManejo: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}recomendacao_manejo']),
+      statusSync: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status_sync'])!,
+      latitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}latitude']),
+      longitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}longitude']),
+      fotoPathLocal: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}foto_path_local']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $InspecoesCampoLocalTable createAlias(String alias) {
+    return $InspecoesCampoLocalTable(attachedDatabase, alias);
+  }
+}
+
+class InspecoesCampoLocalData extends DataClass
+    implements Insertable<InspecoesCampoLocalData> {
+  /// ID local autoincrement — gerado pelo SQLite sem depender de internet
+  final int id;
+
+  /// ID remoto do servidor — preenchido APÓS sincronização bem-sucedida
+  final int? idRemote;
+
+  /// Referência à fazenda (requerida para hierarquia correta dos dados)
+  final int fazendaId;
+
+  /// Referência ao talhão inspecionado
+  final int talhaoId;
+
+  /// Estágio fenológico da cultura no momento da inspeção
+  /// Valores: 'GERMINACAO' | 'VEGETATIVO' | 'FLORESCIMENTO' |
+  ///          'ENCHIMENTO_GRAOS' | 'MATURACAO' | 'COLHEITA'
+  final String estagioFenologico;
+
+  /// Nível de infestação/severidade detectado
+  /// Valores: 'AUSENTE' | 'BAIXO' | 'MEDIO' | 'ALTO' | 'CRITICO'
+  final String nivelInfestacao;
+
+  /// JSON array das pragas/doenças detectadas
+  /// Ex: '["Ferrugem Asiática","Lagarta-do-Cartucho"]'
+  final String pragas;
+
+  /// Observações técnicas livres do agrônomo
+  final String? observacoesTecnicas;
+
+  /// Prescrição técnica de manejo recomendada
+  final String? recomendacaoManejo;
+
+  /// Status de sincronização — exibido como ícone de nuvem na lista
+  /// 'PENDING': aguardando sync | 'SYNCED': no servidor | 'ERROR': falhou
+  final String statusSync;
+
+  /// Coordenadas GPS capturadas no campo (satélite, sem internet)
+  final String? latitude;
+  final String? longitude;
+
+  /// Caminho local do arquivo de foto no dispositivo
+  final String? fotoPathLocal;
+
+  /// Timestamps ISO 8601 UTC
+  final String createdAt;
+  final String updatedAt;
+  const InspecoesCampoLocalData(
+      {required this.id,
+      this.idRemote,
+      required this.fazendaId,
+      required this.talhaoId,
+      required this.estagioFenologico,
+      required this.nivelInfestacao,
+      required this.pragas,
+      this.observacoesTecnicas,
+      this.recomendacaoManejo,
+      required this.statusSync,
+      this.latitude,
+      this.longitude,
+      this.fotoPathLocal,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || idRemote != null) {
+      map['id_remote'] = Variable<int>(idRemote);
+    }
+    map['fazenda_id'] = Variable<int>(fazendaId);
+    map['talhao_id'] = Variable<int>(talhaoId);
+    map['estagio_fenologico'] = Variable<String>(estagioFenologico);
+    map['nivel_infestacao'] = Variable<String>(nivelInfestacao);
+    map['pragas'] = Variable<String>(pragas);
+    if (!nullToAbsent || observacoesTecnicas != null) {
+      map['observacoes_tecnicas'] = Variable<String>(observacoesTecnicas);
+    }
+    if (!nullToAbsent || recomendacaoManejo != null) {
+      map['recomendacao_manejo'] = Variable<String>(recomendacaoManejo);
+    }
+    map['status_sync'] = Variable<String>(statusSync);
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<String>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<String>(longitude);
+    }
+    if (!nullToAbsent || fotoPathLocal != null) {
+      map['foto_path_local'] = Variable<String>(fotoPathLocal);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  InspecoesCampoLocalCompanion toCompanion(bool nullToAbsent) {
+    return InspecoesCampoLocalCompanion(
+      id: Value(id),
+      idRemote: idRemote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(idRemote),
+      fazendaId: Value(fazendaId),
+      talhaoId: Value(talhaoId),
+      estagioFenologico: Value(estagioFenologico),
+      nivelInfestacao: Value(nivelInfestacao),
+      pragas: Value(pragas),
+      observacoesTecnicas: observacoesTecnicas == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacoesTecnicas),
+      recomendacaoManejo: recomendacaoManejo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recomendacaoManejo),
+      statusSync: Value(statusSync),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
+      fotoPathLocal: fotoPathLocal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fotoPathLocal),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory InspecoesCampoLocalData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InspecoesCampoLocalData(
+      id: serializer.fromJson<int>(json['id']),
+      idRemote: serializer.fromJson<int?>(json['idRemote']),
+      fazendaId: serializer.fromJson<int>(json['fazendaId']),
+      talhaoId: serializer.fromJson<int>(json['talhaoId']),
+      estagioFenologico: serializer.fromJson<String>(json['estagioFenologico']),
+      nivelInfestacao: serializer.fromJson<String>(json['nivelInfestacao']),
+      pragas: serializer.fromJson<String>(json['pragas']),
+      observacoesTecnicas:
+          serializer.fromJson<String?>(json['observacoesTecnicas']),
+      recomendacaoManejo:
+          serializer.fromJson<String?>(json['recomendacaoManejo']),
+      statusSync: serializer.fromJson<String>(json['statusSync']),
+      latitude: serializer.fromJson<String?>(json['latitude']),
+      longitude: serializer.fromJson<String?>(json['longitude']),
+      fotoPathLocal: serializer.fromJson<String?>(json['fotoPathLocal']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'idRemote': serializer.toJson<int?>(idRemote),
+      'fazendaId': serializer.toJson<int>(fazendaId),
+      'talhaoId': serializer.toJson<int>(talhaoId),
+      'estagioFenologico': serializer.toJson<String>(estagioFenologico),
+      'nivelInfestacao': serializer.toJson<String>(nivelInfestacao),
+      'pragas': serializer.toJson<String>(pragas),
+      'observacoesTecnicas': serializer.toJson<String?>(observacoesTecnicas),
+      'recomendacaoManejo': serializer.toJson<String?>(recomendacaoManejo),
+      'statusSync': serializer.toJson<String>(statusSync),
+      'latitude': serializer.toJson<String?>(latitude),
+      'longitude': serializer.toJson<String?>(longitude),
+      'fotoPathLocal': serializer.toJson<String?>(fotoPathLocal),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  InspecoesCampoLocalData copyWith(
+          {int? id,
+          Value<int?> idRemote = const Value.absent(),
+          int? fazendaId,
+          int? talhaoId,
+          String? estagioFenologico,
+          String? nivelInfestacao,
+          String? pragas,
+          Value<String?> observacoesTecnicas = const Value.absent(),
+          Value<String?> recomendacaoManejo = const Value.absent(),
+          String? statusSync,
+          Value<String?> latitude = const Value.absent(),
+          Value<String?> longitude = const Value.absent(),
+          Value<String?> fotoPathLocal = const Value.absent(),
+          String? createdAt,
+          String? updatedAt}) =>
+      InspecoesCampoLocalData(
+        id: id ?? this.id,
+        idRemote: idRemote.present ? idRemote.value : this.idRemote,
+        fazendaId: fazendaId ?? this.fazendaId,
+        talhaoId: talhaoId ?? this.talhaoId,
+        estagioFenologico: estagioFenologico ?? this.estagioFenologico,
+        nivelInfestacao: nivelInfestacao ?? this.nivelInfestacao,
+        pragas: pragas ?? this.pragas,
+        observacoesTecnicas: observacoesTecnicas.present
+            ? observacoesTecnicas.value
+            : this.observacoesTecnicas,
+        recomendacaoManejo: recomendacaoManejo.present
+            ? recomendacaoManejo.value
+            : this.recomendacaoManejo,
+        statusSync: statusSync ?? this.statusSync,
+        latitude: latitude.present ? latitude.value : this.latitude,
+        longitude: longitude.present ? longitude.value : this.longitude,
+        fotoPathLocal:
+            fotoPathLocal.present ? fotoPathLocal.value : this.fotoPathLocal,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  InspecoesCampoLocalData copyWithCompanion(InspecoesCampoLocalCompanion data) {
+    return InspecoesCampoLocalData(
+      id: data.id.present ? data.id.value : this.id,
+      idRemote: data.idRemote.present ? data.idRemote.value : this.idRemote,
+      fazendaId: data.fazendaId.present ? data.fazendaId.value : this.fazendaId,
+      talhaoId: data.talhaoId.present ? data.talhaoId.value : this.talhaoId,
+      estagioFenologico: data.estagioFenologico.present
+          ? data.estagioFenologico.value
+          : this.estagioFenologico,
+      nivelInfestacao: data.nivelInfestacao.present
+          ? data.nivelInfestacao.value
+          : this.nivelInfestacao,
+      pragas: data.pragas.present ? data.pragas.value : this.pragas,
+      observacoesTecnicas: data.observacoesTecnicas.present
+          ? data.observacoesTecnicas.value
+          : this.observacoesTecnicas,
+      recomendacaoManejo: data.recomendacaoManejo.present
+          ? data.recomendacaoManejo.value
+          : this.recomendacaoManejo,
+      statusSync:
+          data.statusSync.present ? data.statusSync.value : this.statusSync,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      fotoPathLocal: data.fotoPathLocal.present
+          ? data.fotoPathLocal.value
+          : this.fotoPathLocal,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InspecoesCampoLocalData(')
+          ..write('id: $id, ')
+          ..write('idRemote: $idRemote, ')
+          ..write('fazendaId: $fazendaId, ')
+          ..write('talhaoId: $talhaoId, ')
+          ..write('estagioFenologico: $estagioFenologico, ')
+          ..write('nivelInfestacao: $nivelInfestacao, ')
+          ..write('pragas: $pragas, ')
+          ..write('observacoesTecnicas: $observacoesTecnicas, ')
+          ..write('recomendacaoManejo: $recomendacaoManejo, ')
+          ..write('statusSync: $statusSync, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('fotoPathLocal: $fotoPathLocal, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      idRemote,
+      fazendaId,
+      talhaoId,
+      estagioFenologico,
+      nivelInfestacao,
+      pragas,
+      observacoesTecnicas,
+      recomendacaoManejo,
+      statusSync,
+      latitude,
+      longitude,
+      fotoPathLocal,
+      createdAt,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InspecoesCampoLocalData &&
+          other.id == this.id &&
+          other.idRemote == this.idRemote &&
+          other.fazendaId == this.fazendaId &&
+          other.talhaoId == this.talhaoId &&
+          other.estagioFenologico == this.estagioFenologico &&
+          other.nivelInfestacao == this.nivelInfestacao &&
+          other.pragas == this.pragas &&
+          other.observacoesTecnicas == this.observacoesTecnicas &&
+          other.recomendacaoManejo == this.recomendacaoManejo &&
+          other.statusSync == this.statusSync &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.fotoPathLocal == this.fotoPathLocal &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class InspecoesCampoLocalCompanion
+    extends UpdateCompanion<InspecoesCampoLocalData> {
+  final Value<int> id;
+  final Value<int?> idRemote;
+  final Value<int> fazendaId;
+  final Value<int> talhaoId;
+  final Value<String> estagioFenologico;
+  final Value<String> nivelInfestacao;
+  final Value<String> pragas;
+  final Value<String?> observacoesTecnicas;
+  final Value<String?> recomendacaoManejo;
+  final Value<String> statusSync;
+  final Value<String?> latitude;
+  final Value<String?> longitude;
+  final Value<String?> fotoPathLocal;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  const InspecoesCampoLocalCompanion({
+    this.id = const Value.absent(),
+    this.idRemote = const Value.absent(),
+    this.fazendaId = const Value.absent(),
+    this.talhaoId = const Value.absent(),
+    this.estagioFenologico = const Value.absent(),
+    this.nivelInfestacao = const Value.absent(),
+    this.pragas = const Value.absent(),
+    this.observacoesTecnicas = const Value.absent(),
+    this.recomendacaoManejo = const Value.absent(),
+    this.statusSync = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.fotoPathLocal = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  InspecoesCampoLocalCompanion.insert({
+    this.id = const Value.absent(),
+    this.idRemote = const Value.absent(),
+    required int fazendaId,
+    required int talhaoId,
+    required String estagioFenologico,
+    required String nivelInfestacao,
+    this.pragas = const Value.absent(),
+    this.observacoesTecnicas = const Value.absent(),
+    this.recomendacaoManejo = const Value.absent(),
+    this.statusSync = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.fotoPathLocal = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+  })  : fazendaId = Value(fazendaId),
+        talhaoId = Value(talhaoId),
+        estagioFenologico = Value(estagioFenologico),
+        nivelInfestacao = Value(nivelInfestacao),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<InspecoesCampoLocalData> custom({
+    Expression<int>? id,
+    Expression<int>? idRemote,
+    Expression<int>? fazendaId,
+    Expression<int>? talhaoId,
+    Expression<String>? estagioFenologico,
+    Expression<String>? nivelInfestacao,
+    Expression<String>? pragas,
+    Expression<String>? observacoesTecnicas,
+    Expression<String>? recomendacaoManejo,
+    Expression<String>? statusSync,
+    Expression<String>? latitude,
+    Expression<String>? longitude,
+    Expression<String>? fotoPathLocal,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (idRemote != null) 'id_remote': idRemote,
+      if (fazendaId != null) 'fazenda_id': fazendaId,
+      if (talhaoId != null) 'talhao_id': talhaoId,
+      if (estagioFenologico != null) 'estagio_fenologico': estagioFenologico,
+      if (nivelInfestacao != null) 'nivel_infestacao': nivelInfestacao,
+      if (pragas != null) 'pragas': pragas,
+      if (observacoesTecnicas != null)
+        'observacoes_tecnicas': observacoesTecnicas,
+      if (recomendacaoManejo != null) 'recomendacao_manejo': recomendacaoManejo,
+      if (statusSync != null) 'status_sync': statusSync,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (fotoPathLocal != null) 'foto_path_local': fotoPathLocal,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  InspecoesCampoLocalCompanion copyWith(
+      {Value<int>? id,
+      Value<int?>? idRemote,
+      Value<int>? fazendaId,
+      Value<int>? talhaoId,
+      Value<String>? estagioFenologico,
+      Value<String>? nivelInfestacao,
+      Value<String>? pragas,
+      Value<String?>? observacoesTecnicas,
+      Value<String?>? recomendacaoManejo,
+      Value<String>? statusSync,
+      Value<String?>? latitude,
+      Value<String?>? longitude,
+      Value<String?>? fotoPathLocal,
+      Value<String>? createdAt,
+      Value<String>? updatedAt}) {
+    return InspecoesCampoLocalCompanion(
+      id: id ?? this.id,
+      idRemote: idRemote ?? this.idRemote,
+      fazendaId: fazendaId ?? this.fazendaId,
+      talhaoId: talhaoId ?? this.talhaoId,
+      estagioFenologico: estagioFenologico ?? this.estagioFenologico,
+      nivelInfestacao: nivelInfestacao ?? this.nivelInfestacao,
+      pragas: pragas ?? this.pragas,
+      observacoesTecnicas: observacoesTecnicas ?? this.observacoesTecnicas,
+      recomendacaoManejo: recomendacaoManejo ?? this.recomendacaoManejo,
+      statusSync: statusSync ?? this.statusSync,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      fotoPathLocal: fotoPathLocal ?? this.fotoPathLocal,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (idRemote.present) {
+      map['id_remote'] = Variable<int>(idRemote.value);
+    }
+    if (fazendaId.present) {
+      map['fazenda_id'] = Variable<int>(fazendaId.value);
+    }
+    if (talhaoId.present) {
+      map['talhao_id'] = Variable<int>(talhaoId.value);
+    }
+    if (estagioFenologico.present) {
+      map['estagio_fenologico'] = Variable<String>(estagioFenologico.value);
+    }
+    if (nivelInfestacao.present) {
+      map['nivel_infestacao'] = Variable<String>(nivelInfestacao.value);
+    }
+    if (pragas.present) {
+      map['pragas'] = Variable<String>(pragas.value);
+    }
+    if (observacoesTecnicas.present) {
+      map['observacoes_tecnicas'] = Variable<String>(observacoesTecnicas.value);
+    }
+    if (recomendacaoManejo.present) {
+      map['recomendacao_manejo'] = Variable<String>(recomendacaoManejo.value);
+    }
+    if (statusSync.present) {
+      map['status_sync'] = Variable<String>(statusSync.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<String>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<String>(longitude.value);
+    }
+    if (fotoPathLocal.present) {
+      map['foto_path_local'] = Variable<String>(fotoPathLocal.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InspecoesCampoLocalCompanion(')
+          ..write('id: $id, ')
+          ..write('idRemote: $idRemote, ')
+          ..write('fazendaId: $fazendaId, ')
+          ..write('talhaoId: $talhaoId, ')
+          ..write('estagioFenologico: $estagioFenologico, ')
+          ..write('nivelInfestacao: $nivelInfestacao, ')
+          ..write('pragas: $pragas, ')
+          ..write('observacoesTecnicas: $observacoesTecnicas, ')
+          ..write('recomendacaoManejo: $recomendacaoManejo, ')
+          ..write('statusSync: $statusSync, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('fotoPathLocal: $fotoPathLocal, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncQueueTable extends SyncQueue
     with TableInfo<$SyncQueueTable, SyncQueueData> {
   @override
@@ -3596,6 +4367,8 @@ abstract class _$DeFuloDatabase extends GeneratedDatabase {
   late final $TalhoesLocalTable talhoesLocal = $TalhoesLocalTable(this);
   late final $EventosManejosLocalTable eventosManejosLocal =
       $EventosManejosLocalTable(this);
+  late final $InspecoesCampoLocalTable inspecoesCampoLocal =
+      $InspecoesCampoLocalTable(this);
   late final $SyncQueueTable syncQueue = $SyncQueueTable(this);
   late final $SyncLogTable syncLog = $SyncLogTable(this);
   late final $IdMappingTable idMapping = $IdMappingTable(this);
@@ -3609,6 +4382,7 @@ abstract class _$DeFuloDatabase extends GeneratedDatabase {
         fazendasLocal,
         talhoesLocal,
         eventosManejosLocal,
+        inspecoesCampoLocal,
         syncQueue,
         syncLog,
         idMapping,
@@ -3979,6 +4753,24 @@ final class $$FazendasLocalTableReferences extends BaseReferences<
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$InspecoesCampoLocalTable,
+      List<InspecoesCampoLocalData>> _inspecoesCampoLocalRefsTable(
+          _$DeFuloDatabase db) =>
+      MultiTypedResultKey.fromTable(db.inspecoesCampoLocal,
+          aliasName: $_aliasNameGenerator(
+              db.fazendasLocal.id, db.inspecoesCampoLocal.fazendaId));
+
+  $$InspecoesCampoLocalTableProcessedTableManager get inspecoesCampoLocalRefs {
+    final manager =
+        $$InspecoesCampoLocalTableTableManager($_db, $_db.inspecoesCampoLocal)
+            .filter((f) => f.fazendaId.id($_item.id));
+
+    final cache =
+        $_typedResult.readTableOrNull(_inspecoesCampoLocalRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$FazendasLocalTableFilterComposer
@@ -4047,6 +4839,27 @@ class $$FazendasLocalTableFilterComposer
             $$TalhoesLocalTableFilterComposer(
               $db: $db,
               $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> inspecoesCampoLocalRefs(
+      Expression<bool> Function($$InspecoesCampoLocalTableFilterComposer f) f) {
+    final $$InspecoesCampoLocalTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.inspecoesCampoLocal,
+        getReferencedColumn: (t) => t.fazendaId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$InspecoesCampoLocalTableFilterComposer(
+              $db: $db,
+              $table: $db.inspecoesCampoLocal,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -4183,6 +4996,29 @@ class $$FazendasLocalTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> inspecoesCampoLocalRefs<T extends Object>(
+      Expression<T> Function($$InspecoesCampoLocalTableAnnotationComposer a)
+          f) {
+    final $$InspecoesCampoLocalTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.inspecoesCampoLocal,
+            getReferencedColumn: (t) => t.fazendaId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$InspecoesCampoLocalTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.inspecoesCampoLocal,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
 }
 
 class $$FazendasLocalTableTableManager extends RootTableManager<
@@ -4196,7 +5032,10 @@ class $$FazendasLocalTableTableManager extends RootTableManager<
     $$FazendasLocalTableUpdateCompanionBuilder,
     (FazendasLocalData, $$FazendasLocalTableReferences),
     FazendasLocalData,
-    PrefetchHooks Function({bool produtorId, bool talhoesLocalRefs})> {
+    PrefetchHooks Function(
+        {bool produtorId,
+        bool talhoesLocalRefs,
+        bool inspecoesCampoLocalRefs})> {
   $$FazendasLocalTableTableManager(
       _$DeFuloDatabase db, $FazendasLocalTable table)
       : super(TableManagerState(
@@ -4263,10 +5102,15 @@ class $$FazendasLocalTableTableManager extends RootTableManager<
                   ))
               .toList(),
           prefetchHooksCallback: (
-              {produtorId = false, talhoesLocalRefs = false}) {
+              {produtorId = false,
+              talhoesLocalRefs = false,
+              inspecoesCampoLocalRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (talhoesLocalRefs) db.talhoesLocal],
+              explicitlyWatchedTables: [
+                if (talhoesLocalRefs) db.talhoesLocal,
+                if (inspecoesCampoLocalRefs) db.inspecoesCampoLocal
+              ],
               addJoins: <
                   T extends TableManagerState<
                       dynamic,
@@ -4306,6 +5150,18 @@ class $$FazendasLocalTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem:
                             (item, referencedItems) => referencedItems
                                 .where((e) => e.fazendasId == item.id),
+                        typedResults: items),
+                  if (inspecoesCampoLocalRefs)
+                    await $_getPrefetchedData(
+                        currentTable: table,
+                        referencedTable: $$FazendasLocalTableReferences
+                            ._inspecoesCampoLocalRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$FazendasLocalTableReferences(db, table, p0)
+                                .inspecoesCampoLocalRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.fazendaId == item.id),
                         typedResults: items)
                 ];
               },
@@ -4325,7 +5181,10 @@ typedef $$FazendasLocalTableProcessedTableManager = ProcessedTableManager<
     $$FazendasLocalTableUpdateCompanionBuilder,
     (FazendasLocalData, $$FazendasLocalTableReferences),
     FazendasLocalData,
-    PrefetchHooks Function({bool produtorId, bool talhoesLocalRefs})>;
+    PrefetchHooks Function(
+        {bool produtorId,
+        bool talhoesLocalRefs,
+        bool inspecoesCampoLocalRefs})>;
 typedef $$TalhoesLocalTableCreateCompanionBuilder = TalhoesLocalCompanion
     Function({
   required int id,
@@ -4385,6 +5244,24 @@ final class $$TalhoesLocalTableReferences extends BaseReferences<
 
     final cache =
         $_typedResult.readTableOrNull(_eventosManejosLocalRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$InspecoesCampoLocalTable,
+      List<InspecoesCampoLocalData>> _inspecoesCampoLocalRefsTable(
+          _$DeFuloDatabase db) =>
+      MultiTypedResultKey.fromTable(db.inspecoesCampoLocal,
+          aliasName: $_aliasNameGenerator(
+              db.talhoesLocal.id, db.inspecoesCampoLocal.talhaoId));
+
+  $$InspecoesCampoLocalTableProcessedTableManager get inspecoesCampoLocalRefs {
+    final manager =
+        $$InspecoesCampoLocalTableTableManager($_db, $_db.inspecoesCampoLocal)
+            .filter((f) => f.talhaoId.id($_item.id));
+
+    final cache =
+        $_typedResult.readTableOrNull(_inspecoesCampoLocalRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -4456,6 +5333,27 @@ class $$TalhoesLocalTableFilterComposer
             $$EventosManejosLocalTableFilterComposer(
               $db: $db,
               $table: $db.eventosManejosLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> inspecoesCampoLocalRefs(
+      Expression<bool> Function($$InspecoesCampoLocalTableFilterComposer f) f) {
+    final $$InspecoesCampoLocalTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.inspecoesCampoLocal,
+        getReferencedColumn: (t) => t.talhaoId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$InspecoesCampoLocalTableFilterComposer(
+              $db: $db,
+              $table: $db.inspecoesCampoLocal,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -4594,6 +5492,29 @@ class $$TalhoesLocalTableAnnotationComposer
                 ));
     return f(composer);
   }
+
+  Expression<T> inspecoesCampoLocalRefs<T extends Object>(
+      Expression<T> Function($$InspecoesCampoLocalTableAnnotationComposer a)
+          f) {
+    final $$InspecoesCampoLocalTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.inspecoesCampoLocal,
+            getReferencedColumn: (t) => t.talhaoId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$InspecoesCampoLocalTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.inspecoesCampoLocal,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
 }
 
 class $$TalhoesLocalTableTableManager extends RootTableManager<
@@ -4607,7 +5528,10 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
     $$TalhoesLocalTableUpdateCompanionBuilder,
     (TalhoesLocalData, $$TalhoesLocalTableReferences),
     TalhoesLocalData,
-    PrefetchHooks Function({bool fazendasId, bool eventosManejosLocalRefs})> {
+    PrefetchHooks Function(
+        {bool fazendasId,
+        bool eventosManejosLocalRefs,
+        bool inspecoesCampoLocalRefs})> {
   $$TalhoesLocalTableTableManager(_$DeFuloDatabase db, $TalhoesLocalTable table)
       : super(TableManagerState(
           db: db,
@@ -4673,11 +5597,14 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
                   ))
               .toList(),
           prefetchHooksCallback: (
-              {fazendasId = false, eventosManejosLocalRefs = false}) {
+              {fazendasId = false,
+              eventosManejosLocalRefs = false,
+              inspecoesCampoLocalRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
-                if (eventosManejosLocalRefs) db.eventosManejosLocal
+                if (eventosManejosLocalRefs) db.eventosManejosLocal,
+                if (inspecoesCampoLocalRefs) db.inspecoesCampoLocal
               ],
               addJoins: <
                   T extends TableManagerState<
@@ -4718,6 +5645,18 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.talhaoId == item.id),
+                        typedResults: items),
+                  if (inspecoesCampoLocalRefs)
+                    await $_getPrefetchedData(
+                        currentTable: table,
+                        referencedTable: $$TalhoesLocalTableReferences
+                            ._inspecoesCampoLocalRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$TalhoesLocalTableReferences(db, table, p0)
+                                .inspecoesCampoLocalRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.talhaoId == item.id),
                         typedResults: items)
                 ];
               },
@@ -4737,7 +5676,10 @@ typedef $$TalhoesLocalTableProcessedTableManager = ProcessedTableManager<
     $$TalhoesLocalTableUpdateCompanionBuilder,
     (TalhoesLocalData, $$TalhoesLocalTableReferences),
     TalhoesLocalData,
-    PrefetchHooks Function({bool fazendasId, bool eventosManejosLocalRefs})>;
+    PrefetchHooks Function(
+        {bool fazendasId,
+        bool eventosManejosLocalRefs,
+        bool inspecoesCampoLocalRefs})>;
 typedef $$EventosManejosLocalTableCreateCompanionBuilder
     = EventosManejosLocalCompanion Function({
   required int id,
@@ -5093,6 +6035,514 @@ typedef $$EventosManejosLocalTableProcessedTableManager = ProcessedTableManager<
     (EventosManejosLocalData, $$EventosManejosLocalTableReferences),
     EventosManejosLocalData,
     PrefetchHooks Function({bool talhaoId})>;
+typedef $$InspecoesCampoLocalTableCreateCompanionBuilder
+    = InspecoesCampoLocalCompanion Function({
+  Value<int> id,
+  Value<int?> idRemote,
+  required int fazendaId,
+  required int talhaoId,
+  required String estagioFenologico,
+  required String nivelInfestacao,
+  Value<String> pragas,
+  Value<String?> observacoesTecnicas,
+  Value<String?> recomendacaoManejo,
+  Value<String> statusSync,
+  Value<String?> latitude,
+  Value<String?> longitude,
+  Value<String?> fotoPathLocal,
+  required String createdAt,
+  required String updatedAt,
+});
+typedef $$InspecoesCampoLocalTableUpdateCompanionBuilder
+    = InspecoesCampoLocalCompanion Function({
+  Value<int> id,
+  Value<int?> idRemote,
+  Value<int> fazendaId,
+  Value<int> talhaoId,
+  Value<String> estagioFenologico,
+  Value<String> nivelInfestacao,
+  Value<String> pragas,
+  Value<String?> observacoesTecnicas,
+  Value<String?> recomendacaoManejo,
+  Value<String> statusSync,
+  Value<String?> latitude,
+  Value<String?> longitude,
+  Value<String?> fotoPathLocal,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+});
+
+final class $$InspecoesCampoLocalTableReferences extends BaseReferences<
+    _$DeFuloDatabase, $InspecoesCampoLocalTable, InspecoesCampoLocalData> {
+  $$InspecoesCampoLocalTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $FazendasLocalTable _fazendaIdTable(_$DeFuloDatabase db) =>
+      db.fazendasLocal.createAlias($_aliasNameGenerator(
+          db.inspecoesCampoLocal.fazendaId, db.fazendasLocal.id));
+
+  $$FazendasLocalTableProcessedTableManager? get fazendaId {
+    if ($_item.fazendaId == null) return null;
+    final manager = $$FazendasLocalTableTableManager($_db, $_db.fazendasLocal)
+        .filter((f) => f.id($_item.fazendaId!));
+    final item = $_typedResult.readTableOrNull(_fazendaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $TalhoesLocalTable _talhaoIdTable(_$DeFuloDatabase db) =>
+      db.talhoesLocal.createAlias($_aliasNameGenerator(
+          db.inspecoesCampoLocal.talhaoId, db.talhoesLocal.id));
+
+  $$TalhoesLocalTableProcessedTableManager? get talhaoId {
+    if ($_item.talhaoId == null) return null;
+    final manager = $$TalhoesLocalTableTableManager($_db, $_db.talhoesLocal)
+        .filter((f) => f.id($_item.talhaoId!));
+    final item = $_typedResult.readTableOrNull(_talhaoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$InspecoesCampoLocalTableFilterComposer
+    extends Composer<_$DeFuloDatabase, $InspecoesCampoLocalTable> {
+  $$InspecoesCampoLocalTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get idRemote => $composableBuilder(
+      column: $table.idRemote, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get estagioFenologico => $composableBuilder(
+      column: $table.estagioFenologico,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get nivelInfestacao => $composableBuilder(
+      column: $table.nivelInfestacao,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get pragas => $composableBuilder(
+      column: $table.pragas, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get observacoesTecnicas => $composableBuilder(
+      column: $table.observacoesTecnicas,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recomendacaoManejo => $composableBuilder(
+      column: $table.recomendacaoManejo,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get statusSync => $composableBuilder(
+      column: $table.statusSync, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get fotoPathLocal => $composableBuilder(
+      column: $table.fotoPathLocal, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$FazendasLocalTableFilterComposer get fazendaId {
+    final $$FazendasLocalTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fazendaId,
+        referencedTable: $db.fazendasLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$FazendasLocalTableFilterComposer(
+              $db: $db,
+              $table: $db.fazendasLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$TalhoesLocalTableFilterComposer get talhaoId {
+    final $$TalhoesLocalTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.talhaoId,
+        referencedTable: $db.talhoesLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TalhoesLocalTableFilterComposer(
+              $db: $db,
+              $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$InspecoesCampoLocalTableOrderingComposer
+    extends Composer<_$DeFuloDatabase, $InspecoesCampoLocalTable> {
+  $$InspecoesCampoLocalTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get idRemote => $composableBuilder(
+      column: $table.idRemote, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get estagioFenologico => $composableBuilder(
+      column: $table.estagioFenologico,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get nivelInfestacao => $composableBuilder(
+      column: $table.nivelInfestacao,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get pragas => $composableBuilder(
+      column: $table.pragas, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get observacoesTecnicas => $composableBuilder(
+      column: $table.observacoesTecnicas,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recomendacaoManejo => $composableBuilder(
+      column: $table.recomendacaoManejo,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get statusSync => $composableBuilder(
+      column: $table.statusSync, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get fotoPathLocal => $composableBuilder(
+      column: $table.fotoPathLocal,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$FazendasLocalTableOrderingComposer get fazendaId {
+    final $$FazendasLocalTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fazendaId,
+        referencedTable: $db.fazendasLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$FazendasLocalTableOrderingComposer(
+              $db: $db,
+              $table: $db.fazendasLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$TalhoesLocalTableOrderingComposer get talhaoId {
+    final $$TalhoesLocalTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.talhaoId,
+        referencedTable: $db.talhoesLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TalhoesLocalTableOrderingComposer(
+              $db: $db,
+              $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$InspecoesCampoLocalTableAnnotationComposer
+    extends Composer<_$DeFuloDatabase, $InspecoesCampoLocalTable> {
+  $$InspecoesCampoLocalTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get idRemote =>
+      $composableBuilder(column: $table.idRemote, builder: (column) => column);
+
+  GeneratedColumn<String> get estagioFenologico => $composableBuilder(
+      column: $table.estagioFenologico, builder: (column) => column);
+
+  GeneratedColumn<String> get nivelInfestacao => $composableBuilder(
+      column: $table.nivelInfestacao, builder: (column) => column);
+
+  GeneratedColumn<String> get pragas =>
+      $composableBuilder(column: $table.pragas, builder: (column) => column);
+
+  GeneratedColumn<String> get observacoesTecnicas => $composableBuilder(
+      column: $table.observacoesTecnicas, builder: (column) => column);
+
+  GeneratedColumn<String> get recomendacaoManejo => $composableBuilder(
+      column: $table.recomendacaoManejo, builder: (column) => column);
+
+  GeneratedColumn<String> get statusSync => $composableBuilder(
+      column: $table.statusSync, builder: (column) => column);
+
+  GeneratedColumn<String> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<String> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<String> get fotoPathLocal => $composableBuilder(
+      column: $table.fotoPathLocal, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FazendasLocalTableAnnotationComposer get fazendaId {
+    final $$FazendasLocalTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fazendaId,
+        referencedTable: $db.fazendasLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$FazendasLocalTableAnnotationComposer(
+              $db: $db,
+              $table: $db.fazendasLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$TalhoesLocalTableAnnotationComposer get talhaoId {
+    final $$TalhoesLocalTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.talhaoId,
+        referencedTable: $db.talhoesLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TalhoesLocalTableAnnotationComposer(
+              $db: $db,
+              $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
+    _$DeFuloDatabase,
+    $InspecoesCampoLocalTable,
+    InspecoesCampoLocalData,
+    $$InspecoesCampoLocalTableFilterComposer,
+    $$InspecoesCampoLocalTableOrderingComposer,
+    $$InspecoesCampoLocalTableAnnotationComposer,
+    $$InspecoesCampoLocalTableCreateCompanionBuilder,
+    $$InspecoesCampoLocalTableUpdateCompanionBuilder,
+    (InspecoesCampoLocalData, $$InspecoesCampoLocalTableReferences),
+    InspecoesCampoLocalData,
+    PrefetchHooks Function({bool fazendaId, bool talhaoId})> {
+  $$InspecoesCampoLocalTableTableManager(
+      _$DeFuloDatabase db, $InspecoesCampoLocalTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InspecoesCampoLocalTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InspecoesCampoLocalTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InspecoesCampoLocalTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int?> idRemote = const Value.absent(),
+            Value<int> fazendaId = const Value.absent(),
+            Value<int> talhaoId = const Value.absent(),
+            Value<String> estagioFenologico = const Value.absent(),
+            Value<String> nivelInfestacao = const Value.absent(),
+            Value<String> pragas = const Value.absent(),
+            Value<String?> observacoesTecnicas = const Value.absent(),
+            Value<String?> recomendacaoManejo = const Value.absent(),
+            Value<String> statusSync = const Value.absent(),
+            Value<String?> latitude = const Value.absent(),
+            Value<String?> longitude = const Value.absent(),
+            Value<String?> fotoPathLocal = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
+            Value<String> updatedAt = const Value.absent(),
+          }) =>
+              InspecoesCampoLocalCompanion(
+            id: id,
+            idRemote: idRemote,
+            fazendaId: fazendaId,
+            talhaoId: talhaoId,
+            estagioFenologico: estagioFenologico,
+            nivelInfestacao: nivelInfestacao,
+            pragas: pragas,
+            observacoesTecnicas: observacoesTecnicas,
+            recomendacaoManejo: recomendacaoManejo,
+            statusSync: statusSync,
+            latitude: latitude,
+            longitude: longitude,
+            fotoPathLocal: fotoPathLocal,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int?> idRemote = const Value.absent(),
+            required int fazendaId,
+            required int talhaoId,
+            required String estagioFenologico,
+            required String nivelInfestacao,
+            Value<String> pragas = const Value.absent(),
+            Value<String?> observacoesTecnicas = const Value.absent(),
+            Value<String?> recomendacaoManejo = const Value.absent(),
+            Value<String> statusSync = const Value.absent(),
+            Value<String?> latitude = const Value.absent(),
+            Value<String?> longitude = const Value.absent(),
+            Value<String?> fotoPathLocal = const Value.absent(),
+            required String createdAt,
+            required String updatedAt,
+          }) =>
+              InspecoesCampoLocalCompanion.insert(
+            id: id,
+            idRemote: idRemote,
+            fazendaId: fazendaId,
+            talhaoId: talhaoId,
+            estagioFenologico: estagioFenologico,
+            nivelInfestacao: nivelInfestacao,
+            pragas: pragas,
+            observacoesTecnicas: observacoesTecnicas,
+            recomendacaoManejo: recomendacaoManejo,
+            statusSync: statusSync,
+            latitude: latitude,
+            longitude: longitude,
+            fotoPathLocal: fotoPathLocal,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$InspecoesCampoLocalTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({fazendaId = false, talhaoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (fazendaId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.fazendaId,
+                    referencedTable: $$InspecoesCampoLocalTableReferences
+                        ._fazendaIdTable(db),
+                    referencedColumn: $$InspecoesCampoLocalTableReferences
+                        ._fazendaIdTable(db)
+                        .id,
+                  ) as T;
+                }
+                if (talhaoId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.talhaoId,
+                    referencedTable:
+                        $$InspecoesCampoLocalTableReferences._talhaoIdTable(db),
+                    referencedColumn: $$InspecoesCampoLocalTableReferences
+                        ._talhaoIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$InspecoesCampoLocalTableProcessedTableManager = ProcessedTableManager<
+    _$DeFuloDatabase,
+    $InspecoesCampoLocalTable,
+    InspecoesCampoLocalData,
+    $$InspecoesCampoLocalTableFilterComposer,
+    $$InspecoesCampoLocalTableOrderingComposer,
+    $$InspecoesCampoLocalTableAnnotationComposer,
+    $$InspecoesCampoLocalTableCreateCompanionBuilder,
+    $$InspecoesCampoLocalTableUpdateCompanionBuilder,
+    (InspecoesCampoLocalData, $$InspecoesCampoLocalTableReferences),
+    InspecoesCampoLocalData,
+    PrefetchHooks Function({bool fazendaId, bool talhaoId})>;
 typedef $$SyncQueueTableCreateCompanionBuilder = SyncQueueCompanion Function({
   Value<int> id,
   required String entityType,
@@ -5944,6 +7394,8 @@ class $DeFuloDatabaseManager {
       $$TalhoesLocalTableTableManager(_db, _db.talhoesLocal);
   $$EventosManejosLocalTableTableManager get eventosManejosLocal =>
       $$EventosManejosLocalTableTableManager(_db, _db.eventosManejosLocal);
+  $$InspecoesCampoLocalTableTableManager get inspecoesCampoLocal =>
+      $$InspecoesCampoLocalTableTableManager(_db, _db.inspecoesCampoLocal);
   $$SyncQueueTableTableManager get syncQueue =>
       $$SyncQueueTableTableManager(_db, _db.syncQueue);
   $$SyncLogTableTableManager get syncLog =>

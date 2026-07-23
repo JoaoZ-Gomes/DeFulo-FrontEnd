@@ -175,6 +175,19 @@ class SyncEngine {
                 result.remoteId!,
                 item.entityType,
               );
+
+              // Para inspeção fitossanitária, atualizar a tabela de inspeções local
+              if (item.entityType == 'inspecao_fitossanitaria') {
+                final payload = _parseJsonPayload(item.payload);
+                final localDbId = payload['localDbId'] as int?;
+                if (localDbId != null) {
+                  await _db.updateInspecaoSyncStatus(
+                    localDbId,
+                    'SYNCED',
+                    idRemote: result.remoteId!,
+                  );
+                }
+              }
             }
 
             await _db.updateSyncQueueStatus(item.id, 'SUCCESS');
@@ -186,6 +199,15 @@ class SyncEngine {
           }
         } catch (e) {
           _logger.e('❌ Erro ao sincronizar item ${item.localId}', error: e);
+          
+          if (item.entityType == 'inspecao_fitossanitaria') {
+            final payload = _parseJsonPayload(item.payload);
+            final localDbId = payload['localDbId'] as int?;
+            if (localDbId != null) {
+              await _db.updateInspecaoSyncStatus(localDbId, 'ERROR');
+            }
+          }
+
           await _db.updateSyncQueueStatus(
             item.id,
             'ERROR',
@@ -301,16 +323,38 @@ class SyncEngine {
 
       switch (item.operation) {
         case 'CREATE':
+          dynamic requestData = payload;
+          // Se for inspeção, envolve o payload em uma lista porque o endpoint espera List<InspecaoSyncRequestDTO>
+          if (item.entityType == 'inspecao_fitossanitaria') {
+            requestData = [payload];
+          }
+
           response = await _dio.post(
             endpoint,
-            data: payload,
-            options: Options(receiveTimeout: const Duration(seconds: 10)),
+            data: requestData,
+            options: Options(
+              receiveTimeout: const Duration(seconds: 10),
+              headers: item.entityType == 'inspecao_fitossanitaria'
+                  ? {'X-Device-ID': item.originDevice}
+                  : null,
+            ),
           );
-          if (response.statusCode == 201) {
-            final responseData = response.data as Map<String, dynamic>;
+          
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            final responseData = response.data;
+            int? remoteId;
+
+            if (item.entityType == 'inspecao_fitossanitaria') {
+              if (responseData is List && responseData.isNotEmpty) {
+                remoteId = responseData[0]['remoteId'] as int?;
+              }
+            } else if (responseData is Map<String, dynamic>) {
+              remoteId = responseData['id'] as int?;
+            }
+
             return RemoteOperationResult(
               success: true,
-              remoteId: responseData['id'] as int?,
+              remoteId: remoteId,
             );
           }
           break;
@@ -365,6 +409,15 @@ class SyncEngine {
     RemoteOperationResult result,
   ) async {
     final statusCode = result.statusCode;
+
+    // Se for inspeção, atualiza a tabela local para sinalizar erro
+    if (item.entityType == 'inspecao_fitossanitaria') {
+      final payload = _parseJsonPayload(item.payload);
+      final localDbId = payload['localDbId'] as int?;
+      if (localDbId != null) {
+        await _db.updateInspecaoSyncStatus(localDbId, 'ERROR');
+      }
+    }
 
     switch (statusCode) {
       case 401:
@@ -468,7 +521,7 @@ class SyncEngine {
     int remoteId,
     String entityType,
   ) async {
-    await into(_db.idMapping).insert(
+    await _db.into(_db.idMapping).insert(
       IdMappingCompanion(
         localUuid: Value(localId),
         remoteId: Value(remoteId),
@@ -488,7 +541,7 @@ class SyncEngine {
     int conflicts = 0,
     int errors = 0,
   ]) async {
-    await (update(_db.syncLog)..where((tbl) => tbl.id.equals(syncLogId))).write(
+    await (_db.update(_db.syncLog)..where((tbl) => tbl.id.equals(syncLogId))).write(
       SyncLogCompanion(
         finishedAt: Value(DateTime.now().toUtc().toIso8601String()),
         status: Value(status),
@@ -510,6 +563,9 @@ class SyncEngine {
   }
 
   String _getEndpointForOperation(String entityType, String operation) {
+    if (entityType == 'inspecao_fitossanitaria') {
+      return '$_baseUrl/api/sync/inspecoes';
+    }
     // TODO: Implementar mapeamento correto de endpoints
     return '$_baseUrl/api/$entityType';
   }

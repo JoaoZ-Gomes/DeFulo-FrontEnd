@@ -14,6 +14,9 @@ part 'database.g.dart';
     FazendasLocal,
     TalhoesLocal,
     EventosManejosLocal,
+    // Módulo: Inspeção Fitossanitária e Caderno de Monitoramento
+    InspecoesCampoLocal,
+    // Tabelas de controle de sincronização
     SyncQueue,
     SyncLog,
     IdMapping,
@@ -42,7 +45,7 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2; // v2: adicionada tabela inspecoes_campo_local
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,7 +70,11 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
       );
     },
     onUpgrade: (Migrator m, int from, int to) async {
-      // Implementar migrações futuras aqui
+      // v1 → v2: Módulo de Inspeção Fitossanitária
+      // Dispositivos já instalados recebem a nova tabela de forma segura.
+      if (from < 2) {
+        await m.createTable(inspecoesCampoLocal);
+      }
     },
   );
 
@@ -162,6 +169,62 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
     await (delete(syncQueue)
           ..where((tbl) => tbl.status.equals('SUCCESS')))
         .go();
+  }
+
+  // =========================================================================
+  // QUERIES — INSPEÇÃO FITOSSANITÁRIA
+  // =========================================================================
+
+  /// Listar inspeções de campo de um talhão específico,
+  /// ordenadas por data de criação (mais recentes primeiro).
+  Stream<List<InspecoesCampoLocalData>> watchInspecoesByTalhao(int talhaoId) {
+    return (select(inspecoesCampoLocal)
+          ..where((tbl) => tbl.talhaoId.equals(talhaoId))
+          ..orderBy([
+            (tbl) => OrderingTerm(
+              expression: tbl.createdAt,
+              mode: OrderingMode.desc,
+            ),
+          ]))
+        .watch();
+  }
+
+  /// Listar todas as inspeções, ordenadas por data de criação desc.
+  Stream<List<InspecoesCampoLocalData>> watchTodasInspecoes() {
+    return (select(inspecoesCampoLocal)
+          ..orderBy([
+            (tbl) => OrderingTerm(
+              expression: tbl.createdAt,
+              mode: OrderingMode.desc,
+            ),
+          ]))
+        .watch();
+  }
+
+  /// Atualizar o status de sincronização de uma inspeção após o push
+  /// bem-sucedido ao servidor. Preenche também o [idRemote] recebido.
+  Future<void> updateInspecaoSyncStatus(
+    int localId,
+    String status, {
+    int? idRemote,
+  }) {
+    return (update(inspecoesCampoLocal)
+          ..where((tbl) => tbl.id.equals(localId)))
+        .write(
+      InspecoesCampoLocalCompanion(
+        statusSync: Value(status),
+        idRemote: Value(idRemote),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+      ),
+    );
+  }
+
+  /// Contar laudos com sincronização pendente — útil para badge na navbar.
+  Future<int> countInspecoesPendentes() {
+    return (select(inspecoesCampoLocal)
+          ..where((tbl) => tbl.statusSync.equals('PENDING')))
+        .get()
+        .then((list) => list.length);
   }
 }
 
