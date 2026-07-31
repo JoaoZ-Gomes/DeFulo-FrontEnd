@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:defulo/core/theme/app_theme.dart';
+import 'package:defulo/core/providers/sync_status_provider.dart';
 import 'package:defulo/shared/widgets/connectivity_banner.dart';
-import 'relatorios_screen.dart';
+import 'package:defulo/shared/widgets/common_widgets.dart';
+import '../../fazenda/model/fazenda_repository.dart';
+import '../../fazenda/providers/fazenda_providers.dart';
+import '../../fazenda/screens/fazenda_detail_screen.dart';
+import '../../fazenda/screens/fazendas_screen.dart';
+import '../../evento/model/evento_repository.dart';
+import '../../evento/providers/evento_providers.dart';
+import '../../evento/screens/eventos_screen.dart';
+import '../../talhao/providers/talhao_providers.dart';
 import '../../usuario/screens/perfil_screen.dart';
 
 /// Dashboard principal
@@ -24,12 +33,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           // Indicador de status de conectividade
           const ConnectivityBanner(),
           IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              // TODO: Navegar para notificações
-            },
-          ),
-          IconButton(
             icon: const Icon(Icons.person_outlined),
             onPressed: () {
               Navigator.of(context).push(
@@ -41,12 +44,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ],
       ),
-      body: _buildHomeTab(),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(todasFazendasProvider);
+          ref.invalidate(todosTalhoesProvider);
+          ref.invalidate(todosEventosProvider);
+          ref.invalidate(pendingSyncCountProvider);
+          ref.invalidate(lastSyncTimestampProvider);
+        },
+        child: _buildHomeTab(),
+      ),
     );
   }
 
   Widget _buildHomeTab() {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -80,26 +93,44 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             const SizedBox(height: 24),
 
             // Fazendas Recentes
-            const Text(
-              'Suas Fazendas',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textDark,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Suas Fazendas',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const FazendasScreen()),
+                    );
+                  },
+                  child: const Text('Ver todas'),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             _buildFazendasList(),
             const SizedBox(height: 24),
 
             // Eventos Recentes
-            const Text(
-              'Eventos Recentes',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textDark,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Eventos Recentes',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const EventosScreen()),
+                    );
+                  },
+                  child: const Text('Ver todos'),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             _buildEventosList(),
@@ -110,6 +141,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildSyncStatusCard() {
+    final pendingAsync = ref.watch(pendingSyncCountProvider);
+    final lastSyncAsync = ref.watch(lastSyncTimestampProvider);
+
+    final pending = pendingAsync.valueOrNull ?? 0;
+    final sincronizado = pending == 0;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -119,12 +156,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppTheme.successGreen.withOpacity(0.1),
+                color: (sincronizado ? AppTheme.successGreen : AppTheme.accentAmber).withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.cloud_done,
-                color: AppTheme.successGreen,
+              child: Icon(
+                sincronizado ? Icons.cloud_done : Icons.cloud_upload_outlined,
+                color: sincronizado ? AppTheme.successGreen : AppTheme.accentAmber,
               ),
             ),
             const SizedBox(width: 16),
@@ -141,19 +178,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Última sincronização há 2 minutos',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textLight,
+                  lastSyncAsync.when(
+                    data: (dt) => Text(
+                      sincronizado
+                          ? (dt != null ? 'Última sincronização: ${_formatDateTime(dt.toLocal())}' : 'Ainda não sincronizado')
+                          : '$pending ${pending == 1 ? 'alteração pendente' : 'alterações pendentes'}',
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
                     ),
+                    loading: () => const Text('Verificando...', style: TextStyle(fontSize: 12, color: AppTheme.textLight)),
+                    error: (_, __) => const Text('Erro ao verificar sincronização', style: TextStyle(fontSize: 12, color: AppTheme.textLight)),
                   ),
                 ],
               ),
             ),
-            const Icon(
-              Icons.check_circle,
-              color: AppTheme.successGreen,
+            Icon(
+              sincronizado ? Icons.check_circle : Icons.schedule,
+              color: sincronizado ? AppTheme.successGreen : AppTheme.accentAmber,
             ),
           ],
         ),
@@ -162,12 +202,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildQuickStats() {
+    final fazendasAsync = ref.watch(todasFazendasProvider);
+    final talhoesAsync = ref.watch(todosTalhoesProvider);
+    final eventosAsync = ref.watch(todosEventosProvider);
+
     return Row(
       children: [
         Expanded(
           child: _buildStatCard(
             title: 'Fazendas',
-            value: '3',
+            value: '${fazendasAsync.valueOrNull?.length ?? 0}',
             icon: Icons.location_city,
             color: AppTheme.primaryGreen,
           ),
@@ -176,7 +220,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         Expanded(
           child: _buildStatCard(
             title: 'Talhões',
-            value: '12',
+            value: '${talhoesAsync.valueOrNull?.length ?? 0}',
             icon: Icons.agriculture,
             color: AppTheme.accentAmber,
           ),
@@ -185,7 +229,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         Expanded(
           child: _buildStatCard(
             title: 'Eventos',
-            value: '45',
+            value: '${eventosAsync.valueOrNull?.length ?? 0}',
             icon: Icons.event,
             color: AppTheme.successGreen,
           ),
@@ -239,144 +283,153 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildFazendasList() {
-    return Column(
-      children: [
-        _buildFazendasListItem(
-          nome: 'Fazenda São Paulo',
-          local: 'Ribeirão Preto, SP',
-          area: '150 ha',
-          talhoes: 8,
-        ),
-        const SizedBox(height: 8),
-        _buildFazendasListItem(
-          nome: 'Fazenda do Vale',
-          local: 'Araraquara, SP',
-          area: '200 ha',
-          talhoes: 12,
-        ),
-        const SizedBox(height: 8),
-        _buildFazendasListItem(
-          nome: 'Hacienda Nueva',
-          local: 'Barretos, SP',
-          area: '120 ha',
-          talhoes: 6,
-        ),
-      ],
+    final fazendasAsync = ref.watch(todasFazendasProvider);
+
+    return fazendasAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: LoadingState(),
+      ),
+      error: (e, _) => ErrorState(message: 'Erro ao carregar fazendas.\n$e'),
+      data: (fazendas) {
+        if (fazendas.isEmpty) {
+          return EmptyState(
+            icon: Icons.location_city_outlined,
+            title: 'Nenhuma fazenda ainda',
+            message: 'Cadastre sua primeira fazenda para começar.',
+            actionLabel: 'Nova Fazenda',
+            onAction: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FazendasScreen()),
+              );
+            },
+          );
+        }
+
+        final recentes = fazendas.take(3).toList();
+        return Column(
+          children: recentes
+              .map((f) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _buildFazendasListItem(f),
+                  ))
+              .toList(),
+        );
+      },
     );
   }
 
-  Widget _buildFazendasListItem({
-    required String nome,
-    required String local,
-    required String area,
-    required int talhoes,
-  }) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryGreen.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
+  Widget _buildFazendasListItem(FazendaLocal fazenda) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => FazendaDetailScreen(fazendaId: fazenda.id!)),
+        );
+      },
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryGreen.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.location_city,
+                  color: AppTheme.primaryGreen,
+                ),
               ),
-              child: const Icon(
-                Icons.location_city,
-                color: AppTheme.primaryGreen,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    nome,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textDark,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fazenda.nome,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textDark,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on,
-                        size: 12,
-                        color: AppTheme.textLight,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        local,
-                        style: const TextStyle(
-                          fontSize: 12,
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on,
+                          size: 12,
                           color: AppTheme.textLight,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        area,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textDark,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            fazenda.localizacao ?? 'Local não informado',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textLight,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${fazenda.areaTotal?.toStringAsFixed(0) ?? '0'} ha',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textDark,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '$talhoes talhões',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
+              const Icon(Icons.chevron_right),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildEventosList() {
-    return Column(
-      children: [
-        _buildEventosListItem(
-          tipo: 'Pulverização',
-          talhao: 'Talhão A',
-          data: '29/05/2026',
-          status: 'Sincronizado',
-        ),
-        const SizedBox(height: 8),
-        _buildEventosListItem(
-          tipo: 'Adubação',
-          talhao: 'Talhão C',
-          data: '28/05/2026',
-          status: 'Pendente',
-        ),
-      ],
+    final eventosAsync = ref.watch(todosEventosProvider);
+
+    return eventosAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: LoadingState(),
+      ),
+      error: (e, _) => ErrorState(message: 'Erro ao carregar eventos.\n$e'),
+      data: (eventos) {
+        if (eventos.isEmpty) {
+          return const EmptyState(
+            icon: Icons.event_note,
+            title: 'Nenhum evento ainda',
+            message: 'Os eventos de manejo registrados aparecerão aqui.',
+          );
+        }
+
+        final recentes = eventos.take(3).toList();
+        return Column(
+          children: recentes
+              .map((e) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _buildEventosListItem(e),
+                  ))
+              .toList(),
+        );
+      },
     );
   }
 
-  Widget _buildEventosListItem({
-    required String tipo,
-    required String talhao,
-    required String data,
-    required String status,
-  }) {
-    final isSync = status == 'Sincronizado';
+  Widget _buildEventosListItem(EventoLocal evento) {
+    final isSync = evento.status == 'EXECUTADO';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12.0),
@@ -400,7 +453,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tipo,
+                    _getTipoLabel(evento.tipo),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -408,24 +461,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        talhao,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textLight,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        data,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textLight,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '${evento.dataEvento.day}/${evento.dataEvento.month}/${evento.dataEvento.year}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.textLight,
+                    ),
                   ),
                 ],
               ),
@@ -439,7 +480,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                status,
+                isSync ? 'Executado' : 'Pendente',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -453,6 +494,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
       ),
     );
+  }
+
+  String _getTipoLabel(String tipo) {
+    return switch (tipo) {
+      'PULVERIZACAO' => 'Pulverização',
+      'ADUBACAO' => 'Adubação',
+      'IRRIGACAO' => 'Irrigação',
+      'PLANTIO' => 'Plantio',
+      'COLHEITA' => 'Colheita',
+      'CAPINA' => 'Capina',
+      _ => tipo,
+    };
+  }
+
+  String _formatDateTime(DateTime dt) {
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')} às ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 
   String _getMonthName(int month) {
