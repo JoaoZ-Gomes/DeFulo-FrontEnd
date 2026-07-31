@@ -13,7 +13,11 @@ class $UsuariosLocalTable extends UsuariosLocal
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
       'id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
   static const VerificationMeta _emailMeta = const VerificationMeta('email');
   @override
   late final GeneratedColumn<String> email = GeneratedColumn<String>(
@@ -34,21 +38,19 @@ class $UsuariosLocalTable extends UsuariosLocal
   static const VerificationMeta _cpfMeta = const VerificationMeta('cpf');
   @override
   late final GeneratedColumn<String> cpf = GeneratedColumn<String>(
-      'cpf', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+      'cpf', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _telefoneMeta =
       const VerificationMeta('telefone');
   @override
   late final GeneratedColumn<String> telefone = GeneratedColumn<String>(
       'telefone', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _creatdAtMeta =
-      const VerificationMeta('creatdAt');
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
   @override
-  late final GeneratedColumn<String> creatdAt = GeneratedColumn<String>(
-      'creatd_at', aliasedName, false,
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _updatedAtMeta =
       const VerificationMeta('updatedAt');
@@ -58,7 +60,7 @@ class $UsuariosLocalTable extends UsuariosLocal
       type: DriftSqlType.string, requiredDuringInsert: true);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, email, nome, perfil, cpf, telefone, creatdAt, updatedAt];
+      [id, email, nome, perfil, cpf, telefone, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -71,8 +73,6 @@ class $UsuariosLocalTable extends UsuariosLocal
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
     }
     if (data.containsKey('email')) {
       context.handle(
@@ -95,18 +95,16 @@ class $UsuariosLocalTable extends UsuariosLocal
     if (data.containsKey('cpf')) {
       context.handle(
           _cpfMeta, cpf.isAcceptableOrUnknown(data['cpf']!, _cpfMeta));
-    } else if (isInserting) {
-      context.missing(_cpfMeta);
     }
     if (data.containsKey('telefone')) {
       context.handle(_telefoneMeta,
           telefone.isAcceptableOrUnknown(data['telefone']!, _telefoneMeta));
     }
-    if (data.containsKey('creatd_at')) {
-      context.handle(_creatdAtMeta,
-          creatdAt.isAcceptableOrUnknown(data['creatd_at']!, _creatdAtMeta));
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     } else if (isInserting) {
-      context.missing(_creatdAtMeta);
+      context.missing(_createdAtMeta);
     }
     if (data.containsKey('updated_at')) {
       context.handle(_updatedAtMeta,
@@ -118,7 +116,7 @@ class $UsuariosLocalTable extends UsuariosLocal
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   UsuariosLocalData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -132,11 +130,11 @@ class $UsuariosLocalTable extends UsuariosLocal
       perfil: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}perfil'])!,
       cpf: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}cpf'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}cpf']),
       telefone: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}telefone']),
-      creatdAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}creatd_at'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
     );
@@ -154,18 +152,18 @@ class UsuariosLocalData extends DataClass
   final String email;
   final String nome;
   final String perfil;
-  final String cpf;
+  final String? cpf;
   final String? telefone;
-  final String creatdAt;
+  final String createdAt;
   final String updatedAt;
   const UsuariosLocalData(
       {required this.id,
       required this.email,
       required this.nome,
       required this.perfil,
-      required this.cpf,
+      this.cpf,
       this.telefone,
-      required this.creatdAt,
+      required this.createdAt,
       required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -174,11 +172,13 @@ class UsuariosLocalData extends DataClass
     map['email'] = Variable<String>(email);
     map['nome'] = Variable<String>(nome);
     map['perfil'] = Variable<String>(perfil);
-    map['cpf'] = Variable<String>(cpf);
+    if (!nullToAbsent || cpf != null) {
+      map['cpf'] = Variable<String>(cpf);
+    }
     if (!nullToAbsent || telefone != null) {
       map['telefone'] = Variable<String>(telefone);
     }
-    map['creatd_at'] = Variable<String>(creatdAt);
+    map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
   }
@@ -189,11 +189,11 @@ class UsuariosLocalData extends DataClass
       email: Value(email),
       nome: Value(nome),
       perfil: Value(perfil),
-      cpf: Value(cpf),
+      cpf: cpf == null && nullToAbsent ? const Value.absent() : Value(cpf),
       telefone: telefone == null && nullToAbsent
           ? const Value.absent()
           : Value(telefone),
-      creatdAt: Value(creatdAt),
+      createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
   }
@@ -206,9 +206,9 @@ class UsuariosLocalData extends DataClass
       email: serializer.fromJson<String>(json['email']),
       nome: serializer.fromJson<String>(json['nome']),
       perfil: serializer.fromJson<String>(json['perfil']),
-      cpf: serializer.fromJson<String>(json['cpf']),
+      cpf: serializer.fromJson<String?>(json['cpf']),
       telefone: serializer.fromJson<String?>(json['telefone']),
-      creatdAt: serializer.fromJson<String>(json['creatdAt']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
   }
@@ -220,9 +220,9 @@ class UsuariosLocalData extends DataClass
       'email': serializer.toJson<String>(email),
       'nome': serializer.toJson<String>(nome),
       'perfil': serializer.toJson<String>(perfil),
-      'cpf': serializer.toJson<String>(cpf),
+      'cpf': serializer.toJson<String?>(cpf),
       'telefone': serializer.toJson<String?>(telefone),
-      'creatdAt': serializer.toJson<String>(creatdAt),
+      'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
   }
@@ -232,18 +232,18 @@ class UsuariosLocalData extends DataClass
           String? email,
           String? nome,
           String? perfil,
-          String? cpf,
+          Value<String?> cpf = const Value.absent(),
           Value<String?> telefone = const Value.absent(),
-          String? creatdAt,
+          String? createdAt,
           String? updatedAt}) =>
       UsuariosLocalData(
         id: id ?? this.id,
         email: email ?? this.email,
         nome: nome ?? this.nome,
         perfil: perfil ?? this.perfil,
-        cpf: cpf ?? this.cpf,
+        cpf: cpf.present ? cpf.value : this.cpf,
         telefone: telefone.present ? telefone.value : this.telefone,
-        creatdAt: creatdAt ?? this.creatdAt,
+        createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
   UsuariosLocalData copyWithCompanion(UsuariosLocalCompanion data) {
@@ -254,7 +254,7 @@ class UsuariosLocalData extends DataClass
       perfil: data.perfil.present ? data.perfil.value : this.perfil,
       cpf: data.cpf.present ? data.cpf.value : this.cpf,
       telefone: data.telefone.present ? data.telefone.value : this.telefone,
-      creatdAt: data.creatdAt.present ? data.creatdAt.value : this.creatdAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -268,7 +268,7 @@ class UsuariosLocalData extends DataClass
           ..write('perfil: $perfil, ')
           ..write('cpf: $cpf, ')
           ..write('telefone: $telefone, ')
-          ..write('creatdAt: $creatdAt, ')
+          ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -276,7 +276,7 @@ class UsuariosLocalData extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(id, email, nome, perfil, cpf, telefone, creatdAt, updatedAt);
+      Object.hash(id, email, nome, perfil, cpf, telefone, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -287,7 +287,7 @@ class UsuariosLocalData extends DataClass
           other.perfil == this.perfil &&
           other.cpf == this.cpf &&
           other.telefone == this.telefone &&
-          other.creatdAt == this.creatdAt &&
+          other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -296,11 +296,10 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
   final Value<String> email;
   final Value<String> nome;
   final Value<String> perfil;
-  final Value<String> cpf;
+  final Value<String?> cpf;
   final Value<String?> telefone;
-  final Value<String> creatdAt;
+  final Value<String> createdAt;
   final Value<String> updatedAt;
-  final Value<int> rowid;
   const UsuariosLocalCompanion({
     this.id = const Value.absent(),
     this.email = const Value.absent(),
@@ -308,26 +307,22 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
     this.perfil = const Value.absent(),
     this.cpf = const Value.absent(),
     this.telefone = const Value.absent(),
-    this.creatdAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   UsuariosLocalCompanion.insert({
-    required int id,
+    this.id = const Value.absent(),
     required String email,
     required String nome,
     required String perfil,
-    required String cpf,
+    this.cpf = const Value.absent(),
     this.telefone = const Value.absent(),
-    required String creatdAt,
+    required String createdAt,
     required String updatedAt,
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        email = Value(email),
+  })  : email = Value(email),
         nome = Value(nome),
         perfil = Value(perfil),
-        cpf = Value(cpf),
-        creatdAt = Value(creatdAt),
+        createdAt = Value(createdAt),
         updatedAt = Value(updatedAt);
   static Insertable<UsuariosLocalData> custom({
     Expression<int>? id,
@@ -336,9 +331,8 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
     Expression<String>? perfil,
     Expression<String>? cpf,
     Expression<String>? telefone,
-    Expression<String>? creatdAt,
+    Expression<String>? createdAt,
     Expression<String>? updatedAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -347,9 +341,8 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
       if (perfil != null) 'perfil': perfil,
       if (cpf != null) 'cpf': cpf,
       if (telefone != null) 'telefone': telefone,
-      if (creatdAt != null) 'creatd_at': creatdAt,
+      if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -358,11 +351,10 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
       Value<String>? email,
       Value<String>? nome,
       Value<String>? perfil,
-      Value<String>? cpf,
+      Value<String?>? cpf,
       Value<String?>? telefone,
-      Value<String>? creatdAt,
-      Value<String>? updatedAt,
-      Value<int>? rowid}) {
+      Value<String>? createdAt,
+      Value<String>? updatedAt}) {
     return UsuariosLocalCompanion(
       id: id ?? this.id,
       email: email ?? this.email,
@@ -370,9 +362,8 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
       perfil: perfil ?? this.perfil,
       cpf: cpf ?? this.cpf,
       telefone: telefone ?? this.telefone,
-      creatdAt: creatdAt ?? this.creatdAt,
+      createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -397,14 +388,11 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
     if (telefone.present) {
       map['telefone'] = Variable<String>(telefone.value);
     }
-    if (creatdAt.present) {
-      map['creatd_at'] = Variable<String>(creatdAt.value);
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
@@ -418,9 +406,8 @@ class UsuariosLocalCompanion extends UpdateCompanion<UsuariosLocalData> {
           ..write('perfil: $perfil, ')
           ..write('cpf: $cpf, ')
           ..write('telefone: $telefone, ')
-          ..write('creatdAt: $creatdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -436,19 +423,40 @@ class $FazendasLocalTable extends FazendasLocal
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
       'id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
   static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
   @override
   late final GeneratedColumn<String> nome = GeneratedColumn<String>(
       'nome', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _cnpjMeta = const VerificationMeta('cnpj');
+  static const VerificationMeta _localizacaoMeta =
+      const VerificationMeta('localizacao');
   @override
-  late final GeneratedColumn<String> cnpj = GeneratedColumn<String>(
-      'cnpj', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+  late final GeneratedColumn<String> localizacao = GeneratedColumn<String>(
+      'localizacao', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _latitudeMeta =
+      const VerificationMeta('latitude');
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+      'latitude', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _longitudeMeta =
+      const VerificationMeta('longitude');
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+      'longitude', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _areaTotalMeta =
+      const VerificationMeta('areaTotal');
+  @override
+  late final GeneratedColumn<double> areaTotal = GeneratedColumn<double>(
+      'area_total', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _produtorIdMeta =
       const VerificationMeta('produtorId');
   @override
@@ -457,23 +465,6 @@ class $FazendasLocalTable extends FazendasLocal
       type: DriftSqlType.int,
       requiredDuringInsert: true,
       $customConstraints: 'REFERENCES usuarios_local(id)');
-  static const VerificationMeta _municipioMeta =
-      const VerificationMeta('municipio');
-  @override
-  late final GeneratedColumn<String> municipio = GeneratedColumn<String>(
-      'municipio', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _estadoMeta = const VerificationMeta('estado');
-  @override
-  late final GeneratedColumn<String> estado = GeneratedColumn<String>(
-      'estado', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _areaTotalMeta =
-      const VerificationMeta('areaTotal');
-  @override
-  late final GeneratedColumn<String> areaTotal = GeneratedColumn<String>(
-      'area_total', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -490,11 +481,11 @@ class $FazendasLocalTable extends FazendasLocal
   List<GeneratedColumn> get $columns => [
         id,
         nome,
-        cnpj,
-        produtorId,
-        municipio,
-        estado,
+        localizacao,
+        latitude,
+        longitude,
         areaTotal,
+        produtorId,
         createdAt,
         updatedAt
       ];
@@ -510,8 +501,6 @@ class $FazendasLocalTable extends FazendasLocal
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
     }
     if (data.containsKey('nome')) {
       context.handle(
@@ -519,11 +508,23 @@ class $FazendasLocalTable extends FazendasLocal
     } else if (isInserting) {
       context.missing(_nomeMeta);
     }
-    if (data.containsKey('cnpj')) {
+    if (data.containsKey('localizacao')) {
       context.handle(
-          _cnpjMeta, cnpj.isAcceptableOrUnknown(data['cnpj']!, _cnpjMeta));
-    } else if (isInserting) {
-      context.missing(_cnpjMeta);
+          _localizacaoMeta,
+          localizacao.isAcceptableOrUnknown(
+              data['localizacao']!, _localizacaoMeta));
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(_latitudeMeta,
+          latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta));
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(_longitudeMeta,
+          longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta));
+    }
+    if (data.containsKey('area_total')) {
+      context.handle(_areaTotalMeta,
+          areaTotal.isAcceptableOrUnknown(data['area_total']!, _areaTotalMeta));
     }
     if (data.containsKey('produtor_id')) {
       context.handle(
@@ -532,24 +533,6 @@ class $FazendasLocalTable extends FazendasLocal
               data['produtor_id']!, _produtorIdMeta));
     } else if (isInserting) {
       context.missing(_produtorIdMeta);
-    }
-    if (data.containsKey('municipio')) {
-      context.handle(_municipioMeta,
-          municipio.isAcceptableOrUnknown(data['municipio']!, _municipioMeta));
-    } else if (isInserting) {
-      context.missing(_municipioMeta);
-    }
-    if (data.containsKey('estado')) {
-      context.handle(_estadoMeta,
-          estado.isAcceptableOrUnknown(data['estado']!, _estadoMeta));
-    } else if (isInserting) {
-      context.missing(_estadoMeta);
-    }
-    if (data.containsKey('area_total')) {
-      context.handle(_areaTotalMeta,
-          areaTotal.isAcceptableOrUnknown(data['area_total']!, _areaTotalMeta));
-    } else if (isInserting) {
-      context.missing(_areaTotalMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -567,7 +550,7 @@ class $FazendasLocalTable extends FazendasLocal
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   FazendasLocalData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -576,16 +559,16 @@ class $FazendasLocalTable extends FazendasLocal
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
       nome: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}nome'])!,
-      cnpj: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}cnpj'])!,
+      localizacao: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}localizacao']),
+      latitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}latitude']),
+      longitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}longitude']),
+      areaTotal: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}area_total']),
       produtorId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}produtor_id'])!,
-      municipio: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}municipio'])!,
-      estado: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}estado'])!,
-      areaTotal: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}area_total'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -603,21 +586,21 @@ class FazendasLocalData extends DataClass
     implements Insertable<FazendasLocalData> {
   final int id;
   final String nome;
-  final String cnpj;
+  final String? localizacao;
+  final double? latitude;
+  final double? longitude;
+  final double? areaTotal;
   final int produtorId;
-  final String municipio;
-  final String estado;
-  final String areaTotal;
   final String createdAt;
   final String updatedAt;
   const FazendasLocalData(
       {required this.id,
       required this.nome,
-      required this.cnpj,
+      this.localizacao,
+      this.latitude,
+      this.longitude,
+      this.areaTotal,
       required this.produtorId,
-      required this.municipio,
-      required this.estado,
-      required this.areaTotal,
       required this.createdAt,
       required this.updatedAt});
   @override
@@ -625,11 +608,19 @@ class FazendasLocalData extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['nome'] = Variable<String>(nome);
-    map['cnpj'] = Variable<String>(cnpj);
+    if (!nullToAbsent || localizacao != null) {
+      map['localizacao'] = Variable<String>(localizacao);
+    }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
+    if (!nullToAbsent || areaTotal != null) {
+      map['area_total'] = Variable<double>(areaTotal);
+    }
     map['produtor_id'] = Variable<int>(produtorId);
-    map['municipio'] = Variable<String>(municipio);
-    map['estado'] = Variable<String>(estado);
-    map['area_total'] = Variable<String>(areaTotal);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -639,11 +630,19 @@ class FazendasLocalData extends DataClass
     return FazendasLocalCompanion(
       id: Value(id),
       nome: Value(nome),
-      cnpj: Value(cnpj),
+      localizacao: localizacao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localizacao),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
+      areaTotal: areaTotal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(areaTotal),
       produtorId: Value(produtorId),
-      municipio: Value(municipio),
-      estado: Value(estado),
-      areaTotal: Value(areaTotal),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -655,11 +654,11 @@ class FazendasLocalData extends DataClass
     return FazendasLocalData(
       id: serializer.fromJson<int>(json['id']),
       nome: serializer.fromJson<String>(json['nome']),
-      cnpj: serializer.fromJson<String>(json['cnpj']),
+      localizacao: serializer.fromJson<String?>(json['localizacao']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
+      areaTotal: serializer.fromJson<double?>(json['areaTotal']),
       produtorId: serializer.fromJson<int>(json['produtorId']),
-      municipio: serializer.fromJson<String>(json['municipio']),
-      estado: serializer.fromJson<String>(json['estado']),
-      areaTotal: serializer.fromJson<String>(json['areaTotal']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -670,11 +669,11 @@ class FazendasLocalData extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'nome': serializer.toJson<String>(nome),
-      'cnpj': serializer.toJson<String>(cnpj),
+      'localizacao': serializer.toJson<String?>(localizacao),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
+      'areaTotal': serializer.toJson<double?>(areaTotal),
       'produtorId': serializer.toJson<int>(produtorId),
-      'municipio': serializer.toJson<String>(municipio),
-      'estado': serializer.toJson<String>(estado),
-      'areaTotal': serializer.toJson<String>(areaTotal),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -683,21 +682,21 @@ class FazendasLocalData extends DataClass
   FazendasLocalData copyWith(
           {int? id,
           String? nome,
-          String? cnpj,
+          Value<String?> localizacao = const Value.absent(),
+          Value<double?> latitude = const Value.absent(),
+          Value<double?> longitude = const Value.absent(),
+          Value<double?> areaTotal = const Value.absent(),
           int? produtorId,
-          String? municipio,
-          String? estado,
-          String? areaTotal,
           String? createdAt,
           String? updatedAt}) =>
       FazendasLocalData(
         id: id ?? this.id,
         nome: nome ?? this.nome,
-        cnpj: cnpj ?? this.cnpj,
+        localizacao: localizacao.present ? localizacao.value : this.localizacao,
+        latitude: latitude.present ? latitude.value : this.latitude,
+        longitude: longitude.present ? longitude.value : this.longitude,
+        areaTotal: areaTotal.present ? areaTotal.value : this.areaTotal,
         produtorId: produtorId ?? this.produtorId,
-        municipio: municipio ?? this.municipio,
-        estado: estado ?? this.estado,
-        areaTotal: areaTotal ?? this.areaTotal,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -705,12 +704,13 @@ class FazendasLocalData extends DataClass
     return FazendasLocalData(
       id: data.id.present ? data.id.value : this.id,
       nome: data.nome.present ? data.nome.value : this.nome,
-      cnpj: data.cnpj.present ? data.cnpj.value : this.cnpj,
+      localizacao:
+          data.localizacao.present ? data.localizacao.value : this.localizacao,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      areaTotal: data.areaTotal.present ? data.areaTotal.value : this.areaTotal,
       produtorId:
           data.produtorId.present ? data.produtorId.value : this.produtorId,
-      municipio: data.municipio.present ? data.municipio.value : this.municipio,
-      estado: data.estado.present ? data.estado.value : this.estado,
-      areaTotal: data.areaTotal.present ? data.areaTotal.value : this.areaTotal,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -721,11 +721,11 @@ class FazendasLocalData extends DataClass
     return (StringBuffer('FazendasLocalData(')
           ..write('id: $id, ')
           ..write('nome: $nome, ')
-          ..write('cnpj: $cnpj, ')
-          ..write('produtorId: $produtorId, ')
-          ..write('municipio: $municipio, ')
-          ..write('estado: $estado, ')
+          ..write('localizacao: $localizacao, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('areaTotal: $areaTotal, ')
+          ..write('produtorId: $produtorId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -733,19 +733,19 @@ class FazendasLocalData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, nome, cnpj, produtorId, municipio, estado,
-      areaTotal, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, nome, localizacao, latitude, longitude,
+      areaTotal, produtorId, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FazendasLocalData &&
           other.id == this.id &&
           other.nome == this.nome &&
-          other.cnpj == this.cnpj &&
-          other.produtorId == this.produtorId &&
-          other.municipio == this.municipio &&
-          other.estado == this.estado &&
+          other.localizacao == this.localizacao &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.areaTotal == this.areaTotal &&
+          other.produtorId == this.produtorId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -753,94 +753,82 @@ class FazendasLocalData extends DataClass
 class FazendasLocalCompanion extends UpdateCompanion<FazendasLocalData> {
   final Value<int> id;
   final Value<String> nome;
-  final Value<String> cnpj;
+  final Value<String?> localizacao;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
+  final Value<double?> areaTotal;
   final Value<int> produtorId;
-  final Value<String> municipio;
-  final Value<String> estado;
-  final Value<String> areaTotal;
   final Value<String> createdAt;
   final Value<String> updatedAt;
-  final Value<int> rowid;
   const FazendasLocalCompanion({
     this.id = const Value.absent(),
     this.nome = const Value.absent(),
-    this.cnpj = const Value.absent(),
-    this.produtorId = const Value.absent(),
-    this.municipio = const Value.absent(),
-    this.estado = const Value.absent(),
+    this.localizacao = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.areaTotal = const Value.absent(),
+    this.produtorId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   FazendasLocalCompanion.insert({
-    required int id,
+    this.id = const Value.absent(),
     required String nome,
-    required String cnpj,
+    this.localizacao = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.areaTotal = const Value.absent(),
     required int produtorId,
-    required String municipio,
-    required String estado,
-    required String areaTotal,
     required String createdAt,
     required String updatedAt,
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        nome = Value(nome),
-        cnpj = Value(cnpj),
+  })  : nome = Value(nome),
         produtorId = Value(produtorId),
-        municipio = Value(municipio),
-        estado = Value(estado),
-        areaTotal = Value(areaTotal),
         createdAt = Value(createdAt),
         updatedAt = Value(updatedAt);
   static Insertable<FazendasLocalData> custom({
     Expression<int>? id,
     Expression<String>? nome,
-    Expression<String>? cnpj,
+    Expression<String>? localizacao,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<double>? areaTotal,
     Expression<int>? produtorId,
-    Expression<String>? municipio,
-    Expression<String>? estado,
-    Expression<String>? areaTotal,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (nome != null) 'nome': nome,
-      if (cnpj != null) 'cnpj': cnpj,
-      if (produtorId != null) 'produtor_id': produtorId,
-      if (municipio != null) 'municipio': municipio,
-      if (estado != null) 'estado': estado,
+      if (localizacao != null) 'localizacao': localizacao,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (areaTotal != null) 'area_total': areaTotal,
+      if (produtorId != null) 'produtor_id': produtorId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
   FazendasLocalCompanion copyWith(
       {Value<int>? id,
       Value<String>? nome,
-      Value<String>? cnpj,
+      Value<String?>? localizacao,
+      Value<double?>? latitude,
+      Value<double?>? longitude,
+      Value<double?>? areaTotal,
       Value<int>? produtorId,
-      Value<String>? municipio,
-      Value<String>? estado,
-      Value<String>? areaTotal,
       Value<String>? createdAt,
-      Value<String>? updatedAt,
-      Value<int>? rowid}) {
+      Value<String>? updatedAt}) {
     return FazendasLocalCompanion(
       id: id ?? this.id,
       nome: nome ?? this.nome,
-      cnpj: cnpj ?? this.cnpj,
-      produtorId: produtorId ?? this.produtorId,
-      municipio: municipio ?? this.municipio,
-      estado: estado ?? this.estado,
+      localizacao: localizacao ?? this.localizacao,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       areaTotal: areaTotal ?? this.areaTotal,
+      produtorId: produtorId ?? this.produtorId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -853,29 +841,26 @@ class FazendasLocalCompanion extends UpdateCompanion<FazendasLocalData> {
     if (nome.present) {
       map['nome'] = Variable<String>(nome.value);
     }
-    if (cnpj.present) {
-      map['cnpj'] = Variable<String>(cnpj.value);
+    if (localizacao.present) {
+      map['localizacao'] = Variable<String>(localizacao.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (areaTotal.present) {
+      map['area_total'] = Variable<double>(areaTotal.value);
     }
     if (produtorId.present) {
       map['produtor_id'] = Variable<int>(produtorId.value);
-    }
-    if (municipio.present) {
-      map['municipio'] = Variable<String>(municipio.value);
-    }
-    if (estado.present) {
-      map['estado'] = Variable<String>(estado.value);
-    }
-    if (areaTotal.present) {
-      map['area_total'] = Variable<String>(areaTotal.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
@@ -885,14 +870,13 @@ class FazendasLocalCompanion extends UpdateCompanion<FazendasLocalData> {
     return (StringBuffer('FazendasLocalCompanion(')
           ..write('id: $id, ')
           ..write('nome: $nome, ')
-          ..write('cnpj: $cnpj, ')
-          ..write('produtorId: $produtorId, ')
-          ..write('municipio: $municipio, ')
-          ..write('estado: $estado, ')
+          ..write('localizacao: $localizacao, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('areaTotal: $areaTotal, ')
+          ..write('produtorId: $produtorId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -908,42 +892,58 @@ class $TalhoesLocalTable extends TalhoesLocal
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
       'id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _fazendaIdMeta =
+      const VerificationMeta('fazendaId');
+  @override
+  late final GeneratedColumn<int> fazendaId = GeneratedColumn<int>(
+      'fazenda_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'REFERENCES fazendas_local(id)');
   static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
   @override
   late final GeneratedColumn<String> nome = GeneratedColumn<String>(
       'nome', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _fazendasIdMeta =
-      const VerificationMeta('fazendasId');
-  @override
-  late final GeneratedColumn<int> fazendasId = GeneratedColumn<int>(
-      'fazendas_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      $customConstraints: 'REFERENCES fazendas_local(id)');
   static const VerificationMeta _areaMeta = const VerificationMeta('area');
   @override
-  late final GeneratedColumn<String> area = GeneratedColumn<String>(
-      'area', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _culturaMeta =
-      const VerificationMeta('cultura');
+  late final GeneratedColumn<double> area = GeneratedColumn<double>(
+      'area', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _culturaAtualMeta =
+      const VerificationMeta('culturaAtual');
   @override
-  late final GeneratedColumn<String> cultura = GeneratedColumn<String>(
-      'cultura', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _dataPlantioMeta =
-      const VerificationMeta('dataPlantio');
-  @override
-  late final GeneratedColumn<String> dataPlantio = GeneratedColumn<String>(
-      'data_plantio', aliasedName, true,
+  late final GeneratedColumn<String> culturaAtual = GeneratedColumn<String>(
+      'cultura_atual', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
-      'status', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'status', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _umidadeSoloMeta =
+      const VerificationMeta('umidadeSolo');
+  @override
+  late final GeneratedColumn<double> umidadeSolo = GeneratedColumn<double>(
+      'umidade_solo', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _temperaturaMeta =
+      const VerificationMeta('temperatura');
+  @override
+  late final GeneratedColumn<double> temperatura = GeneratedColumn<double>(
+      'temperatura', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _dataUltimoEventoMeta =
+      const VerificationMeta('dataUltimoEvento');
+  @override
+  late final GeneratedColumn<String> dataUltimoEvento = GeneratedColumn<String>(
+      'data_ultimo_evento', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -959,12 +959,14 @@ class $TalhoesLocalTable extends TalhoesLocal
   @override
   List<GeneratedColumn> get $columns => [
         id,
+        fazendaId,
         nome,
-        fazendasId,
         area,
-        cultura,
-        dataPlantio,
+        culturaAtual,
         status,
+        umidadeSolo,
+        temperatura,
+        dataUltimoEvento,
         createdAt,
         updatedAt
       ];
@@ -980,8 +982,12 @@ class $TalhoesLocalTable extends TalhoesLocal
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('fazenda_id')) {
+      context.handle(_fazendaIdMeta,
+          fazendaId.isAcceptableOrUnknown(data['fazenda_id']!, _fazendaIdMeta));
     } else if (isInserting) {
-      context.missing(_idMeta);
+      context.missing(_fazendaIdMeta);
     }
     if (data.containsKey('nome')) {
       context.handle(
@@ -989,37 +995,37 @@ class $TalhoesLocalTable extends TalhoesLocal
     } else if (isInserting) {
       context.missing(_nomeMeta);
     }
-    if (data.containsKey('fazendas_id')) {
-      context.handle(
-          _fazendasIdMeta,
-          fazendasId.isAcceptableOrUnknown(
-              data['fazendas_id']!, _fazendasIdMeta));
-    } else if (isInserting) {
-      context.missing(_fazendasIdMeta);
-    }
     if (data.containsKey('area')) {
       context.handle(
           _areaMeta, area.isAcceptableOrUnknown(data['area']!, _areaMeta));
-    } else if (isInserting) {
-      context.missing(_areaMeta);
     }
-    if (data.containsKey('cultura')) {
-      context.handle(_culturaMeta,
-          cultura.isAcceptableOrUnknown(data['cultura']!, _culturaMeta));
-    } else if (isInserting) {
-      context.missing(_culturaMeta);
-    }
-    if (data.containsKey('data_plantio')) {
+    if (data.containsKey('cultura_atual')) {
       context.handle(
-          _dataPlantioMeta,
-          dataPlantio.isAcceptableOrUnknown(
-              data['data_plantio']!, _dataPlantioMeta));
+          _culturaAtualMeta,
+          culturaAtual.isAcceptableOrUnknown(
+              data['cultura_atual']!, _culturaAtualMeta));
     }
     if (data.containsKey('status')) {
       context.handle(_statusMeta,
           status.isAcceptableOrUnknown(data['status']!, _statusMeta));
-    } else if (isInserting) {
-      context.missing(_statusMeta);
+    }
+    if (data.containsKey('umidade_solo')) {
+      context.handle(
+          _umidadeSoloMeta,
+          umidadeSolo.isAcceptableOrUnknown(
+              data['umidade_solo']!, _umidadeSoloMeta));
+    }
+    if (data.containsKey('temperatura')) {
+      context.handle(
+          _temperaturaMeta,
+          temperatura.isAcceptableOrUnknown(
+              data['temperatura']!, _temperaturaMeta));
+    }
+    if (data.containsKey('data_ultimo_evento')) {
+      context.handle(
+          _dataUltimoEventoMeta,
+          dataUltimoEvento.isAcceptableOrUnknown(
+              data['data_ultimo_evento']!, _dataUltimoEventoMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1037,25 +1043,29 @@ class $TalhoesLocalTable extends TalhoesLocal
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   TalhoesLocalData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return TalhoesLocalData(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      fazendaId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}fazenda_id'])!,
       nome: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}nome'])!,
-      fazendasId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}fazendas_id'])!,
       area: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}area'])!,
-      cultura: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}cultura'])!,
-      dataPlantio: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}data_plantio']),
+          .read(DriftSqlType.double, data['${effectivePrefix}area']),
+      culturaAtual: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cultura_atual']),
       status: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}status']),
+      umidadeSolo: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}umidade_solo']),
+      temperatura: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}temperatura']),
+      dataUltimoEvento: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}data_ultimo_evento']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -1072,36 +1082,52 @@ class $TalhoesLocalTable extends TalhoesLocal
 class TalhoesLocalData extends DataClass
     implements Insertable<TalhoesLocalData> {
   final int id;
+  final int fazendaId;
   final String nome;
-  final int fazendasId;
-  final String area;
-  final String cultura;
-  final String? dataPlantio;
-  final String status;
+  final double? area;
+  final String? culturaAtual;
+  final String? status;
+  final double? umidadeSolo;
+  final double? temperatura;
+  final String? dataUltimoEvento;
   final String createdAt;
   final String updatedAt;
   const TalhoesLocalData(
       {required this.id,
+      required this.fazendaId,
       required this.nome,
-      required this.fazendasId,
-      required this.area,
-      required this.cultura,
-      this.dataPlantio,
-      required this.status,
+      this.area,
+      this.culturaAtual,
+      this.status,
+      this.umidadeSolo,
+      this.temperatura,
+      this.dataUltimoEvento,
       required this.createdAt,
       required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['fazenda_id'] = Variable<int>(fazendaId);
     map['nome'] = Variable<String>(nome);
-    map['fazendas_id'] = Variable<int>(fazendasId);
-    map['area'] = Variable<String>(area);
-    map['cultura'] = Variable<String>(cultura);
-    if (!nullToAbsent || dataPlantio != null) {
-      map['data_plantio'] = Variable<String>(dataPlantio);
+    if (!nullToAbsent || area != null) {
+      map['area'] = Variable<double>(area);
     }
-    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || culturaAtual != null) {
+      map['cultura_atual'] = Variable<String>(culturaAtual);
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(status);
+    }
+    if (!nullToAbsent || umidadeSolo != null) {
+      map['umidade_solo'] = Variable<double>(umidadeSolo);
+    }
+    if (!nullToAbsent || temperatura != null) {
+      map['temperatura'] = Variable<double>(temperatura);
+    }
+    if (!nullToAbsent || dataUltimoEvento != null) {
+      map['data_ultimo_evento'] = Variable<String>(dataUltimoEvento);
+    }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -1110,14 +1136,23 @@ class TalhoesLocalData extends DataClass
   TalhoesLocalCompanion toCompanion(bool nullToAbsent) {
     return TalhoesLocalCompanion(
       id: Value(id),
+      fazendaId: Value(fazendaId),
       nome: Value(nome),
-      fazendasId: Value(fazendasId),
-      area: Value(area),
-      cultura: Value(cultura),
-      dataPlantio: dataPlantio == null && nullToAbsent
+      area: area == null && nullToAbsent ? const Value.absent() : Value(area),
+      culturaAtual: culturaAtual == null && nullToAbsent
           ? const Value.absent()
-          : Value(dataPlantio),
-      status: Value(status),
+          : Value(culturaAtual),
+      status:
+          status == null && nullToAbsent ? const Value.absent() : Value(status),
+      umidadeSolo: umidadeSolo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(umidadeSolo),
+      temperatura: temperatura == null && nullToAbsent
+          ? const Value.absent()
+          : Value(temperatura),
+      dataUltimoEvento: dataUltimoEvento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dataUltimoEvento),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1128,12 +1163,14 @@ class TalhoesLocalData extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return TalhoesLocalData(
       id: serializer.fromJson<int>(json['id']),
+      fazendaId: serializer.fromJson<int>(json['fazendaId']),
       nome: serializer.fromJson<String>(json['nome']),
-      fazendasId: serializer.fromJson<int>(json['fazendasId']),
-      area: serializer.fromJson<String>(json['area']),
-      cultura: serializer.fromJson<String>(json['cultura']),
-      dataPlantio: serializer.fromJson<String?>(json['dataPlantio']),
-      status: serializer.fromJson<String>(json['status']),
+      area: serializer.fromJson<double?>(json['area']),
+      culturaAtual: serializer.fromJson<String?>(json['culturaAtual']),
+      status: serializer.fromJson<String?>(json['status']),
+      umidadeSolo: serializer.fromJson<double?>(json['umidadeSolo']),
+      temperatura: serializer.fromJson<double?>(json['temperatura']),
+      dataUltimoEvento: serializer.fromJson<String?>(json['dataUltimoEvento']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -1143,12 +1180,14 @@ class TalhoesLocalData extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'fazendaId': serializer.toJson<int>(fazendaId),
       'nome': serializer.toJson<String>(nome),
-      'fazendasId': serializer.toJson<int>(fazendasId),
-      'area': serializer.toJson<String>(area),
-      'cultura': serializer.toJson<String>(cultura),
-      'dataPlantio': serializer.toJson<String?>(dataPlantio),
-      'status': serializer.toJson<String>(status),
+      'area': serializer.toJson<double?>(area),
+      'culturaAtual': serializer.toJson<String?>(culturaAtual),
+      'status': serializer.toJson<String?>(status),
+      'umidadeSolo': serializer.toJson<double?>(umidadeSolo),
+      'temperatura': serializer.toJson<double?>(temperatura),
+      'dataUltimoEvento': serializer.toJson<String?>(dataUltimoEvento),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -1156,36 +1195,49 @@ class TalhoesLocalData extends DataClass
 
   TalhoesLocalData copyWith(
           {int? id,
+          int? fazendaId,
           String? nome,
-          int? fazendasId,
-          String? area,
-          String? cultura,
-          Value<String?> dataPlantio = const Value.absent(),
-          String? status,
+          Value<double?> area = const Value.absent(),
+          Value<String?> culturaAtual = const Value.absent(),
+          Value<String?> status = const Value.absent(),
+          Value<double?> umidadeSolo = const Value.absent(),
+          Value<double?> temperatura = const Value.absent(),
+          Value<String?> dataUltimoEvento = const Value.absent(),
           String? createdAt,
           String? updatedAt}) =>
       TalhoesLocalData(
         id: id ?? this.id,
+        fazendaId: fazendaId ?? this.fazendaId,
         nome: nome ?? this.nome,
-        fazendasId: fazendasId ?? this.fazendasId,
-        area: area ?? this.area,
-        cultura: cultura ?? this.cultura,
-        dataPlantio: dataPlantio.present ? dataPlantio.value : this.dataPlantio,
-        status: status ?? this.status,
+        area: area.present ? area.value : this.area,
+        culturaAtual:
+            culturaAtual.present ? culturaAtual.value : this.culturaAtual,
+        status: status.present ? status.value : this.status,
+        umidadeSolo: umidadeSolo.present ? umidadeSolo.value : this.umidadeSolo,
+        temperatura: temperatura.present ? temperatura.value : this.temperatura,
+        dataUltimoEvento: dataUltimoEvento.present
+            ? dataUltimoEvento.value
+            : this.dataUltimoEvento,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
   TalhoesLocalData copyWithCompanion(TalhoesLocalCompanion data) {
     return TalhoesLocalData(
       id: data.id.present ? data.id.value : this.id,
+      fazendaId: data.fazendaId.present ? data.fazendaId.value : this.fazendaId,
       nome: data.nome.present ? data.nome.value : this.nome,
-      fazendasId:
-          data.fazendasId.present ? data.fazendasId.value : this.fazendasId,
       area: data.area.present ? data.area.value : this.area,
-      cultura: data.cultura.present ? data.cultura.value : this.cultura,
-      dataPlantio:
-          data.dataPlantio.present ? data.dataPlantio.value : this.dataPlantio,
+      culturaAtual: data.culturaAtual.present
+          ? data.culturaAtual.value
+          : this.culturaAtual,
       status: data.status.present ? data.status.value : this.status,
+      umidadeSolo:
+          data.umidadeSolo.present ? data.umidadeSolo.value : this.umidadeSolo,
+      temperatura:
+          data.temperatura.present ? data.temperatura.value : this.temperatura,
+      dataUltimoEvento: data.dataUltimoEvento.present
+          ? data.dataUltimoEvento.value
+          : this.dataUltimoEvento,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1195,12 +1247,14 @@ class TalhoesLocalData extends DataClass
   String toString() {
     return (StringBuffer('TalhoesLocalData(')
           ..write('id: $id, ')
+          ..write('fazendaId: $fazendaId, ')
           ..write('nome: $nome, ')
-          ..write('fazendasId: $fazendasId, ')
           ..write('area: $area, ')
-          ..write('cultura: $cultura, ')
-          ..write('dataPlantio: $dataPlantio, ')
+          ..write('culturaAtual: $culturaAtual, ')
           ..write('status: $status, ')
+          ..write('umidadeSolo: $umidadeSolo, ')
+          ..write('temperatura: $temperatura, ')
+          ..write('dataUltimoEvento: $dataUltimoEvento, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1208,113 +1262,118 @@ class TalhoesLocalData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, nome, fazendasId, area, cultura,
-      dataPlantio, status, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, fazendaId, nome, area, culturaAtual,
+      status, umidadeSolo, temperatura, dataUltimoEvento, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is TalhoesLocalData &&
           other.id == this.id &&
+          other.fazendaId == this.fazendaId &&
           other.nome == this.nome &&
-          other.fazendasId == this.fazendasId &&
           other.area == this.area &&
-          other.cultura == this.cultura &&
-          other.dataPlantio == this.dataPlantio &&
+          other.culturaAtual == this.culturaAtual &&
           other.status == this.status &&
+          other.umidadeSolo == this.umidadeSolo &&
+          other.temperatura == this.temperatura &&
+          other.dataUltimoEvento == this.dataUltimoEvento &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
 
 class TalhoesLocalCompanion extends UpdateCompanion<TalhoesLocalData> {
   final Value<int> id;
+  final Value<int> fazendaId;
   final Value<String> nome;
-  final Value<int> fazendasId;
-  final Value<String> area;
-  final Value<String> cultura;
-  final Value<String?> dataPlantio;
-  final Value<String> status;
+  final Value<double?> area;
+  final Value<String?> culturaAtual;
+  final Value<String?> status;
+  final Value<double?> umidadeSolo;
+  final Value<double?> temperatura;
+  final Value<String?> dataUltimoEvento;
   final Value<String> createdAt;
   final Value<String> updatedAt;
-  final Value<int> rowid;
   const TalhoesLocalCompanion({
     this.id = const Value.absent(),
+    this.fazendaId = const Value.absent(),
     this.nome = const Value.absent(),
-    this.fazendasId = const Value.absent(),
     this.area = const Value.absent(),
-    this.cultura = const Value.absent(),
-    this.dataPlantio = const Value.absent(),
+    this.culturaAtual = const Value.absent(),
     this.status = const Value.absent(),
+    this.umidadeSolo = const Value.absent(),
+    this.temperatura = const Value.absent(),
+    this.dataUltimoEvento = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   TalhoesLocalCompanion.insert({
-    required int id,
+    this.id = const Value.absent(),
+    required int fazendaId,
     required String nome,
-    required int fazendasId,
-    required String area,
-    required String cultura,
-    this.dataPlantio = const Value.absent(),
-    required String status,
+    this.area = const Value.absent(),
+    this.culturaAtual = const Value.absent(),
+    this.status = const Value.absent(),
+    this.umidadeSolo = const Value.absent(),
+    this.temperatura = const Value.absent(),
+    this.dataUltimoEvento = const Value.absent(),
     required String createdAt,
     required String updatedAt,
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
+  })  : fazendaId = Value(fazendaId),
         nome = Value(nome),
-        fazendasId = Value(fazendasId),
-        area = Value(area),
-        cultura = Value(cultura),
-        status = Value(status),
         createdAt = Value(createdAt),
         updatedAt = Value(updatedAt);
   static Insertable<TalhoesLocalData> custom({
     Expression<int>? id,
+    Expression<int>? fazendaId,
     Expression<String>? nome,
-    Expression<int>? fazendasId,
-    Expression<String>? area,
-    Expression<String>? cultura,
-    Expression<String>? dataPlantio,
+    Expression<double>? area,
+    Expression<String>? culturaAtual,
     Expression<String>? status,
+    Expression<double>? umidadeSolo,
+    Expression<double>? temperatura,
+    Expression<String>? dataUltimoEvento,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (fazendaId != null) 'fazenda_id': fazendaId,
       if (nome != null) 'nome': nome,
-      if (fazendasId != null) 'fazendas_id': fazendasId,
       if (area != null) 'area': area,
-      if (cultura != null) 'cultura': cultura,
-      if (dataPlantio != null) 'data_plantio': dataPlantio,
+      if (culturaAtual != null) 'cultura_atual': culturaAtual,
       if (status != null) 'status': status,
+      if (umidadeSolo != null) 'umidade_solo': umidadeSolo,
+      if (temperatura != null) 'temperatura': temperatura,
+      if (dataUltimoEvento != null) 'data_ultimo_evento': dataUltimoEvento,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
   TalhoesLocalCompanion copyWith(
       {Value<int>? id,
+      Value<int>? fazendaId,
       Value<String>? nome,
-      Value<int>? fazendasId,
-      Value<String>? area,
-      Value<String>? cultura,
-      Value<String?>? dataPlantio,
-      Value<String>? status,
+      Value<double?>? area,
+      Value<String?>? culturaAtual,
+      Value<String?>? status,
+      Value<double?>? umidadeSolo,
+      Value<double?>? temperatura,
+      Value<String?>? dataUltimoEvento,
       Value<String>? createdAt,
-      Value<String>? updatedAt,
-      Value<int>? rowid}) {
+      Value<String>? updatedAt}) {
     return TalhoesLocalCompanion(
       id: id ?? this.id,
+      fazendaId: fazendaId ?? this.fazendaId,
       nome: nome ?? this.nome,
-      fazendasId: fazendasId ?? this.fazendasId,
       area: area ?? this.area,
-      cultura: cultura ?? this.cultura,
-      dataPlantio: dataPlantio ?? this.dataPlantio,
+      culturaAtual: culturaAtual ?? this.culturaAtual,
       status: status ?? this.status,
+      umidadeSolo: umidadeSolo ?? this.umidadeSolo,
+      temperatura: temperatura ?? this.temperatura,
+      dataUltimoEvento: dataUltimoEvento ?? this.dataUltimoEvento,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -1324,32 +1383,35 @@ class TalhoesLocalCompanion extends UpdateCompanion<TalhoesLocalData> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
+    if (fazendaId.present) {
+      map['fazenda_id'] = Variable<int>(fazendaId.value);
+    }
     if (nome.present) {
       map['nome'] = Variable<String>(nome.value);
     }
-    if (fazendasId.present) {
-      map['fazendas_id'] = Variable<int>(fazendasId.value);
-    }
     if (area.present) {
-      map['area'] = Variable<String>(area.value);
+      map['area'] = Variable<double>(area.value);
     }
-    if (cultura.present) {
-      map['cultura'] = Variable<String>(cultura.value);
-    }
-    if (dataPlantio.present) {
-      map['data_plantio'] = Variable<String>(dataPlantio.value);
+    if (culturaAtual.present) {
+      map['cultura_atual'] = Variable<String>(culturaAtual.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
+    }
+    if (umidadeSolo.present) {
+      map['umidade_solo'] = Variable<double>(umidadeSolo.value);
+    }
+    if (temperatura.present) {
+      map['temperatura'] = Variable<double>(temperatura.value);
+    }
+    if (dataUltimoEvento.present) {
+      map['data_ultimo_evento'] = Variable<String>(dataUltimoEvento.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
@@ -1358,15 +1420,16 @@ class TalhoesLocalCompanion extends UpdateCompanion<TalhoesLocalData> {
   String toString() {
     return (StringBuffer('TalhoesLocalCompanion(')
           ..write('id: $id, ')
+          ..write('fazendaId: $fazendaId, ')
           ..write('nome: $nome, ')
-          ..write('fazendasId: $fazendasId, ')
           ..write('area: $area, ')
-          ..write('cultura: $cultura, ')
-          ..write('dataPlantio: $dataPlantio, ')
+          ..write('culturaAtual: $culturaAtual, ')
           ..write('status: $status, ')
+          ..write('umidadeSolo: $umidadeSolo, ')
+          ..write('temperatura: $temperatura, ')
+          ..write('dataUltimoEvento: $dataUltimoEvento, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1382,7 +1445,11 @@ class $EventosManejosLocalTable extends EventosManejosLocal
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
       'id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
   static const VerificationMeta _talhaoIdMeta =
       const VerificationMeta('talhaoId');
   @override
@@ -1391,11 +1458,16 @@ class $EventosManejosLocalTable extends EventosManejosLocal
       type: DriftSqlType.int,
       requiredDuringInsert: true,
       $customConstraints: 'REFERENCES talhoes_local(id)');
-  static const VerificationMeta _tipoEventoMeta =
-      const VerificationMeta('tipoEvento');
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
   @override
-  late final GeneratedColumn<String> tipoEvento = GeneratedColumn<String>(
-      'tipo_evento', aliasedName, false,
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+      'tipo', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _dataEventoMeta =
+      const VerificationMeta('dataEvento');
+  @override
+  late final GeneratedColumn<String> dataEvento = GeneratedColumn<String>(
+      'data_evento', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _descricaoMeta =
       const VerificationMeta('descricao');
@@ -1403,28 +1475,29 @@ class $EventosManejosLocalTable extends EventosManejosLocal
   late final GeneratedColumn<String> descricao = GeneratedColumn<String>(
       'descricao', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _dataEventoMeta =
-      const VerificationMeta('dataEvento');
+  static const VerificationMeta _dadosMeta = const VerificationMeta('dados');
   @override
-  late final GeneratedColumn<String> dataEvento = GeneratedColumn<String>(
-      'data_evento', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _dataRegistroMeta =
-      const VerificationMeta('dataRegistro');
+  late final GeneratedColumn<String> dados = GeneratedColumn<String>(
+      'dados', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  late final GeneratedColumn<String> dataRegistro = GeneratedColumn<String>(
-      'data_registro', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('PENDENTE'));
   static const VerificationMeta _responsavelMeta =
       const VerificationMeta('responsavel');
   @override
   late final GeneratedColumn<String> responsavel = GeneratedColumn<String>(
-      'responsavel', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _notasMeta = const VerificationMeta('notas');
+      'responsavel', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _fotoUrlMeta =
+      const VerificationMeta('fotoUrl');
   @override
-  late final GeneratedColumn<String> notas = GeneratedColumn<String>(
-      'notas', aliasedName, true,
+  late final GeneratedColumn<String> fotoUrl = GeneratedColumn<String>(
+      'foto_url', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
@@ -1442,12 +1515,13 @@ class $EventosManejosLocalTable extends EventosManejosLocal
   List<GeneratedColumn> get $columns => [
         id,
         talhaoId,
-        tipoEvento,
-        descricao,
+        tipo,
         dataEvento,
-        dataRegistro,
+        descricao,
+        dados,
+        status,
         responsavel,
-        notas,
+        fotoUrl,
         createdAt,
         updatedAt
       ];
@@ -1464,8 +1538,6 @@ class $EventosManejosLocalTable extends EventosManejosLocal
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
     }
     if (data.containsKey('talhao_id')) {
       context.handle(_talhaoIdMeta,
@@ -1473,17 +1545,11 @@ class $EventosManejosLocalTable extends EventosManejosLocal
     } else if (isInserting) {
       context.missing(_talhaoIdMeta);
     }
-    if (data.containsKey('tipo_evento')) {
+    if (data.containsKey('tipo')) {
       context.handle(
-          _tipoEventoMeta,
-          tipoEvento.isAcceptableOrUnknown(
-              data['tipo_evento']!, _tipoEventoMeta));
+          _tipoMeta, tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta));
     } else if (isInserting) {
-      context.missing(_tipoEventoMeta);
-    }
-    if (data.containsKey('descricao')) {
-      context.handle(_descricaoMeta,
-          descricao.isAcceptableOrUnknown(data['descricao']!, _descricaoMeta));
+      context.missing(_tipoMeta);
     }
     if (data.containsKey('data_evento')) {
       context.handle(
@@ -1493,25 +1559,27 @@ class $EventosManejosLocalTable extends EventosManejosLocal
     } else if (isInserting) {
       context.missing(_dataEventoMeta);
     }
-    if (data.containsKey('data_registro')) {
+    if (data.containsKey('descricao')) {
+      context.handle(_descricaoMeta,
+          descricao.isAcceptableOrUnknown(data['descricao']!, _descricaoMeta));
+    }
+    if (data.containsKey('dados')) {
       context.handle(
-          _dataRegistroMeta,
-          dataRegistro.isAcceptableOrUnknown(
-              data['data_registro']!, _dataRegistroMeta));
-    } else if (isInserting) {
-      context.missing(_dataRegistroMeta);
+          _dadosMeta, dados.isAcceptableOrUnknown(data['dados']!, _dadosMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     }
     if (data.containsKey('responsavel')) {
       context.handle(
           _responsavelMeta,
           responsavel.isAcceptableOrUnknown(
               data['responsavel']!, _responsavelMeta));
-    } else if (isInserting) {
-      context.missing(_responsavelMeta);
     }
-    if (data.containsKey('notas')) {
-      context.handle(
-          _notasMeta, notas.isAcceptableOrUnknown(data['notas']!, _notasMeta));
+    if (data.containsKey('foto_url')) {
+      context.handle(_fotoUrlMeta,
+          fotoUrl.isAcceptableOrUnknown(data['foto_url']!, _fotoUrlMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1529,7 +1597,7 @@ class $EventosManejosLocalTable extends EventosManejosLocal
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   EventosManejosLocalData map(Map<String, dynamic> data,
       {String? tablePrefix}) {
@@ -1539,18 +1607,20 @@ class $EventosManejosLocalTable extends EventosManejosLocal
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
       talhaoId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}talhao_id'])!,
-      tipoEvento: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}tipo_evento'])!,
-      descricao: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}descricao']),
+      tipo: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tipo'])!,
       dataEvento: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}data_evento'])!,
-      dataRegistro: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}data_registro'])!,
+      descricao: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}descricao']),
+      dados: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}dados']),
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
       responsavel: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}responsavel'])!,
-      notas: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}notas']),
+          .read(DriftSqlType.string, data['${effectivePrefix}responsavel']),
+      fotoUrl: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}foto_url']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -1568,23 +1638,25 @@ class EventosManejosLocalData extends DataClass
     implements Insertable<EventosManejosLocalData> {
   final int id;
   final int talhaoId;
-  final String tipoEvento;
-  final String? descricao;
+  final String tipo;
   final String dataEvento;
-  final String dataRegistro;
-  final String responsavel;
-  final String? notas;
+  final String? descricao;
+  final String? dados;
+  final String status;
+  final String? responsavel;
+  final String? fotoUrl;
   final String createdAt;
   final String updatedAt;
   const EventosManejosLocalData(
       {required this.id,
       required this.talhaoId,
-      required this.tipoEvento,
-      this.descricao,
+      required this.tipo,
       required this.dataEvento,
-      required this.dataRegistro,
-      required this.responsavel,
-      this.notas,
+      this.descricao,
+      this.dados,
+      required this.status,
+      this.responsavel,
+      this.fotoUrl,
       required this.createdAt,
       required this.updatedAt});
   @override
@@ -1592,15 +1664,20 @@ class EventosManejosLocalData extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['talhao_id'] = Variable<int>(talhaoId);
-    map['tipo_evento'] = Variable<String>(tipoEvento);
+    map['tipo'] = Variable<String>(tipo);
+    map['data_evento'] = Variable<String>(dataEvento);
     if (!nullToAbsent || descricao != null) {
       map['descricao'] = Variable<String>(descricao);
     }
-    map['data_evento'] = Variable<String>(dataEvento);
-    map['data_registro'] = Variable<String>(dataRegistro);
-    map['responsavel'] = Variable<String>(responsavel);
-    if (!nullToAbsent || notas != null) {
-      map['notas'] = Variable<String>(notas);
+    if (!nullToAbsent || dados != null) {
+      map['dados'] = Variable<String>(dados);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || responsavel != null) {
+      map['responsavel'] = Variable<String>(responsavel);
+    }
+    if (!nullToAbsent || fotoUrl != null) {
+      map['foto_url'] = Variable<String>(fotoUrl);
     }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
@@ -1611,15 +1688,20 @@ class EventosManejosLocalData extends DataClass
     return EventosManejosLocalCompanion(
       id: Value(id),
       talhaoId: Value(talhaoId),
-      tipoEvento: Value(tipoEvento),
+      tipo: Value(tipo),
+      dataEvento: Value(dataEvento),
       descricao: descricao == null && nullToAbsent
           ? const Value.absent()
           : Value(descricao),
-      dataEvento: Value(dataEvento),
-      dataRegistro: Value(dataRegistro),
-      responsavel: Value(responsavel),
-      notas:
-          notas == null && nullToAbsent ? const Value.absent() : Value(notas),
+      dados:
+          dados == null && nullToAbsent ? const Value.absent() : Value(dados),
+      status: Value(status),
+      responsavel: responsavel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsavel),
+      fotoUrl: fotoUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fotoUrl),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1631,12 +1713,13 @@ class EventosManejosLocalData extends DataClass
     return EventosManejosLocalData(
       id: serializer.fromJson<int>(json['id']),
       talhaoId: serializer.fromJson<int>(json['talhaoId']),
-      tipoEvento: serializer.fromJson<String>(json['tipoEvento']),
-      descricao: serializer.fromJson<String?>(json['descricao']),
+      tipo: serializer.fromJson<String>(json['tipo']),
       dataEvento: serializer.fromJson<String>(json['dataEvento']),
-      dataRegistro: serializer.fromJson<String>(json['dataRegistro']),
-      responsavel: serializer.fromJson<String>(json['responsavel']),
-      notas: serializer.fromJson<String?>(json['notas']),
+      descricao: serializer.fromJson<String?>(json['descricao']),
+      dados: serializer.fromJson<String?>(json['dados']),
+      status: serializer.fromJson<String>(json['status']),
+      responsavel: serializer.fromJson<String?>(json['responsavel']),
+      fotoUrl: serializer.fromJson<String?>(json['fotoUrl']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -1647,12 +1730,13 @@ class EventosManejosLocalData extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'talhaoId': serializer.toJson<int>(talhaoId),
-      'tipoEvento': serializer.toJson<String>(tipoEvento),
-      'descricao': serializer.toJson<String?>(descricao),
+      'tipo': serializer.toJson<String>(tipo),
       'dataEvento': serializer.toJson<String>(dataEvento),
-      'dataRegistro': serializer.toJson<String>(dataRegistro),
-      'responsavel': serializer.toJson<String>(responsavel),
-      'notas': serializer.toJson<String?>(notas),
+      'descricao': serializer.toJson<String?>(descricao),
+      'dados': serializer.toJson<String?>(dados),
+      'status': serializer.toJson<String>(status),
+      'responsavel': serializer.toJson<String?>(responsavel),
+      'fotoUrl': serializer.toJson<String?>(fotoUrl),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -1661,23 +1745,25 @@ class EventosManejosLocalData extends DataClass
   EventosManejosLocalData copyWith(
           {int? id,
           int? talhaoId,
-          String? tipoEvento,
-          Value<String?> descricao = const Value.absent(),
+          String? tipo,
           String? dataEvento,
-          String? dataRegistro,
-          String? responsavel,
-          Value<String?> notas = const Value.absent(),
+          Value<String?> descricao = const Value.absent(),
+          Value<String?> dados = const Value.absent(),
+          String? status,
+          Value<String?> responsavel = const Value.absent(),
+          Value<String?> fotoUrl = const Value.absent(),
           String? createdAt,
           String? updatedAt}) =>
       EventosManejosLocalData(
         id: id ?? this.id,
         talhaoId: talhaoId ?? this.talhaoId,
-        tipoEvento: tipoEvento ?? this.tipoEvento,
-        descricao: descricao.present ? descricao.value : this.descricao,
+        tipo: tipo ?? this.tipo,
         dataEvento: dataEvento ?? this.dataEvento,
-        dataRegistro: dataRegistro ?? this.dataRegistro,
-        responsavel: responsavel ?? this.responsavel,
-        notas: notas.present ? notas.value : this.notas,
+        descricao: descricao.present ? descricao.value : this.descricao,
+        dados: dados.present ? dados.value : this.dados,
+        status: status ?? this.status,
+        responsavel: responsavel.present ? responsavel.value : this.responsavel,
+        fotoUrl: fotoUrl.present ? fotoUrl.value : this.fotoUrl,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -1685,17 +1771,15 @@ class EventosManejosLocalData extends DataClass
     return EventosManejosLocalData(
       id: data.id.present ? data.id.value : this.id,
       talhaoId: data.talhaoId.present ? data.talhaoId.value : this.talhaoId,
-      tipoEvento:
-          data.tipoEvento.present ? data.tipoEvento.value : this.tipoEvento,
-      descricao: data.descricao.present ? data.descricao.value : this.descricao,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
       dataEvento:
           data.dataEvento.present ? data.dataEvento.value : this.dataEvento,
-      dataRegistro: data.dataRegistro.present
-          ? data.dataRegistro.value
-          : this.dataRegistro,
+      descricao: data.descricao.present ? data.descricao.value : this.descricao,
+      dados: data.dados.present ? data.dados.value : this.dados,
+      status: data.status.present ? data.status.value : this.status,
       responsavel:
           data.responsavel.present ? data.responsavel.value : this.responsavel,
-      notas: data.notas.present ? data.notas.value : this.notas,
+      fotoUrl: data.fotoUrl.present ? data.fotoUrl.value : this.fotoUrl,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1706,12 +1790,13 @@ class EventosManejosLocalData extends DataClass
     return (StringBuffer('EventosManejosLocalData(')
           ..write('id: $id, ')
           ..write('talhaoId: $talhaoId, ')
-          ..write('tipoEvento: $tipoEvento, ')
-          ..write('descricao: $descricao, ')
+          ..write('tipo: $tipo, ')
           ..write('dataEvento: $dataEvento, ')
-          ..write('dataRegistro: $dataRegistro, ')
+          ..write('descricao: $descricao, ')
+          ..write('dados: $dados, ')
+          ..write('status: $status, ')
           ..write('responsavel: $responsavel, ')
-          ..write('notas: $notas, ')
+          ..write('fotoUrl: $fotoUrl, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1719,20 +1804,21 @@ class EventosManejosLocalData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, talhaoId, tipoEvento, descricao,
-      dataEvento, dataRegistro, responsavel, notas, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, talhaoId, tipo, dataEvento, descricao,
+      dados, status, responsavel, fotoUrl, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is EventosManejosLocalData &&
           other.id == this.id &&
           other.talhaoId == this.talhaoId &&
-          other.tipoEvento == this.tipoEvento &&
-          other.descricao == this.descricao &&
+          other.tipo == this.tipo &&
           other.dataEvento == this.dataEvento &&
-          other.dataRegistro == this.dataRegistro &&
+          other.descricao == this.descricao &&
+          other.dados == this.dados &&
+          other.status == this.status &&
           other.responsavel == this.responsavel &&
-          other.notas == this.notas &&
+          other.fotoUrl == this.fotoUrl &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1741,100 +1827,97 @@ class EventosManejosLocalCompanion
     extends UpdateCompanion<EventosManejosLocalData> {
   final Value<int> id;
   final Value<int> talhaoId;
-  final Value<String> tipoEvento;
-  final Value<String?> descricao;
+  final Value<String> tipo;
   final Value<String> dataEvento;
-  final Value<String> dataRegistro;
-  final Value<String> responsavel;
-  final Value<String?> notas;
+  final Value<String?> descricao;
+  final Value<String?> dados;
+  final Value<String> status;
+  final Value<String?> responsavel;
+  final Value<String?> fotoUrl;
   final Value<String> createdAt;
   final Value<String> updatedAt;
-  final Value<int> rowid;
   const EventosManejosLocalCompanion({
     this.id = const Value.absent(),
     this.talhaoId = const Value.absent(),
-    this.tipoEvento = const Value.absent(),
-    this.descricao = const Value.absent(),
+    this.tipo = const Value.absent(),
     this.dataEvento = const Value.absent(),
-    this.dataRegistro = const Value.absent(),
+    this.descricao = const Value.absent(),
+    this.dados = const Value.absent(),
+    this.status = const Value.absent(),
     this.responsavel = const Value.absent(),
-    this.notas = const Value.absent(),
+    this.fotoUrl = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   EventosManejosLocalCompanion.insert({
-    required int id,
+    this.id = const Value.absent(),
     required int talhaoId,
-    required String tipoEvento,
-    this.descricao = const Value.absent(),
+    required String tipo,
     required String dataEvento,
-    required String dataRegistro,
-    required String responsavel,
-    this.notas = const Value.absent(),
+    this.descricao = const Value.absent(),
+    this.dados = const Value.absent(),
+    this.status = const Value.absent(),
+    this.responsavel = const Value.absent(),
+    this.fotoUrl = const Value.absent(),
     required String createdAt,
     required String updatedAt,
-    this.rowid = const Value.absent(),
-  })  : id = Value(id),
-        talhaoId = Value(talhaoId),
-        tipoEvento = Value(tipoEvento),
+  })  : talhaoId = Value(talhaoId),
+        tipo = Value(tipo),
         dataEvento = Value(dataEvento),
-        dataRegistro = Value(dataRegistro),
-        responsavel = Value(responsavel),
         createdAt = Value(createdAt),
         updatedAt = Value(updatedAt);
   static Insertable<EventosManejosLocalData> custom({
     Expression<int>? id,
     Expression<int>? talhaoId,
-    Expression<String>? tipoEvento,
-    Expression<String>? descricao,
+    Expression<String>? tipo,
     Expression<String>? dataEvento,
-    Expression<String>? dataRegistro,
+    Expression<String>? descricao,
+    Expression<String>? dados,
+    Expression<String>? status,
     Expression<String>? responsavel,
-    Expression<String>? notas,
+    Expression<String>? fotoUrl,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (talhaoId != null) 'talhao_id': talhaoId,
-      if (tipoEvento != null) 'tipo_evento': tipoEvento,
-      if (descricao != null) 'descricao': descricao,
+      if (tipo != null) 'tipo': tipo,
       if (dataEvento != null) 'data_evento': dataEvento,
-      if (dataRegistro != null) 'data_registro': dataRegistro,
+      if (descricao != null) 'descricao': descricao,
+      if (dados != null) 'dados': dados,
+      if (status != null) 'status': status,
       if (responsavel != null) 'responsavel': responsavel,
-      if (notas != null) 'notas': notas,
+      if (fotoUrl != null) 'foto_url': fotoUrl,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
   EventosManejosLocalCompanion copyWith(
       {Value<int>? id,
       Value<int>? talhaoId,
-      Value<String>? tipoEvento,
-      Value<String?>? descricao,
+      Value<String>? tipo,
       Value<String>? dataEvento,
-      Value<String>? dataRegistro,
-      Value<String>? responsavel,
-      Value<String?>? notas,
+      Value<String?>? descricao,
+      Value<String?>? dados,
+      Value<String>? status,
+      Value<String?>? responsavel,
+      Value<String?>? fotoUrl,
       Value<String>? createdAt,
-      Value<String>? updatedAt,
-      Value<int>? rowid}) {
+      Value<String>? updatedAt}) {
     return EventosManejosLocalCompanion(
       id: id ?? this.id,
       talhaoId: talhaoId ?? this.talhaoId,
-      tipoEvento: tipoEvento ?? this.tipoEvento,
-      descricao: descricao ?? this.descricao,
+      tipo: tipo ?? this.tipo,
       dataEvento: dataEvento ?? this.dataEvento,
-      dataRegistro: dataRegistro ?? this.dataRegistro,
+      descricao: descricao ?? this.descricao,
+      dados: dados ?? this.dados,
+      status: status ?? this.status,
       responsavel: responsavel ?? this.responsavel,
-      notas: notas ?? this.notas,
+      fotoUrl: fotoUrl ?? this.fotoUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -1847,32 +1930,32 @@ class EventosManejosLocalCompanion
     if (talhaoId.present) {
       map['talhao_id'] = Variable<int>(talhaoId.value);
     }
-    if (tipoEvento.present) {
-      map['tipo_evento'] = Variable<String>(tipoEvento.value);
-    }
-    if (descricao.present) {
-      map['descricao'] = Variable<String>(descricao.value);
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
     }
     if (dataEvento.present) {
       map['data_evento'] = Variable<String>(dataEvento.value);
     }
-    if (dataRegistro.present) {
-      map['data_registro'] = Variable<String>(dataRegistro.value);
+    if (descricao.present) {
+      map['descricao'] = Variable<String>(descricao.value);
+    }
+    if (dados.present) {
+      map['dados'] = Variable<String>(dados.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
     }
     if (responsavel.present) {
       map['responsavel'] = Variable<String>(responsavel.value);
     }
-    if (notas.present) {
-      map['notas'] = Variable<String>(notas.value);
+    if (fotoUrl.present) {
+      map['foto_url'] = Variable<String>(fotoUrl.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
@@ -1882,15 +1965,15 @@ class EventosManejosLocalCompanion
     return (StringBuffer('EventosManejosLocalCompanion(')
           ..write('id: $id, ')
           ..write('talhaoId: $talhaoId, ')
-          ..write('tipoEvento: $tipoEvento, ')
-          ..write('descricao: $descricao, ')
+          ..write('tipo: $tipo, ')
           ..write('dataEvento: $dataEvento, ')
-          ..write('dataRegistro: $dataRegistro, ')
+          ..write('descricao: $descricao, ')
+          ..write('dados: $dados, ')
+          ..write('status: $status, ')
           ..write('responsavel: $responsavel, ')
-          ..write('notas: $notas, ')
+          ..write('fotoUrl: $fotoUrl, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3925,7 +4008,7 @@ class $IdMappingTable extends IdMapping
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {localUuid};
   @override
   IdMappingData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -4185,7 +4268,7 @@ class $SyncMetadataTable extends SyncMetadata
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {key};
   @override
   SyncMetadataData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -4392,15 +4475,14 @@ abstract class _$DeFuloDatabase extends GeneratedDatabase {
 
 typedef $$UsuariosLocalTableCreateCompanionBuilder = UsuariosLocalCompanion
     Function({
-  required int id,
+  Value<int> id,
   required String email,
   required String nome,
   required String perfil,
-  required String cpf,
+  Value<String?> cpf,
   Value<String?> telefone,
-  required String creatdAt,
+  required String createdAt,
   required String updatedAt,
-  Value<int> rowid,
 });
 typedef $$UsuariosLocalTableUpdateCompanionBuilder = UsuariosLocalCompanion
     Function({
@@ -4408,11 +4490,10 @@ typedef $$UsuariosLocalTableUpdateCompanionBuilder = UsuariosLocalCompanion
   Value<String> email,
   Value<String> nome,
   Value<String> perfil,
-  Value<String> cpf,
+  Value<String?> cpf,
   Value<String?> telefone,
-  Value<String> creatdAt,
+  Value<String> createdAt,
   Value<String> updatedAt,
-  Value<int> rowid,
 });
 
 final class $$UsuariosLocalTableReferences extends BaseReferences<
@@ -4463,8 +4544,8 @@ class $$UsuariosLocalTableFilterComposer
   ColumnFilters<String> get telefone => $composableBuilder(
       column: $table.telefone, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get creatdAt => $composableBuilder(
-      column: $table.creatdAt, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
@@ -4518,8 +4599,8 @@ class $$UsuariosLocalTableOrderingComposer
   ColumnOrderings<String> get telefone => $composableBuilder(
       column: $table.telefone, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get creatdAt => $composableBuilder(
-      column: $table.creatdAt, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
@@ -4552,8 +4633,8 @@ class $$UsuariosLocalTableAnnotationComposer
   GeneratedColumn<String> get telefone =>
       $composableBuilder(column: $table.telefone, builder: (column) => column);
 
-  GeneratedColumn<String> get creatdAt =>
-      $composableBuilder(column: $table.creatdAt, builder: (column) => column);
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -4608,11 +4689,10 @@ class $$UsuariosLocalTableTableManager extends RootTableManager<
             Value<String> email = const Value.absent(),
             Value<String> nome = const Value.absent(),
             Value<String> perfil = const Value.absent(),
-            Value<String> cpf = const Value.absent(),
+            Value<String?> cpf = const Value.absent(),
             Value<String?> telefone = const Value.absent(),
-            Value<String> creatdAt = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
           }) =>
               UsuariosLocalCompanion(
             id: id,
@@ -4621,20 +4701,18 @@ class $$UsuariosLocalTableTableManager extends RootTableManager<
             perfil: perfil,
             cpf: cpf,
             telefone: telefone,
-            creatdAt: creatdAt,
+            createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           createCompanionCallback: ({
-            required int id,
+            Value<int> id = const Value.absent(),
             required String email,
             required String nome,
             required String perfil,
-            required String cpf,
+            Value<String?> cpf = const Value.absent(),
             Value<String?> telefone = const Value.absent(),
-            required String creatdAt,
+            required String createdAt,
             required String updatedAt,
-            Value<int> rowid = const Value.absent(),
           }) =>
               UsuariosLocalCompanion.insert(
             id: id,
@@ -4643,9 +4721,8 @@ class $$UsuariosLocalTableTableManager extends RootTableManager<
             perfil: perfil,
             cpf: cpf,
             telefone: telefone,
-            creatdAt: creatdAt,
+            createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -4695,29 +4772,27 @@ typedef $$UsuariosLocalTableProcessedTableManager = ProcessedTableManager<
     PrefetchHooks Function({bool fazendasLocalRefs})>;
 typedef $$FazendasLocalTableCreateCompanionBuilder = FazendasLocalCompanion
     Function({
-  required int id,
+  Value<int> id,
   required String nome,
-  required String cnpj,
+  Value<String?> localizacao,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<double?> areaTotal,
   required int produtorId,
-  required String municipio,
-  required String estado,
-  required String areaTotal,
   required String createdAt,
   required String updatedAt,
-  Value<int> rowid,
 });
 typedef $$FazendasLocalTableUpdateCompanionBuilder = FazendasLocalCompanion
     Function({
   Value<int> id,
   Value<String> nome,
-  Value<String> cnpj,
+  Value<String?> localizacao,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<double?> areaTotal,
   Value<int> produtorId,
-  Value<String> municipio,
-  Value<String> estado,
-  Value<String> areaTotal,
   Value<String> createdAt,
   Value<String> updatedAt,
-  Value<int> rowid,
 });
 
 final class $$FazendasLocalTableReferences extends BaseReferences<
@@ -4743,11 +4818,11 @@ final class $$FazendasLocalTableReferences extends BaseReferences<
       _talhoesLocalRefsTable(_$DeFuloDatabase db) =>
           MultiTypedResultKey.fromTable(db.talhoesLocal,
               aliasName: $_aliasNameGenerator(
-                  db.fazendasLocal.id, db.talhoesLocal.fazendasId));
+                  db.fazendasLocal.id, db.talhoesLocal.fazendaId));
 
   $$TalhoesLocalTableProcessedTableManager get talhoesLocalRefs {
     final manager = $$TalhoesLocalTableTableManager($_db, $_db.talhoesLocal)
-        .filter((f) => f.fazendasId.id($_item.id));
+        .filter((f) => f.fazendaId.id($_item.id));
 
     final cache = $_typedResult.readTableOrNull(_talhoesLocalRefsTable($_db));
     return ProcessedTableManager(
@@ -4788,16 +4863,16 @@ class $$FazendasLocalTableFilterComposer
   ColumnFilters<String> get nome => $composableBuilder(
       column: $table.nome, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get cnpj => $composableBuilder(
-      column: $table.cnpj, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get localizacao => $composableBuilder(
+      column: $table.localizacao, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get municipio => $composableBuilder(
-      column: $table.municipio, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get estado => $composableBuilder(
-      column: $table.estado, builder: (column) => ColumnFilters(column));
+  ColumnFilters<double> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get areaTotal => $composableBuilder(
+  ColumnFilters<double> get areaTotal => $composableBuilder(
       column: $table.areaTotal, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
@@ -4832,7 +4907,7 @@ class $$FazendasLocalTableFilterComposer
         composer: this,
         getCurrentColumn: (t) => t.id,
         referencedTable: $db.talhoesLocal,
-        getReferencedColumn: (t) => t.fazendasId,
+        getReferencedColumn: (t) => t.fazendaId,
         builder: (joinBuilder,
                 {$addJoinBuilderToRootComposer,
                 $removeJoinBuilderFromRootComposer}) =>
@@ -4884,16 +4959,16 @@ class $$FazendasLocalTableOrderingComposer
   ColumnOrderings<String> get nome => $composableBuilder(
       column: $table.nome, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get cnpj => $composableBuilder(
-      column: $table.cnpj, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get localizacao => $composableBuilder(
+      column: $table.localizacao, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get municipio => $composableBuilder(
-      column: $table.municipio, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get estado => $composableBuilder(
-      column: $table.estado, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<double> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get areaTotal => $composableBuilder(
+  ColumnOrderings<double> get areaTotal => $composableBuilder(
       column: $table.areaTotal, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get createdAt => $composableBuilder(
@@ -4938,16 +5013,16 @@ class $$FazendasLocalTableAnnotationComposer
   GeneratedColumn<String> get nome =>
       $composableBuilder(column: $table.nome, builder: (column) => column);
 
-  GeneratedColumn<String> get cnpj =>
-      $composableBuilder(column: $table.cnpj, builder: (column) => column);
+  GeneratedColumn<String> get localizacao => $composableBuilder(
+      column: $table.localizacao, builder: (column) => column);
 
-  GeneratedColumn<String> get municipio =>
-      $composableBuilder(column: $table.municipio, builder: (column) => column);
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
 
-  GeneratedColumn<String> get estado =>
-      $composableBuilder(column: $table.estado, builder: (column) => column);
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
 
-  GeneratedColumn<String> get areaTotal =>
+  GeneratedColumn<double> get areaTotal =>
       $composableBuilder(column: $table.areaTotal, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
@@ -4982,7 +5057,7 @@ class $$FazendasLocalTableAnnotationComposer
         composer: this,
         getCurrentColumn: (t) => t.id,
         referencedTable: $db.talhoesLocal,
-        getReferencedColumn: (t) => t.fazendasId,
+        getReferencedColumn: (t) => t.fazendaId,
         builder: (joinBuilder,
                 {$addJoinBuilderToRootComposer,
                 $removeJoinBuilderFromRootComposer}) =>
@@ -5050,50 +5125,46 @@ class $$FazendasLocalTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<String> nome = const Value.absent(),
-            Value<String> cnpj = const Value.absent(),
+            Value<String?> localizacao = const Value.absent(),
+            Value<double?> latitude = const Value.absent(),
+            Value<double?> longitude = const Value.absent(),
+            Value<double?> areaTotal = const Value.absent(),
             Value<int> produtorId = const Value.absent(),
-            Value<String> municipio = const Value.absent(),
-            Value<String> estado = const Value.absent(),
-            Value<String> areaTotal = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
           }) =>
               FazendasLocalCompanion(
             id: id,
             nome: nome,
-            cnpj: cnpj,
-            produtorId: produtorId,
-            municipio: municipio,
-            estado: estado,
+            localizacao: localizacao,
+            latitude: latitude,
+            longitude: longitude,
             areaTotal: areaTotal,
+            produtorId: produtorId,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           createCompanionCallback: ({
-            required int id,
+            Value<int> id = const Value.absent(),
             required String nome,
-            required String cnpj,
+            Value<String?> localizacao = const Value.absent(),
+            Value<double?> latitude = const Value.absent(),
+            Value<double?> longitude = const Value.absent(),
+            Value<double?> areaTotal = const Value.absent(),
             required int produtorId,
-            required String municipio,
-            required String estado,
-            required String areaTotal,
             required String createdAt,
             required String updatedAt,
-            Value<int> rowid = const Value.absent(),
           }) =>
               FazendasLocalCompanion.insert(
             id: id,
             nome: nome,
-            cnpj: cnpj,
-            produtorId: produtorId,
-            municipio: municipio,
-            estado: estado,
+            localizacao: localizacao,
+            latitude: latitude,
+            longitude: longitude,
             areaTotal: areaTotal,
+            produtorId: produtorId,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -5149,7 +5220,7 @@ class $$FazendasLocalTableTableManager extends RootTableManager<
                                 .talhoesLocalRefs,
                         referencedItemsForCurrentItem:
                             (item, referencedItems) => referencedItems
-                                .where((e) => e.fazendasId == item.id),
+                                .where((e) => e.fazendaId == item.id),
                         typedResults: items),
                   if (inspecoesCampoLocalRefs)
                     await $_getPrefetchedData(
@@ -5187,44 +5258,46 @@ typedef $$FazendasLocalTableProcessedTableManager = ProcessedTableManager<
         bool inspecoesCampoLocalRefs})>;
 typedef $$TalhoesLocalTableCreateCompanionBuilder = TalhoesLocalCompanion
     Function({
-  required int id,
+  Value<int> id,
+  required int fazendaId,
   required String nome,
-  required int fazendasId,
-  required String area,
-  required String cultura,
-  Value<String?> dataPlantio,
-  required String status,
+  Value<double?> area,
+  Value<String?> culturaAtual,
+  Value<String?> status,
+  Value<double?> umidadeSolo,
+  Value<double?> temperatura,
+  Value<String?> dataUltimoEvento,
   required String createdAt,
   required String updatedAt,
-  Value<int> rowid,
 });
 typedef $$TalhoesLocalTableUpdateCompanionBuilder = TalhoesLocalCompanion
     Function({
   Value<int> id,
+  Value<int> fazendaId,
   Value<String> nome,
-  Value<int> fazendasId,
-  Value<String> area,
-  Value<String> cultura,
-  Value<String?> dataPlantio,
-  Value<String> status,
+  Value<double?> area,
+  Value<String?> culturaAtual,
+  Value<String?> status,
+  Value<double?> umidadeSolo,
+  Value<double?> temperatura,
+  Value<String?> dataUltimoEvento,
   Value<String> createdAt,
   Value<String> updatedAt,
-  Value<int> rowid,
 });
 
 final class $$TalhoesLocalTableReferences extends BaseReferences<
     _$DeFuloDatabase, $TalhoesLocalTable, TalhoesLocalData> {
   $$TalhoesLocalTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $FazendasLocalTable _fazendasIdTable(_$DeFuloDatabase db) =>
-      db.fazendasLocal.createAlias($_aliasNameGenerator(
-          db.talhoesLocal.fazendasId, db.fazendasLocal.id));
+  static $FazendasLocalTable _fazendaIdTable(_$DeFuloDatabase db) =>
+      db.fazendasLocal.createAlias(
+          $_aliasNameGenerator(db.talhoesLocal.fazendaId, db.fazendasLocal.id));
 
-  $$FazendasLocalTableProcessedTableManager? get fazendasId {
-    if ($_item.fazendasId == null) return null;
+  $$FazendasLocalTableProcessedTableManager? get fazendaId {
+    if ($_item.fazendaId == null) return null;
     final manager = $$FazendasLocalTableTableManager($_db, $_db.fazendasLocal)
-        .filter((f) => f.id($_item.fazendasId!));
-    final item = $_typedResult.readTableOrNull(_fazendasIdTable($_db));
+        .filter((f) => f.id($_item.fazendaId!));
+    final item = $_typedResult.readTableOrNull(_fazendaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: [item]));
@@ -5282,17 +5355,24 @@ class $$TalhoesLocalTableFilterComposer
   ColumnFilters<String> get nome => $composableBuilder(
       column: $table.nome, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get area => $composableBuilder(
+  ColumnFilters<double> get area => $composableBuilder(
       column: $table.area, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get cultura => $composableBuilder(
-      column: $table.cultura, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get dataPlantio => $composableBuilder(
-      column: $table.dataPlantio, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get culturaAtual => $composableBuilder(
+      column: $table.culturaAtual, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get status => $composableBuilder(
       column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get umidadeSolo => $composableBuilder(
+      column: $table.umidadeSolo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get temperatura => $composableBuilder(
+      column: $table.temperatura, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get dataUltimoEvento => $composableBuilder(
+      column: $table.dataUltimoEvento,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -5300,10 +5380,10 @@ class $$TalhoesLocalTableFilterComposer
   ColumnFilters<String> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 
-  $$FazendasLocalTableFilterComposer get fazendasId {
+  $$FazendasLocalTableFilterComposer get fazendaId {
     final $$FazendasLocalTableFilterComposer composer = $composerBuilder(
         composer: this,
-        getCurrentColumn: (t) => t.fazendasId,
+        getCurrentColumn: (t) => t.fazendaId,
         referencedTable: $db.fazendasLocal,
         getReferencedColumn: (t) => t.id,
         builder: (joinBuilder,
@@ -5378,17 +5458,25 @@ class $$TalhoesLocalTableOrderingComposer
   ColumnOrderings<String> get nome => $composableBuilder(
       column: $table.nome, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get area => $composableBuilder(
+  ColumnOrderings<double> get area => $composableBuilder(
       column: $table.area, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get cultura => $composableBuilder(
-      column: $table.cultura, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get dataPlantio => $composableBuilder(
-      column: $table.dataPlantio, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get culturaAtual => $composableBuilder(
+      column: $table.culturaAtual,
+      builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get status => $composableBuilder(
       column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get umidadeSolo => $composableBuilder(
+      column: $table.umidadeSolo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get temperatura => $composableBuilder(
+      column: $table.temperatura, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get dataUltimoEvento => $composableBuilder(
+      column: $table.dataUltimoEvento,
+      builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
@@ -5396,10 +5484,10 @@ class $$TalhoesLocalTableOrderingComposer
   ColumnOrderings<String> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 
-  $$FazendasLocalTableOrderingComposer get fazendasId {
+  $$FazendasLocalTableOrderingComposer get fazendaId {
     final $$FazendasLocalTableOrderingComposer composer = $composerBuilder(
         composer: this,
-        getCurrentColumn: (t) => t.fazendasId,
+        getCurrentColumn: (t) => t.fazendaId,
         referencedTable: $db.fazendasLocal,
         getReferencedColumn: (t) => t.id,
         builder: (joinBuilder,
@@ -5432,17 +5520,23 @@ class $$TalhoesLocalTableAnnotationComposer
   GeneratedColumn<String> get nome =>
       $composableBuilder(column: $table.nome, builder: (column) => column);
 
-  GeneratedColumn<String> get area =>
+  GeneratedColumn<double> get area =>
       $composableBuilder(column: $table.area, builder: (column) => column);
 
-  GeneratedColumn<String> get cultura =>
-      $composableBuilder(column: $table.cultura, builder: (column) => column);
-
-  GeneratedColumn<String> get dataPlantio => $composableBuilder(
-      column: $table.dataPlantio, builder: (column) => column);
+  GeneratedColumn<String> get culturaAtual => $composableBuilder(
+      column: $table.culturaAtual, builder: (column) => column);
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<double> get umidadeSolo => $composableBuilder(
+      column: $table.umidadeSolo, builder: (column) => column);
+
+  GeneratedColumn<double> get temperatura => $composableBuilder(
+      column: $table.temperatura, builder: (column) => column);
+
+  GeneratedColumn<String> get dataUltimoEvento => $composableBuilder(
+      column: $table.dataUltimoEvento, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5450,10 +5544,10 @@ class $$TalhoesLocalTableAnnotationComposer
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
-  $$FazendasLocalTableAnnotationComposer get fazendasId {
+  $$FazendasLocalTableAnnotationComposer get fazendaId {
     final $$FazendasLocalTableAnnotationComposer composer = $composerBuilder(
         composer: this,
-        getCurrentColumn: (t) => t.fazendasId,
+        getCurrentColumn: (t) => t.fazendaId,
         referencedTable: $db.fazendasLocal,
         getReferencedColumn: (t) => t.id,
         builder: (joinBuilder,
@@ -5529,7 +5623,7 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
     (TalhoesLocalData, $$TalhoesLocalTableReferences),
     TalhoesLocalData,
     PrefetchHooks Function(
-        {bool fazendasId,
+        {bool fazendaId,
         bool eventosManejosLocalRefs,
         bool inspecoesCampoLocalRefs})> {
   $$TalhoesLocalTableTableManager(_$DeFuloDatabase db, $TalhoesLocalTable table)
@@ -5544,51 +5638,55 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
               $$TalhoesLocalTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
+            Value<int> fazendaId = const Value.absent(),
             Value<String> nome = const Value.absent(),
-            Value<int> fazendasId = const Value.absent(),
-            Value<String> area = const Value.absent(),
-            Value<String> cultura = const Value.absent(),
-            Value<String?> dataPlantio = const Value.absent(),
-            Value<String> status = const Value.absent(),
+            Value<double?> area = const Value.absent(),
+            Value<String?> culturaAtual = const Value.absent(),
+            Value<String?> status = const Value.absent(),
+            Value<double?> umidadeSolo = const Value.absent(),
+            Value<double?> temperatura = const Value.absent(),
+            Value<String?> dataUltimoEvento = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
           }) =>
               TalhoesLocalCompanion(
             id: id,
+            fazendaId: fazendaId,
             nome: nome,
-            fazendasId: fazendasId,
             area: area,
-            cultura: cultura,
-            dataPlantio: dataPlantio,
+            culturaAtual: culturaAtual,
             status: status,
+            umidadeSolo: umidadeSolo,
+            temperatura: temperatura,
+            dataUltimoEvento: dataUltimoEvento,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           createCompanionCallback: ({
-            required int id,
+            Value<int> id = const Value.absent(),
+            required int fazendaId,
             required String nome,
-            required int fazendasId,
-            required String area,
-            required String cultura,
-            Value<String?> dataPlantio = const Value.absent(),
-            required String status,
+            Value<double?> area = const Value.absent(),
+            Value<String?> culturaAtual = const Value.absent(),
+            Value<String?> status = const Value.absent(),
+            Value<double?> umidadeSolo = const Value.absent(),
+            Value<double?> temperatura = const Value.absent(),
+            Value<String?> dataUltimoEvento = const Value.absent(),
             required String createdAt,
             required String updatedAt,
-            Value<int> rowid = const Value.absent(),
           }) =>
               TalhoesLocalCompanion.insert(
             id: id,
+            fazendaId: fazendaId,
             nome: nome,
-            fazendasId: fazendasId,
             area: area,
-            cultura: cultura,
-            dataPlantio: dataPlantio,
+            culturaAtual: culturaAtual,
             status: status,
+            umidadeSolo: umidadeSolo,
+            temperatura: temperatura,
+            dataUltimoEvento: dataUltimoEvento,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -5597,7 +5695,7 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
                   ))
               .toList(),
           prefetchHooksCallback: (
-              {fazendasId = false,
+              {fazendaId = false,
               eventosManejosLocalRefs = false,
               inspecoesCampoLocalRefs = false}) {
             return PrefetchHooks(
@@ -5619,14 +5717,14 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic>>(state) {
-                if (fazendasId) {
+                if (fazendaId) {
                   state = state.withJoin(
                     currentTable: table,
-                    currentColumn: table.fazendasId,
+                    currentColumn: table.fazendaId,
                     referencedTable:
-                        $$TalhoesLocalTableReferences._fazendasIdTable(db),
+                        $$TalhoesLocalTableReferences._fazendaIdTable(db),
                     referencedColumn:
-                        $$TalhoesLocalTableReferences._fazendasIdTable(db).id,
+                        $$TalhoesLocalTableReferences._fazendaIdTable(db).id,
                   ) as T;
                 }
 
@@ -5677,36 +5775,36 @@ typedef $$TalhoesLocalTableProcessedTableManager = ProcessedTableManager<
     (TalhoesLocalData, $$TalhoesLocalTableReferences),
     TalhoesLocalData,
     PrefetchHooks Function(
-        {bool fazendasId,
+        {bool fazendaId,
         bool eventosManejosLocalRefs,
         bool inspecoesCampoLocalRefs})>;
 typedef $$EventosManejosLocalTableCreateCompanionBuilder
     = EventosManejosLocalCompanion Function({
-  required int id,
+  Value<int> id,
   required int talhaoId,
-  required String tipoEvento,
-  Value<String?> descricao,
+  required String tipo,
   required String dataEvento,
-  required String dataRegistro,
-  required String responsavel,
-  Value<String?> notas,
+  Value<String?> descricao,
+  Value<String?> dados,
+  Value<String> status,
+  Value<String?> responsavel,
+  Value<String?> fotoUrl,
   required String createdAt,
   required String updatedAt,
-  Value<int> rowid,
 });
 typedef $$EventosManejosLocalTableUpdateCompanionBuilder
     = EventosManejosLocalCompanion Function({
   Value<int> id,
   Value<int> talhaoId,
-  Value<String> tipoEvento,
-  Value<String?> descricao,
+  Value<String> tipo,
   Value<String> dataEvento,
-  Value<String> dataRegistro,
-  Value<String> responsavel,
-  Value<String?> notas,
+  Value<String?> descricao,
+  Value<String?> dados,
+  Value<String> status,
+  Value<String?> responsavel,
+  Value<String?> fotoUrl,
   Value<String> createdAt,
   Value<String> updatedAt,
-  Value<int> rowid,
 });
 
 final class $$EventosManejosLocalTableReferences extends BaseReferences<
@@ -5741,23 +5839,26 @@ class $$EventosManejosLocalTableFilterComposer
   ColumnFilters<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get tipoEvento => $composableBuilder(
-      column: $table.tipoEvento, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get descricao => $composableBuilder(
-      column: $table.descricao, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get tipo => $composableBuilder(
+      column: $table.tipo, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get dataEvento => $composableBuilder(
       column: $table.dataEvento, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get dataRegistro => $composableBuilder(
-      column: $table.dataRegistro, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get descricao => $composableBuilder(
+      column: $table.descricao, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get dados => $composableBuilder(
+      column: $table.dados, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get responsavel => $composableBuilder(
       column: $table.responsavel, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get notas => $composableBuilder(
-      column: $table.notas, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get fotoUrl => $composableBuilder(
+      column: $table.fotoUrl, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -5798,24 +5899,26 @@ class $$EventosManejosLocalTableOrderingComposer
   ColumnOrderings<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get tipoEvento => $composableBuilder(
-      column: $table.tipoEvento, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get descricao => $composableBuilder(
-      column: $table.descricao, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get tipo => $composableBuilder(
+      column: $table.tipo, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get dataEvento => $composableBuilder(
       column: $table.dataEvento, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get dataRegistro => $composableBuilder(
-      column: $table.dataRegistro,
-      builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get descricao => $composableBuilder(
+      column: $table.descricao, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get dados => $composableBuilder(
+      column: $table.dados, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get responsavel => $composableBuilder(
       column: $table.responsavel, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get notas => $composableBuilder(
-      column: $table.notas, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get fotoUrl => $composableBuilder(
+      column: $table.fotoUrl, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
@@ -5856,23 +5959,26 @@ class $$EventosManejosLocalTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get tipoEvento => $composableBuilder(
-      column: $table.tipoEvento, builder: (column) => column);
-
-  GeneratedColumn<String> get descricao =>
-      $composableBuilder(column: $table.descricao, builder: (column) => column);
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
 
   GeneratedColumn<String> get dataEvento => $composableBuilder(
       column: $table.dataEvento, builder: (column) => column);
 
-  GeneratedColumn<String> get dataRegistro => $composableBuilder(
-      column: $table.dataRegistro, builder: (column) => column);
+  GeneratedColumn<String> get descricao =>
+      $composableBuilder(column: $table.descricao, builder: (column) => column);
+
+  GeneratedColumn<String> get dados =>
+      $composableBuilder(column: $table.dados, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 
   GeneratedColumn<String> get responsavel => $composableBuilder(
       column: $table.responsavel, builder: (column) => column);
 
-  GeneratedColumn<String> get notas =>
-      $composableBuilder(column: $table.notas, builder: (column) => column);
+  GeneratedColumn<String> get fotoUrl =>
+      $composableBuilder(column: $table.fotoUrl, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -5929,54 +6035,54 @@ class $$EventosManejosLocalTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<int> talhaoId = const Value.absent(),
-            Value<String> tipoEvento = const Value.absent(),
-            Value<String?> descricao = const Value.absent(),
+            Value<String> tipo = const Value.absent(),
             Value<String> dataEvento = const Value.absent(),
-            Value<String> dataRegistro = const Value.absent(),
-            Value<String> responsavel = const Value.absent(),
-            Value<String?> notas = const Value.absent(),
+            Value<String?> descricao = const Value.absent(),
+            Value<String?> dados = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String?> responsavel = const Value.absent(),
+            Value<String?> fotoUrl = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
           }) =>
               EventosManejosLocalCompanion(
             id: id,
             talhaoId: talhaoId,
-            tipoEvento: tipoEvento,
-            descricao: descricao,
+            tipo: tipo,
             dataEvento: dataEvento,
-            dataRegistro: dataRegistro,
+            descricao: descricao,
+            dados: dados,
+            status: status,
             responsavel: responsavel,
-            notas: notas,
+            fotoUrl: fotoUrl,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           createCompanionCallback: ({
-            required int id,
+            Value<int> id = const Value.absent(),
             required int talhaoId,
-            required String tipoEvento,
-            Value<String?> descricao = const Value.absent(),
+            required String tipo,
             required String dataEvento,
-            required String dataRegistro,
-            required String responsavel,
-            Value<String?> notas = const Value.absent(),
+            Value<String?> descricao = const Value.absent(),
+            Value<String?> dados = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String?> responsavel = const Value.absent(),
+            Value<String?> fotoUrl = const Value.absent(),
             required String createdAt,
             required String updatedAt,
-            Value<int> rowid = const Value.absent(),
           }) =>
               EventosManejosLocalCompanion.insert(
             id: id,
             talhaoId: talhaoId,
-            tipoEvento: tipoEvento,
-            descricao: descricao,
+            tipo: tipo,
             dataEvento: dataEvento,
-            dataRegistro: dataRegistro,
+            descricao: descricao,
+            dados: dados,
+            status: status,
             responsavel: responsavel,
-            notas: notas,
+            fotoUrl: fotoUrl,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (

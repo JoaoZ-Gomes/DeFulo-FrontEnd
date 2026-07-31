@@ -3,7 +3,6 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
-import 'package:sqflite_sqlcipher/sqflite.dart';
 import 'schema.dart';
 
 part 'database.g.dart';
@@ -23,7 +22,7 @@ part 'database.g.dart';
     SyncMetadata,
   ],
 )
-class DeFuloDatabase extends _$DeFuloDatabaseImpl {
+class DeFuloDatabase extends _$DeFuloDatabase {
   static DeFuloDatabase? _instance;
 
   DeFuloDatabase._private(QueryExecutor e) : super(e);
@@ -33,7 +32,7 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
 
     final dbPath = await _getDatabasePath();
     _instance = DeFuloDatabase._private(
-      _openDatabaseWithEncryption(dbPath),
+      NativeDatabase.createInBackground(File(dbPath)),
     );
     return _instance!;
   }
@@ -45,14 +44,14 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
   }
 
   @override
-  int get schemaVersion => 2; // v2: adicionada tabela inspecoes_campo_local
+  int get schemaVersion => 3; // v3: Fazenda/Talhão/Evento/Usuário viram entidades reais
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
       // Executar migração inicial
       await m.createAll();
-      
+
       // Inicializar metadados de sync
       await into(syncMetadata).insert(
         SyncMetadataCompanion(
@@ -74,6 +73,20 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
       // Dispositivos já instalados recebem a nova tabela de forma segura.
       if (from < 2) {
         await m.createTable(inspecoesCampoLocal);
+      }
+      // v2 → v3: Fazenda/Talhão/Evento/Usuário passam a ser gravados de
+      // verdade (antes só existiam como mock na UI). O app ainda não tinha
+      // sido lançado com dados reais nessas tabelas, então recriamos com o
+      // novo formato de colunas em vez de escrever uma migração de dados.
+      if (from < 3) {
+        await m.deleteTable(usuariosLocal.actualTableName);
+        await m.deleteTable(fazendasLocal.actualTableName);
+        await m.deleteTable(talhoesLocal.actualTableName);
+        await m.deleteTable(eventosManejosLocal.actualTableName);
+        await m.createTable(usuariosLocal);
+        await m.createTable(fazendasLocal);
+        await m.createTable(talhoesLocal);
+        await m.createTable(eventosManejosLocal);
       }
     },
   );
@@ -160,8 +173,8 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
   Future<int> countPendingItems() async {
     return (select(syncQueue)
           ..where((tbl) => tbl.status.equals('PENDING')))
-        .count()
-        .getSingle();
+        .get()
+        .then((list) => list.length);
   }
 
   /// Limpar fila de sync concluída
@@ -235,33 +248,6 @@ class DeFuloDatabase extends _$DeFuloDatabaseImpl {
 Future<String> _getDatabasePath() async {
   final dir = await getApplicationDocumentsDirectory();
   return path.join(dir.path, 'defulo_database.db');
-}
-
-NativeDatabase _openDatabaseWithEncryption(String dbPath) {
-  return NativeDatabase.createBackgroundConnection(
-    () {
-      final sqliteConnection = SqliteConnection(dbPath);
-      return sqliteConnection.createConnection();
-    },
-    closeStreamsSynchronously: true,
-  );
-}
-
-// Alternativa usando sqlcipher diretamente (mais seguro)
-Future<NativeDatabase> _openDatabaseWithSqlCipher(String dbPath) async {
-  final password = 'your-encryption-password'; // TODO: Usar SecureStorage
-  
-  return NativeDatabase.createBackgroundConnection(
-    () async {
-      final db = await openDatabaseWithSqlCipher(
-        dbPath,
-        password: password,
-        singleInstance: true,
-      );
-      return db;
-    },
-    closeStreamsSynchronously: true,
-  );
 }
 
 String _generateDeviceId() {

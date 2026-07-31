@@ -5,49 +5,61 @@ import 'package:drift/drift.dart';
 // ============================================================================
 
 class UsuariosLocal extends Table {
-  IntColumn get id => integer().primaryKey()();
+  IntColumn get id => integer().autoIncrement()();
   TextColumn get email => text().unique()();
   TextColumn get nome => text()();
   TextColumn get perfil => text()(); // 'PRODUTOR', 'AGRÔNOMO', 'GESTOR', 'RTV', 'ENGENHEIRO'
-  TextColumn get cpf => text().unique()();
+  TextColumn get cpf => text().nullable()();
   TextColumn get telefone => text().nullable()();
-  TextColumn get creatdAt => text()();
+  TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
 }
 
+/// Tabela local de Fazendas.
+/// Espelha [FazendaLocal] (features/fazenda/model/fazenda_repository.dart).
 class FazendasLocal extends Table {
-  IntColumn get id => integer().primaryKey()();
+  IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text()();
-  TextColumn get cnpj => text().unique()();
-  IntColumn get produtorId => integer().customConstraint('REFERENCES usuarios_local(id)')();
-  TextColumn get municipio => text()();
-  TextColumn get estado => text()();
-  TextColumn get areaTotal => text()(); // em hectares
+  TextColumn get localizacao => text().nullable()();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
+  RealColumn get areaTotal => real().nullable()(); // em hectares
+  IntColumn get produtorId =>
+      integer().customConstraint('REFERENCES usuarios_local(id)')();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
 }
 
+/// Tabela local de Talhões.
+/// Espelha [TalhaoLocal] (features/talhao/model/talhao_repository.dart).
 class TalhoesLocal extends Table {
-  IntColumn get id => integer().primaryKey()();
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get fazendaId =>
+      integer().customConstraint('REFERENCES fazendas_local(id)')();
   TextColumn get nome => text()();
-  IntColumn get fazendasId => integer().customConstraint('REFERENCES fazendas_local(id)')();
-  TextColumn get area => text()(); // em hectares
-  TextColumn get cultura => text()();
-  TextColumn get dataPlantio => text().nullable()();
-  TextColumn get status => text()(); // 'ATIVA', 'PLANEJADA', 'FINALIZADA'
+  RealColumn get area => real().nullable()(); // em hectares
+  TextColumn get culturaAtual => text().nullable()();
+  TextColumn get status => text().nullable()(); // 'ATIVO', 'INATIVO', 'PREPARACAO'
+  RealColumn get umidadeSolo => real().nullable()();
+  RealColumn get temperatura => real().nullable()();
+  TextColumn get dataUltimoEvento => text().nullable()();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
 }
 
+/// Tabela local de Eventos de Manejo.
+/// Espelha [EventoLocal] (features/evento/model/evento_repository.dart).
 class EventosManejosLocal extends Table {
-  IntColumn get id => integer().primaryKey()();
-  IntColumn get talhaoId => integer().customConstraint('REFERENCES talhoes_local(id)')();
-  TextColumn get tipoEvento => text()(); // 'ADUBAÇÃO', 'IRRIGAÇÃO', 'PULVERIZAÇÃO', etc
-  TextColumn get descricao => text().nullable()();
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get talhaoId =>
+      integer().customConstraint('REFERENCES talhoes_local(id)')();
+  TextColumn get tipo => text()(); // 'PULVERIZACAO', 'ADUBACAO', 'IRRIGACAO', etc
   TextColumn get dataEvento => text()();
-  TextColumn get dataRegistro => text()();
-  TextColumn get responsavel => text()();
-  TextColumn get notas => text().nullable()();
+  TextColumn get descricao => text().nullable()();
+  TextColumn get dados => text().nullable()(); // JSON com dados específicos do evento
+  TextColumn get status => text().withDefault(const Constant('PENDENTE'))();
+  TextColumn get responsavel => text().nullable()();
+  TextColumn get fotoUrl => text().nullable()();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
 }
@@ -71,7 +83,7 @@ class EventosManejosLocal extends Table {
 /// - [statusSync]: 'PENDING' | 'SYNCED' | 'ERROR' — controla ícone na lista
 class InspecoesCampoLocal extends Table {
   /// ID local autoincrement — gerado pelo SQLite sem depender de internet
-  IntColumn get id => integer().primaryKey().autoIncrement()();
+  IntColumn get id => integer().autoIncrement()();
 
   /// ID remoto do servidor — preenchido APÓS sincronização bem-sucedida
   IntColumn get idRemote => integer().nullable()();
@@ -128,7 +140,7 @@ class InspecoesCampoLocal extends Table {
 // ============================================================================
 
 class SyncQueue extends Table {
-  IntColumn get id => integer().primaryKey().autoIncrement()();
+  IntColumn get id => integer().autoIncrement()();
   TextColumn get entityType => text()(); // 'usuario', 'fazenda', 'talhao', 'evento'
   TextColumn get entityIdLocal => text()(); // UUID ou ID local temporário
   IntColumn get entityIdRemote => integer().nullable()(); // ID real do servidor
@@ -149,7 +161,7 @@ class SyncQueue extends Table {
 }
 
 class SyncLog extends Table {
-  IntColumn get id => integer().primaryKey().autoIncrement()();
+  IntColumn get id => integer().autoIncrement()();
   TextColumn get syncId => text()(); // UUID da sessão
   TextColumn get startedAt => text()();
   TextColumn get finishedAt => text().nullable()();
@@ -164,20 +176,26 @@ class SyncLog extends Table {
 }
 
 class IdMapping extends Table {
-  TextColumn get localUuid => text().primaryKey()();
+  TextColumn get localUuid => text()();
   IntColumn get remoteId => integer()();
   TextColumn get entityType => text()(); // usuario | fazenda | talhao | evento
   TextColumn get syncedAt => text()();
-  
+
+  @override
+  Set<Column> get primaryKey => {localUuid};
+
   @override
   String get tableName => 'id_mapping';
 }
 
 class SyncMetadata extends Table {
-  TextColumn get key => text().primaryKey()();
+  TextColumn get key => text()();
   TextColumn get value => text()();
   TextColumn get updatedAt => text()();
-  
+
+  @override
+  Set<Column> get primaryKey => {key};
+
   @override
   String get tableName => 'sync_metadata';
 }
