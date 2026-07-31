@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/database.dart';
-import 'inspecao_model.dart';
+import '../model/inspecao_model.dart';
 
 // ============================================================================
 // REPOSITORY — Inspeção Fitossanitária (Local-First)

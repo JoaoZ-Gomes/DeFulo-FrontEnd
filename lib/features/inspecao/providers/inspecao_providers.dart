@@ -1,19 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../../../core/database/database.dart';
+import '../../../core/providers/database_provider.dart';
 import '../model/inspecao_model.dart';
 import '../repository/inspecao_repository.dart';
 
 // ============================================================================
 // PROVIDERS — Inspeção Fitossanitária
 // ============================================================================
-
-// ---------------------------------------------------------------------------
-// Provider do banco de dados (singleton compartilhado com o resto do app)
-// ---------------------------------------------------------------------------
-final deFuloDatabaseProvider = FutureProvider<DeFuloDatabase>((ref) async {
-  return DeFuloDatabase.getInstance();
-});
 
 // ---------------------------------------------------------------------------
 // Provider do Repositório
