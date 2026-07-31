@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:defulo/core/theme/app_theme.dart';
 import 'package:defulo/core/connectivity/connectivity_providers.dart';
+import 'package:defulo/features/offline/screens/offline_screen.dart';
 
 /// Widget compacto que exibe o status de conectividade.
 /// 
@@ -111,10 +112,9 @@ class ConnectivityBanner extends ConsumerWidget {
 }
 
 /// Banner offline expandido para uso no topo de telas (abaixo da AppBar).
-/// 
-/// Mostra-se automaticamente quando offline, e se esconde quando online.
-/// Útil para telas que devem continuar funcionando offline mas precisam
-/// avisar o usuário sobre o estado.
+///
+/// Mostra-se automaticamente quando offline, se esconde quando online.
+/// Clicável — abre o painel de campo (OfflineScreen) como referência rápida.
 class OfflineTopBanner extends ConsumerWidget {
   const OfflineTopBanner({Key? key}) : super(key: key);
 
@@ -126,28 +126,41 @@ class OfflineTopBanner extends ConsumerWidget {
       data: (isOnline) {
         if (isOnline) return const SizedBox.shrink();
 
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: AppTheme.alertOrange.withOpacity(0.12),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.wifi_off_rounded,
-                size: 16,
-                color: AppTheme.alertOrange,
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Sem conexão — modo offline ativo',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.alertOrange,
+        return GestureDetector(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const OfflineScreen()),
+            );
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            color: const Color(0xFF1A2E1A),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.agriculture_rounded,
+                  size: 15,
+                  color: AppTheme.accentAmber,
                 ),
-              ),
-            ],
+                SizedBox(width: 7),
+                Text(
+                  'Modo Campo Offline — Toque para ver status',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF9DC89A),
+                  ),
+                ),
+                SizedBox(width: 4),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 11,
+                  color: AppTheme.accentAmber,
+                ),
+              ],
+            ),
           ),
         );
       },
