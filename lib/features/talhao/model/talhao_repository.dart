@@ -1,7 +1,14 @@
+import 'package:drift/drift.dart';
+import '../../../core/database/database.dart';
+
+// ============================================================================
+// MODELO DE DOMÍNIO — TalhaoLocal
+// ============================================================================
+
 /// Modelo local de Talhão
 class TalhaoLocal {
-  final String? id; // Pode ser null inicialmente (offline)
-  final String fazendaId; // ID da fazenda local ou remoto
+  final int? id; // Pode ser null inicialmente (offline)
+  final int fazendaId;
   final String nome;
   final double? area;
   final String? culturaAtual;
@@ -26,35 +33,91 @@ class TalhaoLocal {
     required this.updatedAt,
   });
 
-  Map<String, dynamic> toMap() => {
-    'id': id,
-    'fazendaId': fazendaId,
-    'nome': nome,
-    'area': area,
-    'culturaAtual': culturaAtual,
-    'status': status,
-    'umidadeSolo': umidadeSolo,
-    'temperatura': temperatura,
-    'dataUltimoEvento': dataUltimoEvento?.toIso8601String(),
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
-  };
-
-  factory TalhaoLocal.fromMap(Map<String, dynamic> map) => TalhaoLocal(
-    id: map['id'] as String?,
-    fazendaId: map['fazendaId'] as String,
-    nome: map['nome'] as String,
-    area: map['area'] as double?,
-    culturaAtual: map['culturaAtual'] as String?,
-    status: map['status'] as String?,
-    umidadeSolo: map['umidadeSolo'] as double?,
-    temperatura: map['temperatura'] as double?,
-    dataUltimoEvento: map['dataUltimoEvento'] != null
-      ? DateTime.parse(map['dataUltimoEvento'] as String)
-      : null,
-    createdAt: DateTime.parse(map['createdAt'] as String),
-    updatedAt: DateTime.parse(map['updatedAt'] as String),
-  );
+  factory TalhaoLocal.fromRow(TalhoesLocalData row) => TalhaoLocal(
+        id: row.id,
+        fazendaId: row.fazendaId,
+        nome: row.nome,
+        area: row.area,
+        culturaAtual: row.culturaAtual,
+        status: row.status,
+        umidadeSolo: row.umidadeSolo,
+        temperatura: row.temperatura,
+        dataUltimoEvento:
+            row.dataUltimoEvento != null ? DateTime.parse(row.dataUltimoEvento!) : null,
+        createdAt: DateTime.parse(row.createdAt),
+        updatedAt: DateTime.parse(row.updatedAt),
+      );
 }
 
+// ============================================================================
+// REPOSITORY — Talhão (Local-First)
+// ============================================================================
 
+class TalhaoRepository {
+  final DeFuloDatabase _db;
+
+  TalhaoRepository(this._db);
+
+  /// Stream reativo com todos os talhões de uma fazenda.
+  Stream<List<TalhaoLocal>> watchPorFazenda(int fazendaId) {
+    return (_db.select(_db.talhoesLocal)
+          ..where((tbl) => tbl.fazendaId.equals(fazendaId))
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+        .watch()
+        .map((rows) => rows.map(TalhaoLocal.fromRow).toList());
+  }
+
+  /// Stream reativo com todos os talhões cadastrados (todas as fazendas).
+  Stream<List<TalhaoLocal>> watchTodos() {
+    return (_db.select(_db.talhoesLocal)
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+        .watch()
+        .map((rows) => rows.map(TalhaoLocal.fromRow).toList());
+  }
+
+  Future<TalhaoLocal?> buscarPorId(int id) async {
+    final row = await (_db.select(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
+        .getSingleOrNull();
+    return row == null ? null : TalhaoLocal.fromRow(row);
+  }
+
+  /// Salva (cria ou atualiza) um talhão. Retorna o id local.
+  Future<int> salvar(TalhaoLocal talhao) async {
+    final agora = DateTime.now().toUtc().toIso8601String();
+
+    if (talhao.id == null) {
+      return _db.into(_db.talhoesLocal).insert(
+            TalhoesLocalCompanion.insert(
+              fazendaId: talhao.fazendaId,
+              nome: talhao.nome,
+              area: Value(talhao.area),
+              culturaAtual: Value(talhao.culturaAtual),
+              status: Value(talhao.status ?? 'ATIVO'),
+              umidadeSolo: Value(talhao.umidadeSolo),
+              temperatura: Value(talhao.temperatura),
+              createdAt: agora,
+              updatedAt: agora,
+            ),
+          );
+    }
+
+    await (_db.update(_db.talhoesLocal)..where((tbl) => tbl.id.equals(talhao.id!))).write(
+      TalhoesLocalCompanion(
+        nome: Value(talhao.nome),
+        area: Value(talhao.area),
+        culturaAtual: Value(talhao.culturaAtual),
+        status: Value(talhao.status),
+        umidadeSolo: Value(talhao.umidadeSolo),
+        temperatura: Value(talhao.temperatura),
+        updatedAt: Value(agora),
+      ),
+    );
+    return talhao.id!;
+  }
+
+  /// Remove um talhão e, por integridade, seus eventos de manejo.
+  Future<void> deletar(int id) async {
+    await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.talhaoId.equals(id))).go();
+    await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id))).go();
+  }
+}

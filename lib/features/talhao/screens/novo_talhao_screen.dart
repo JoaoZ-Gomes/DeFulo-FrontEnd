@@ -3,10 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
 import '../../fazenda/model/fazenda_repository.dart';
+import '../model/talhao_repository.dart';
+import '../providers/talhao_providers.dart';
 
+/// Cadastro/edição de talhão, sempre vinculado a uma [fazenda].
+///
+/// Se [talhaoExistente] for informado, o formulário abre em modo de edição.
 class NovoTalhaoScreen extends ConsumerStatefulWidget {
-  final FazendaLocal? fazenda;
-  const NovoTalhaoScreen({Key? key, this.fazenda}) : super(key: key);
+  final FazendaLocal fazenda;
+  final TalhaoLocal? talhaoExistente;
+
+  const NovoTalhaoScreen({Key? key, required this.fazenda, this.talhaoExistente}) : super(key: key);
 
   @override
   ConsumerState<NovoTalhaoScreen> createState() => _NovoTalhaoScreenState();
@@ -14,11 +21,13 @@ class NovoTalhaoScreen extends ConsumerStatefulWidget {
 
 class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nomeController = TextEditingController();
-  final _areaController = TextEditingController();
-  final _culturaController = TextEditingController();
-  
-  bool _loading = false;
+  late final _nomeController = TextEditingController(text: widget.talhaoExistente?.nome);
+  late final _areaController =
+      TextEditingController(text: widget.talhaoExistente?.area?.toString());
+  late final _culturaController =
+      TextEditingController(text: widget.talhaoExistente?.culturaAtual);
+
+  bool get _editando => widget.talhaoExistente != null;
 
   @override
   void dispose() {
@@ -29,21 +38,52 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 1500));
-    if (mounted) {
-      setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Talhão salvo com sucesso!')));
+    if (_nomeController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe a identificação do talhão.')),
+      );
+      return;
+    }
+
+    final agora = DateTime.now();
+    final talhao = TalhaoLocal(
+      id: widget.talhaoExistente?.id,
+      fazendaId: widget.fazenda.id!,
+      nome: _nomeController.text.trim(),
+      area: double.tryParse(_areaController.text.trim().replaceAll(',', '.')),
+      culturaAtual: _culturaController.text.trim().isEmpty ? null : _culturaController.text.trim(),
+      status: widget.talhaoExistente?.status ?? 'ATIVO',
+      umidadeSolo: widget.talhaoExistente?.umidadeSolo,
+      temperatura: widget.talhaoExistente?.temperatura,
+      createdAt: widget.talhaoExistente?.createdAt ?? agora,
+      updatedAt: agora,
+    );
+
+    final notifier = ref.read(talhaoFormProvider.notifier);
+    final id = await notifier.salvar(talhao);
+
+    if (!mounted) return;
+
+    if (id != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_editando ? 'Talhão atualizado com sucesso!' : 'Talhão salvo com sucesso!')),
+      );
       Navigator.of(context).pop();
+    } else {
+      final state = ref.read(talhaoFormProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.errorMessage ?? 'Erro ao salvar talhão.')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final formState = ref.watch(talhaoFormProvider);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Novo Talhão'),
+        title: Text(_editando ? 'Editar Talhão' : 'Novo Talhão'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppTheme.primaryGreen),
           onPressed: () => Navigator.of(context).pop(),
@@ -56,7 +96,15 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Cadastrar Talhão', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
+              Text(
+                _editando ? 'Editar Talhão' : 'Cadastrar Talhão',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Fazenda: ${widget.fazenda.nome}',
+                style: const TextStyle(fontSize: 13, color: AppTheme.textLight),
+              ),
               const SizedBox(height: 24),
               DeFuloTextInput(
                 label: 'Identificação do Talhão',
@@ -69,6 +117,7 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
                 label: 'Área (hectares)',
                 hint: 'Ex: 50.5',
                 controller: _areaController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 prefixIcon: Icons.straighten,
               ),
               const SizedBox(height: 16),
@@ -82,15 +131,15 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _loading ? null : _submit,
+                  onPressed: formState.isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryGreen,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(0, 48),
                   ),
-                  child: _loading
+                  child: formState.isLoading
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Salvar Talhão'),
+                      : Text(_editando ? 'Salvar Alterações' : 'Salvar Talhão'),
                 ),
               ),
             ],

@@ -2,11 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
+import '../../evento/screens/novo_evento_screen.dart';
+import '../../fazenda/model/fazenda_repository.dart';
+import '../../fazenda/providers/fazenda_providers.dart';
 import '../model/talhao_repository.dart';
+import '../providers/talhao_providers.dart';
+import 'novo_talhao_screen.dart';
+import 'talhao_detail_screen.dart';
 
-/// Tela de Talhões
+/// Tela de Talhões.
+///
+/// Se [fazendaId] for informado, mostra apenas os talhões daquela fazenda.
+/// Caso contrário, mostra todos os talhões cadastrados (aba principal).
 class TalhoesScreen extends ConsumerStatefulWidget {
-  final String? fazendaId;
+  final int? fazendaId;
 
   const TalhoesScreen({Key? key, this.fazendaId}) : super(key: key);
 
@@ -15,85 +24,115 @@ class TalhoesScreen extends ConsumerStatefulWidget {
 }
 
 class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
-  final List<TalhaoLocal> _mockTalhoes = [
-    TalhaoLocal(
-      id: '1',
-      fazendaId: '1',
-      nome: 'Talhão A',
-      area: 50.0,
-      culturaAtual: 'Milho',
-      status: 'ATIVO',
-      umidadeSolo: 35.0,
-      temperatura: 28.5,
-      dataUltimoEvento: DateTime.now().subtract(const Duration(days: 2)),
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ),
-    TalhaoLocal(
-      id: '2',
-      fazendaId: '1',
-      nome: 'Talhão B',
-      area: 45.0,
-      culturaAtual: 'Soja',
-      status: 'ATIVO',
-      umidadeSolo: 18.0,
-      temperatura: 27.2,
-      dataUltimoEvento: DateTime.now().subtract(const Duration(days: 5)),
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ),
-    TalhaoLocal(
-      id: '3',
-      fazendaId: '1',
-      nome: 'Talhão C',
-      area: 55.0,
-      culturaAtual: 'Cana',
-      status: 'PREPARACAO',
-      umidadeSolo: 42.0,
-      temperatura: 29.1,
-      dataUltimoEvento: null,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final talhoesAsync = widget.fazendaId != null
+        ? ref.watch(talhoesPorFazendaProvider(widget.fazendaId!))
+        : ref.watch(todosTalhoesProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Talhões'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              // TODO: Implementar busca
-            },
-          ),
-        ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _mockTalhoes.length,
-        itemBuilder: (context, index) {
-          final talhao = _mockTalhoes[index];
-          return _buildTalhaoCard(talhao);
+      body: talhoesAsync.when(
+        loading: () => const LoadingState(message: 'Carregando talhões...'),
+        error: (e, _) => ErrorState(message: 'Não foi possível carregar os talhões.\n$e'),
+        data: (talhoes) {
+          if (talhoes.isEmpty) {
+            return EmptyState(
+              icon: Icons.grid_on_outlined,
+              title: 'Nenhum talhão cadastrado',
+              message: 'Cadastre um talhão para começar a monitorar a lavoura.',
+              actionLabel: 'Novo Talhão',
+              onAction: () => _abrirNovoTalhao(context),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async {
+              if (widget.fazendaId != null) {
+                ref.invalidate(talhoesPorFazendaProvider(widget.fazendaId!));
+              } else {
+                ref.invalidate(todosTalhoesProvider);
+              }
+            },
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: talhoes.length,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildTalhaoCard(context, talhoes[index]),
+              ),
+            ),
+          );
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // TODO: Abrir dialog para criar talhão
-        },
+        onPressed: () => _abrirNovoTalhao(context),
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _buildTalhaoCard(TalhaoLocal talhao) {
+  Future<void> _abrirNovoTalhao(BuildContext context) async {
+    if (widget.fazendaId != null) {
+      final fazenda = await ref.read(fazendaPorIdProvider(widget.fazendaId!).future);
+      if (fazenda != null && context.mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: fazenda)),
+        );
+      }
+      return;
+    }
+
+    final fazendas = await ref.read(todasFazendasProvider.future);
+    if (fazendas.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cadastre uma fazenda antes de criar um talhão.')),
+        );
+      }
+      return;
+    }
+
+    if (!context.mounted) return;
+    final selecionada = await showModalBottomSheet<FazendaLocal>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Selecione a fazenda', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+            ...fazendas.map(
+              (f) => ListTile(
+                leading: const Icon(Icons.location_city, color: AppTheme.primaryGreen),
+                title: Text(f.nome),
+                subtitle: Text(f.localizacao ?? ''),
+                onTap: () => Navigator.of(context).pop(f),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (selecionada != null && context.mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: selecionada)),
+      );
+    }
+  }
+
+  Widget _buildTalhaoCard(BuildContext context, TalhaoLocal talhao) {
     final umidadeCritica = talhao.umidadeSolo != null && talhao.umidadeSolo! < 25;
-    
+
     return GestureDetector(
       onTap: () {
-        // TODO: Navegar para detalhes do talhão
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => TalhaoDetailScreen(talhaoId: talhao.id!)),
+        );
       },
       child: DeFuloCard(
         child: Column(
@@ -241,7 +280,9 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-                  // TODO: Registrar evento para este talhão
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
+                  );
                 },
                 child: const Text('Registrar Evento'),
               ),
