@@ -1,12 +1,22 @@
-/// Modelo local de Fazenda
+import 'package:drift/drift.dart';
+import '../../../core/database/database.dart';
+
+// ============================================================================
+// MODELO DE DOMÍNIO — FazendaLocal
+// ============================================================================
+
+/// Modelo local de Fazenda.
 class FazendaLocal {
-  final String? id; // Pode ser null inicialmente (offline)
+  final int? id; // Null antes do primeiro save
   final String nome;
   final String? localizacao;
   final double? latitude;
   final double? longitude;
   final double? areaTotal;
-  final String? produtor;
+  final int produtorId;
+  /// Nome do produtor — denormalizado via join com `usuarios_local` apenas
+  /// para exibição na UI (não é persistido nesta tabela).
+  final String? produtorNome;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -17,34 +27,143 @@ class FazendaLocal {
     this.latitude,
     this.longitude,
     this.areaTotal,
-    this.produtor,
+    required this.produtorId,
+    this.produtorNome,
     required this.createdAt,
     required this.updatedAt,
   });
 
-  Map<String, dynamic> toMap() => {
-    'id': id,
-    'nome': nome,
-    'localizacao': localizacao,
-    'latitude': latitude,
-    'longitude': longitude,
-    'areaTotal': areaTotal,
-    'produtor': produtor,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
-  };
+  FazendaLocal copyWith({
+    int? id,
+    String? nome,
+    String? localizacao,
+    double? latitude,
+    double? longitude,
+    double? areaTotal,
+    int? produtorId,
+    String? produtorNome,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return FazendaLocal(
+      id: id ?? this.id,
+      nome: nome ?? this.nome,
+      localizacao: localizacao ?? this.localizacao,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      areaTotal: areaTotal ?? this.areaTotal,
+      produtorId: produtorId ?? this.produtorId,
+      produtorNome: produtorNome ?? this.produtorNome,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
 
-  factory FazendaLocal.fromMap(Map<String, dynamic> map) => FazendaLocal(
-    id: map['id'] as String?,
-    nome: map['nome'] as String,
-    localizacao: map['localizacao'] as String?,
-    latitude: map['latitude'] as double?,
-    longitude: map['longitude'] as double?,
-    areaTotal: map['areaTotal'] as double?,
-    produtor: map['produtor'] as String?,
-    createdAt: DateTime.parse(map['createdAt'] as String),
-    updatedAt: DateTime.parse(map['updatedAt'] as String),
-  );
+  factory FazendaLocal.fromRow(FazendasLocalData row, {String? produtorNome}) {
+    return FazendaLocal(
+      id: row.id,
+      nome: row.nome,
+      localizacao: row.localizacao,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      areaTotal: row.areaTotal,
+      produtorId: row.produtorId,
+      produtorNome: produtorNome,
+      createdAt: DateTime.parse(row.createdAt),
+      updatedAt: DateTime.parse(row.updatedAt),
+    );
+  }
 }
 
+// ============================================================================
+// REPOSITORY — Fazenda (Local-First)
+// ============================================================================
 
+/// Repositório responsável pela persistência local das fazendas.
+///
+/// Segue o mesmo padrão local-first do módulo de Inspeção: toda escrita
+/// acontece primeiro no SQLite (Drift) — sem esperar rede.
+class FazendaRepository {
+  final DeFuloDatabase _db;
+
+  FazendaRepository(this._db);
+
+  /// Stream reativo com todas as fazendas, já com o nome do produtor
+  /// resolvido via join — a UI se atualiza sozinha a cada alteração.
+  Stream<List<FazendaLocal>> watchTodas() {
+    final query = _db.select(_db.fazendasLocal).join([
+      leftOuterJoin(
+        _db.usuariosLocal,
+        _db.usuariosLocal.id.equalsExp(_db.fazendasLocal.produtorId),
+      ),
+    ])
+      ..orderBy([OrderingTerm.desc(_db.fazendasLocal.createdAt)]);
+
+    return query.watch().map((rows) => rows
+        .map((row) => FazendaLocal.fromRow(
+              row.readTable(_db.fazendasLocal),
+              produtorNome: row.readTableOrNull(_db.usuariosLocal)?.nome,
+            ))
+        .toList());
+  }
+
+  /// Busca uma fazenda específica por id.
+  Future<FazendaLocal?> buscarPorId(int id) async {
+    final query = _db.select(_db.fazendasLocal).join([
+      leftOuterJoin(
+        _db.usuariosLocal,
+        _db.usuariosLocal.id.equalsExp(_db.fazendasLocal.produtorId),
+      ),
+    ])
+      ..where(_db.fazendasLocal.id.equals(id));
+
+    final row = await query.getSingleOrNull();
+    if (row == null) return null;
+    return FazendaLocal.fromRow(
+      row.readTable(_db.fazendasLocal),
+      produtorNome: row.readTableOrNull(_db.usuariosLocal)?.nome,
+    );
+  }
+
+  /// Salva (cria ou atualiza) uma fazenda. Retorna o id local.
+  Future<int> salvar(FazendaLocal fazenda) async {
+    final agora = DateTime.now().toUtc().toIso8601String();
+
+    if (fazenda.id == null) {
+      return _db.into(_db.fazendasLocal).insert(
+            FazendasLocalCompanion.insert(
+              nome: fazenda.nome,
+              localizacao: Value(fazenda.localizacao),
+              latitude: Value(fazenda.latitude),
+              longitude: Value(fazenda.longitude),
+              areaTotal: Value(fazenda.areaTotal),
+              produtorId: fazenda.produtorId,
+              createdAt: agora,
+              updatedAt: agora,
+            ),
+          );
+    }
+
+    await (_db.update(_db.fazendasLocal)
+          ..where((tbl) => tbl.id.equals(fazenda.id!)))
+        .write(
+      FazendasLocalCompanion(
+        nome: Value(fazenda.nome),
+        localizacao: Value(fazenda.localizacao),
+        latitude: Value(fazenda.latitude),
+        longitude: Value(fazenda.longitude),
+        areaTotal: Value(fazenda.areaTotal),
+        updatedAt: Value(agora),
+      ),
+    );
+    return fazenda.id!;
+  }
+
+  /// Remove uma fazenda (e, por integridade, seus talhões via cascade lógico
+  /// feito na camada de repositório — o SQLite local não impõe ON DELETE).
+  Future<void> deletar(int id) async {
+    await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.fazendaId.equals(id)))
+        .go();
+    await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id))).go();
+  }
+}

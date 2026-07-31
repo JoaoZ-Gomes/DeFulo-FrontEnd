@@ -18,7 +18,7 @@ class Fazenda with _$Fazenda {
   }) = _Fazenda;
 
   factory Fazenda.fromJson(Map<String, dynamic> json) =>
-      _$FazendasFromJson(json);
+      _$FazendaFromJson(json);
 }
 
 @freezed

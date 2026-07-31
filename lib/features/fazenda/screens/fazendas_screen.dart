@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
 import '../model/fazenda_repository.dart';
+import '../providers/fazenda_providers.dart';
+import '../../talhao/screens/talhoes_screen.dart';
+import 'fazenda_detail_screen.dart';
+import 'nova_fazenda_screen.dart';
 
 /// Tela de Fazendas
 class FazendasScreen extends ConsumerStatefulWidget {
@@ -13,84 +17,159 @@ class FazendasScreen extends ConsumerStatefulWidget {
 }
 
 class _FazendasScreenState extends ConsumerState<FazendasScreen> {
-  final List<FazendaLocal> _mockFazendas = [
-    FazendaLocal(
-      id: '1',
-      nome: 'Fazenda São Paulo',
-      localizacao: 'Ribeirão Preto, SP',
-      latitude: -21.1753,
-      longitude: -47.8101,
-      areaTotal: 150.0,
-      produtor: 'João Silva',
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ),
-    FazendaLocal(
-      id: '2',
-      nome: 'Fazenda do Vale',
-      localizacao: 'Araraquara, SP',
-      latitude: -22.0149,
-      longitude: -48.1758,
-      areaTotal: 200.0,
-      produtor: 'Maria Santos',
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ),
-    FazendaLocal(
-      id: '3',
-      nome: 'Hacienda Nueva',
-      localizacao: 'Barretos, SP',
-      latitude: -20.5548,
-      longitude: -48.5686,
-      areaTotal: 120.0,
-      produtor: 'Carlos Oliveira',
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ),
-  ];
+  final _searchController = TextEditingController();
+  String _query = '';
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final fazendasAsync = ref.watch(todasFazendasProvider);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fazendas'),
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: const TextStyle(color: Colors.white),
+                cursorColor: Colors.white,
+                decoration: const InputDecoration(
+                  hintText: 'Buscar fazenda...',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) => setState(() => _query = value),
+              )
+            : const Text('Fazendas'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: Icon(_searching ? Icons.close : Icons.search),
             onPressed: () {
-              // TODO: Implementar busca
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () {
-              // TODO: Implementar filtros
+              setState(() {
+                if (_searching) {
+                  _searchController.clear();
+                  _query = '';
+                }
+                _searching = !_searching;
+              });
             },
           ),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _mockFazendas.length,
-        itemBuilder: (context, index) {
-          final fazenda = _mockFazendas[index];
-          return _buildFazendaCard(fazenda);
+      body: fazendasAsync.when(
+        loading: () => const LoadingState(message: 'Carregando fazendas...'),
+        error: (error, _) => ErrorState(
+          message: 'Não foi possível carregar as fazendas.\n$error',
+          onRetry: () => ref.invalidate(todasFazendasProvider),
+        ),
+        data: (fazendas) {
+          final filtradas = _query.trim().isEmpty
+              ? fazendas
+              : fazendas.where((f) {
+                  final q = _query.toLowerCase();
+                  return f.nome.toLowerCase().contains(q) ||
+                      (f.localizacao ?? '').toLowerCase().contains(q);
+                }).toList();
+
+          if (fazendas.isEmpty) {
+            return EmptyState(
+              icon: Icons.location_city_outlined,
+              title: 'Nenhuma fazenda cadastrada',
+              message: 'Cadastre sua primeira fazenda para começar a monitorar talhões e eventos.',
+              actionLabel: 'Nova Fazenda',
+              onAction: () => _abrirNovaFazenda(context),
+            );
+          }
+
+          if (filtradas.isEmpty) {
+            return const EmptyState(
+              icon: Icons.search_off,
+              title: 'Nenhum resultado',
+              message: 'Nenhuma fazenda encontrada para essa busca.',
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async => ref.invalidate(todasFazendasProvider),
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: filtradas.length,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildFazendaCard(context, filtradas[index]),
+              ),
+            ),
+          );
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // TODO: Abrir dialog para criar fazenda
-        },
+        onPressed: () => _abrirNovaFazenda(context),
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _buildFazendaCard(FazendaLocal fazenda) {
+  void _abrirNovaFazenda(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const NovaFazendaScreen()),
+    );
+  }
+
+  void _abrirEdicao(BuildContext context, FazendaLocal fazenda) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => NovaFazendaScreen(fazendaExistente: fazenda)),
+    );
+  }
+
+  Future<void> _confirmarExclusao(BuildContext context, FazendaLocal fazenda) async {
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir fazenda?'),
+        content: Text(
+          'Esta ação vai remover "${fazenda.nome}" e todos os seus talhões. Não é possível desfazer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.alertRed),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmou == true && fazenda.id != null) {
+      final repo = await ref.read(fazendaRepositoryProvider.future);
+      await repo.deletar(fazenda.id!);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Fazenda "${fazenda.nome}" excluída.')),
+        );
+      }
+    }
+  }
+
+  Widget _buildFazendaCard(BuildContext context, FazendaLocal fazenda) {
     return GestureDetector(
       onTap: () {
-        // TODO: Navegar para detalhes da fazenda
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => FazendaDetailScreen(fazendaId: fazenda.id!),
+          ),
+        );
       },
+      onLongPress: () => _confirmarExclusao(context, fazenda),
       child: DeFuloCard(
         padding: const EdgeInsets.all(0),
         child: Column(
@@ -189,7 +268,7 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          fazenda.produtor ?? 'Produtor não informado',
+                          fazenda.produtorNome ?? 'Produtor não informado',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppTheme.textLight,
@@ -203,9 +282,7 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () {
-                            // TODO: Editar fazenda
-                          },
+                          onPressed: () => _abrirEdicao(context, fazenda),
                           child: const Text('Editar'),
                         ),
                       ),
@@ -213,7 +290,11 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () {
-                            // TODO: Ver talhões
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => TalhoesScreen(fazendaId: fazenda.id),
+                              ),
+                            );
                           },
                           child: const Text('Talhões'),
                         ),
