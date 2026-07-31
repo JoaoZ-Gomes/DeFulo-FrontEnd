@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
-import '../connectivity/connectivity_service.dart';
-import '../database/database.dart';
+import '../../connectivity/connectivity_service.dart';
+import '../../database/database.dart';
 import '../models/sync_models.dart';
 import '../conflict/conflict_resolver.dart';
 

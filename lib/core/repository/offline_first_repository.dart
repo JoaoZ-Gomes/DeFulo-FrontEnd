@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 import 'package:logger/logger.dart';
-import '../models/sync_models.dart';
+import '../sync/models/sync_models.dart';
 
 /// Abstract base class para o padrão OfflineFirstRepository
 /// 
