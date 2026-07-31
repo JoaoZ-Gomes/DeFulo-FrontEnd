@@ -16,7 +16,7 @@ class ConnectivityService {
   final int _latencyThresholdMs;
   final Logger _logger = Logger();
 
-  late StreamSubscription<ConnectivityResult> _connectivitySubscription;
+  late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
   bool _isOnline = false;
   int _latencyMs = 0;
 
@@ -95,10 +95,10 @@ class ConnectivityService {
   Future<bool> _verifyHardwareConnection() async {
     try {
       final connectivityResult = await Connectivity().checkConnectivity();
-      
-      final isConnected = connectivityResult == ConnectivityResult.wifi ||
-          connectivityResult == ConnectivityResult.mobile ||
-          connectivityResult == ConnectivityResult.ethernet;
+
+      final isConnected = connectivityResult.contains(ConnectivityResult.wifi) ||
+          connectivityResult.contains(ConnectivityResult.mobile) ||
+          connectivityResult.contains(ConnectivityResult.ethernet);
 
       if (isConnected) {
         _logger.i('✅ V1 Hardware OK: $connectivityResult');
@@ -199,9 +199,9 @@ class ConnectivityService {
   Future<bool> isConnectedQuick() async {
     try {
       final result = await Connectivity().checkConnectivity();
-      return result == ConnectivityResult.wifi ||
-          result == ConnectivityResult.mobile ||
-          result == ConnectivityResult.ethernet;
+      return result.contains(ConnectivityResult.wifi) ||
+          result.contains(ConnectivityResult.mobile) ||
+          result.contains(ConnectivityResult.ethernet);
     } catch (e) {
       _logger.e('Erro na verificação rápida', error: e);
       return false;
