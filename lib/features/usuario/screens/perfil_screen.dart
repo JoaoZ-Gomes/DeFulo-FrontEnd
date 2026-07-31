@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
 import '../../../core/services/auth_service.dart';
+import '../../fazenda/providers/fazenda_providers.dart';
+import '../../talhao/providers/talhao_providers.dart';
 
 /// Tela de Perfil do Usuário
 class PerfilScreen extends ConsumerWidget {
@@ -12,6 +14,8 @@ class PerfilScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
     final user = authState.value;
+    final fazendasCount = ref.watch(todasFazendasProvider).valueOrNull?.length ?? 0;
+    final talhoesCount = ref.watch(todosTalhoesProvider).valueOrNull?.length ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Perfil'),
@@ -105,22 +109,15 @@ class PerfilScreen extends ConsumerWidget {
                       children: [
                         InfoTile(
                           label: 'Email',
-                          value: user?.email ?? 'joao.silva@email.com',
+                          value: user?.email ?? 'Não informado',
                           icon: Icons.email_outlined,
                           iconColor: AppTheme.primaryGreen,
                         ),
                         const SizedBox(height: 16),
                         InfoTile(
-                          label: 'CPF',
-                          value: '123.456.789-10',
+                          label: 'Perfil',
+                          value: user?.role == 'engenheiro' ? 'Engenheiro Agrônomo' : 'Produtor Rural',
                           icon: Icons.badge_outlined,
-                          iconColor: AppTheme.primaryGreen,
-                        ),
-                        const SizedBox(height: 16),
-                        InfoTile(
-                          label: 'Telefone',
-                          value: '(16) 98765-4321',
-                          icon: Icons.phone_outlined,
                           iconColor: AppTheme.primaryGreen,
                         ),
                       ],
@@ -157,9 +154,9 @@ class PerfilScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const Text(
-                                '3',
-                                style: TextStyle(
+                              Text(
+                                '$fazendasCount',
+                                style: const TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -194,9 +191,9 @@ class PerfilScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const Text(
-                                '12',
-                                style: TextStyle(
+                              Text(
+                                '$talhoesCount',
+                                style: const TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
                                 ),

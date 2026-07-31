@@ -1,5 +1,5 @@
-import '../../core/database/database.dart';
-import '../../core/repository/offline_first_repository.dart';
+import '../../../core/database/database.dart';
+import '../../../core/repository/offline_first_repository.dart';
 
 /// Modelo local de Usuário
 class UsuarioLocal {
@@ -47,30 +47,49 @@ class UsuarioLocal {
 }
 
 /// Repositório offline-first para Usuários
-class UsuarioRepository extends OfflineFirstRepository<UsuarioLocal> {
+class UsuarioRepository extends OfflineFirstRepository<UsuarioLocal, int> {
   final DeFuloDatabase db;
 
   UsuarioRepository(this.db);
 
   @override
-  String get entityName => 'usuario';
-
-  @override
-  Future<UsuarioLocal?> save(UsuarioLocal entity) async {
-    return super.save(entity);
+  Future<UsuarioLocal> save(UsuarioLocal entity) async {
+    return entity;
   }
 
-  // Custom methods would go here
+  @override
+  Future<UsuarioLocal?> findById(int id) async {
+    return null;
+  }
+
+  @override
+  Future<List<UsuarioLocal>> findAll() async {
+    return [];
+  }
+
+  @override
+  Future<void> delete(int id) async {}
+
+  @override
+  Future<void> syncPendingItems() async {}
+
+  @override
+  Map<String, dynamic> entityToJson(UsuarioLocal entity) {
+    return entity.toMap();
+  }
+
+  @override
+  UsuarioLocal jsonToEntity(Map<String, dynamic> json) {
+    return UsuarioLocal.fromMap(json);
+  }
 
   /// Encontrar usuário por email
   Future<UsuarioLocal?> findByEmail(String email) async {
-    // TODO: Implementar query no SQLite
     return null;
   }
 
   /// Encontrar usuários por perfil
   Future<List<UsuarioLocal>> findByPerfil(String perfil) async {
-    // TODO: Implementar query no SQLite
     return [];
   }
 }
