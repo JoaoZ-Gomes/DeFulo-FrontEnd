@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/database/database.dart';
 
 // ============================================================================
@@ -55,6 +58,7 @@ class TalhaoLocal {
 
 class TalhaoRepository {
   final DeFuloDatabase _db;
+  final Uuid _uuid = const Uuid();
 
   TalhaoRepository(this._db);
 
@@ -81,43 +85,112 @@ class TalhaoRepository {
     return row == null ? null : TalhaoLocal.fromRow(row);
   }
 
-  /// Salva (cria ou atualiza) um talhão. Retorna o id local.
+  /// Salva (cria ou atualiza) um talhão e enfileira para sync em transação.
   Future<int> salvar(TalhaoLocal talhao) async {
     final agora = DateTime.now().toUtc().toIso8601String();
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
 
-    if (talhao.id == null) {
-      return _db.into(_db.talhoesLocal).insert(
-            TalhoesLocalCompanion.insert(
-              fazendaId: talhao.fazendaId,
-              nome: talhao.nome,
-              area: Value(talhao.area),
-              culturaAtual: Value(talhao.culturaAtual),
-              status: Value(talhao.status ?? 'ATIVO'),
-              umidadeSolo: Value(talhao.umidadeSolo),
-              temperatura: Value(talhao.temperatura),
-              createdAt: agora,
-              updatedAt: agora,
+    return _db.transaction(() async {
+      int localId;
+      String operation;
+      Map<String, dynamic> payload;
+
+      if (talhao.id == null) {
+        operation = 'CREATE';
+        localId = await _db.into(_db.talhoesLocal).insert(
+              TalhoesLocalCompanion.insert(
+                fazendaId: talhao.fazendaId,
+                nome: talhao.nome,
+                area: Value(talhao.area),
+                culturaAtual: Value(talhao.culturaAtual),
+                status: Value(talhao.status ?? 'ATIVO'),
+                umidadeSolo: Value(talhao.umidadeSolo),
+                temperatura: Value(talhao.temperatura),
+                createdAt: agora,
+                updatedAt: agora,
+              ),
+            );
+
+        payload = {
+          'localDbId': localId,
+          'fazendaId': talhao.fazendaId,
+          'numero': talhao.nome, // Mapeado no backend como numero/nome do talhão
+          'area': talhao.area,
+          'cultura': talhao.culturaAtual,
+          'createdAt': agora,
+        };
+      } else {
+        operation = 'UPDATE';
+        localId = talhao.id!;
+        await (_db.update(_db.talhoesLocal)..where((tbl) => tbl.id.equals(localId))).write(
+          TalhoesLocalCompanion(
+            nome: Value(talhao.nome),
+            area: Value(talhao.area),
+            culturaAtual: Value(talhao.culturaAtual),
+            status: Value(talhao.status),
+            umidadeSolo: Value(talhao.umidadeSolo),
+            temperatura: Value(talhao.temperatura),
+            updatedAt: Value(agora),
+          ),
+        );
+
+        payload = {
+          'id': localId,
+          'fazendaId': talhao.fazendaId,
+          'numero': talhao.nome,
+          'area': talhao.area,
+          'cultura': talhao.culturaAtual,
+          'updatedAt': agora,
+        };
+      }
+
+      final payloadJson = jsonEncode(payload);
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('TALHAO'),
+              entityIdLocal: Value(localUuid),
+              operation: Value(operation),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
             ),
           );
-    }
 
-    await (_db.update(_db.talhoesLocal)..where((tbl) => tbl.id.equals(talhao.id!))).write(
-      TalhoesLocalCompanion(
-        nome: Value(talhao.nome),
-        area: Value(talhao.area),
-        culturaAtual: Value(talhao.culturaAtual),
-        status: Value(talhao.status),
-        umidadeSolo: Value(talhao.umidadeSolo),
-        temperatura: Value(talhao.temperatura),
-        updatedAt: Value(agora),
-      ),
-    );
-    return talhao.id!;
+      return localId;
+    });
   }
 
-  /// Remove um talhão e, por integridade, seus eventos de manejo.
+  /// Remove um talhão (e seus eventos de manejo) e enfileira DELETE no sync.
   Future<void> deletar(int id) async {
-    await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.talhaoId.equals(id))).go();
-    await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id))).go();
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
+
+    return _db.transaction(() async {
+      await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.talhaoId.equals(id))).go();
+      await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id))).go();
+
+      final payloadJson = jsonEncode({'id': id});
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('TALHAO'),
+              entityIdLocal: Value(localUuid),
+              operation: const Value('DELETE'),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
+            ),
+          );
+    });
   }
 }
+

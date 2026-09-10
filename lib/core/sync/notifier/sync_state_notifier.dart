@@ -25,7 +25,7 @@ class SyncUIState {
   final String? currentSyncingItem;
   final List<String> errorMessages;
 
-  SyncUIState({
+  const SyncUIState({
     this.state = SyncState.idle,
     this.pendingItemsCount = 0,
     this.lastSyncTime,

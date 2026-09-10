@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import '../../../core/database/database.dart';
 import '../../../core/repository/offline_first_repository.dart';
 
@@ -39,10 +40,21 @@ class UsuarioLocal {
     email: map['email'] as String,
     nome: map['nome'] as String,
     perfil: map['perfil'] as String,
-    cpf: map['cpf'] as String,
+    cpf: map['cpf'] as String? ?? '',
     telefone: map['telefone'] as String?,
     createdAt: DateTime.parse(map['createdAt'] as String),
     updatedAt: DateTime.parse(map['updatedAt'] as String),
+  );
+
+  factory UsuarioLocal.fromRow(UsuariosLocalData row) => UsuarioLocal(
+    id: row.id,
+    email: row.email,
+    nome: row.nome,
+    perfil: row.perfil,
+    cpf: row.cpf ?? '',
+    telefone: row.telefone,
+    createdAt: DateTime.parse(row.createdAt),
+    updatedAt: DateTime.parse(row.updatedAt),
   );
 }
 
@@ -54,24 +66,43 @@ class UsuarioRepository extends OfflineFirstRepository<UsuarioLocal, int> {
 
   @override
   Future<UsuarioLocal> save(UsuarioLocal entity) async {
+    final agora = DateTime.now().toUtc().toIso8601String();
+    await db.into(db.usuariosLocal).insertOnConflictUpdate(
+      UsuariosLocalCompanion(
+        id: Value(entity.id),
+        email: Value(entity.email),
+        nome: Value(entity.nome),
+        perfil: Value(entity.perfil),
+        cpf: Value(entity.cpf),
+        telefone: Value(entity.telefone),
+        createdAt: Value(entity.createdAt.toUtc().toIso8601String()),
+        updatedAt: Value(agora),
+      ),
+    );
     return entity;
   }
 
   @override
   Future<UsuarioLocal?> findById(int id) async {
-    return null;
+    final row = await (db.select(db.usuariosLocal)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+    return row != null ? UsuarioLocal.fromRow(row) : null;
   }
 
   @override
   Future<List<UsuarioLocal>> findAll() async {
-    return [];
+    final rows = await db.select(db.usuariosLocal).get();
+    return rows.map(UsuarioLocal.fromRow).toList();
   }
 
   @override
-  Future<void> delete(int id) async {}
+  Future<void> delete(int id) async {
+    await (db.delete(db.usuariosLocal)..where((tbl) => tbl.id.equals(id))).go();
+  }
 
   @override
-  Future<void> syncPendingItems() async {}
+  Future<void> syncPendingItems() async {
+    // Sincronização de usuário é feita via auth/pull
+  }
 
   @override
   Map<String, dynamic> entityToJson(UsuarioLocal entity) {
@@ -85,11 +116,14 @@ class UsuarioRepository extends OfflineFirstRepository<UsuarioLocal, int> {
 
   /// Encontrar usuário por email
   Future<UsuarioLocal?> findByEmail(String email) async {
-    return null;
+    final row = await (db.select(db.usuariosLocal)..where((tbl) => tbl.email.equals(email))).getSingleOrNull();
+    return row != null ? UsuarioLocal.fromRow(row) : null;
   }
 
   /// Encontrar usuários por perfil
   Future<List<UsuarioLocal>> findByPerfil(String perfil) async {
-    return [];
+    final rows = await (db.select(db.usuariosLocal)..where((tbl) => tbl.perfil.equals(perfil))).get();
+    return rows.map(UsuarioLocal.fromRow).toList();
   }
 }
+

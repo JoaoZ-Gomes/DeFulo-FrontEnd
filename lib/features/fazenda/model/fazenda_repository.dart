@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/database/database.dart';
 
 // ============================================================================
@@ -81,10 +84,11 @@ class FazendaLocal {
 
 /// Repositório responsável pela persistência local das fazendas.
 ///
-/// Segue o mesmo padrão local-first do módulo de Inspeção: toda escrita
-/// acontece primeiro no SQLite (Drift) — sem esperar rede.
+/// Segue o mesmo padrão local-first: toda escrita acontece primeiro no
+/// SQLite (Drift) e enfileira na SyncQueue em transação.
 class FazendaRepository {
   final DeFuloDatabase _db;
+  final Uuid _uuid = const Uuid();
 
   FazendaRepository(this._db);
 
@@ -125,45 +129,116 @@ class FazendaRepository {
     );
   }
 
-  /// Salva (cria ou atualiza) uma fazenda. Retorna o id local.
+  /// Salva (cria ou atualiza) uma fazenda no banco local e enfileira para sync.
   Future<int> salvar(FazendaLocal fazenda) async {
     final agora = DateTime.now().toUtc().toIso8601String();
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
 
-    if (fazenda.id == null) {
-      return _db.into(_db.fazendasLocal).insert(
-            FazendasLocalCompanion.insert(
-              nome: fazenda.nome,
-              localizacao: Value(fazenda.localizacao),
-              latitude: Value(fazenda.latitude),
-              longitude: Value(fazenda.longitude),
-              areaTotal: Value(fazenda.areaTotal),
-              produtorId: fazenda.produtorId,
-              createdAt: agora,
-              updatedAt: agora,
+    return _db.transaction(() async {
+      int localId;
+      String operation;
+      Map<String, dynamic> payload;
+
+      if (fazenda.id == null) {
+        operation = 'CREATE';
+        localId = await _db.into(_db.fazendasLocal).insert(
+              FazendasLocalCompanion.insert(
+                nome: fazenda.nome,
+                localizacao: Value(fazenda.localizacao),
+                latitude: Value(fazenda.latitude),
+                longitude: Value(fazenda.longitude),
+                areaTotal: Value(fazenda.areaTotal),
+                produtorId: fazenda.produtorId,
+                createdAt: agora,
+                updatedAt: agora,
+              ),
+            );
+
+        payload = {
+          'localDbId': localId,
+          'nome': fazenda.nome,
+          'localizacao': fazenda.localizacao,
+          'latitude': fazenda.latitude,
+          'longitude': fazenda.longitude,
+          'areaTotal': fazenda.areaTotal,
+          'produtorId': fazenda.produtorId,
+          'createdAt': agora,
+        };
+      } else {
+        operation = 'UPDATE';
+        localId = fazenda.id!;
+        await (_db.update(_db.fazendasLocal)
+              ..where((tbl) => tbl.id.equals(localId)))
+            .write(
+          FazendasLocalCompanion(
+            nome: Value(fazenda.nome),
+            localizacao: Value(fazenda.localizacao),
+            latitude: Value(fazenda.latitude),
+            longitude: Value(fazenda.longitude),
+            areaTotal: Value(fazenda.areaTotal),
+            updatedAt: Value(agora),
+          ),
+        );
+
+        payload = {
+          'id': localId,
+          'nome': fazenda.nome,
+          'localizacao': fazenda.localizacao,
+          'latitude': fazenda.latitude,
+          'longitude': fazenda.longitude,
+          'areaTotal': fazenda.areaTotal,
+          'produtorId': fazenda.produtorId,
+          'updatedAt': agora,
+        };
+      }
+
+      final payloadJson = jsonEncode(payload);
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('FAZENDA'),
+              entityIdLocal: Value(localUuid),
+              operation: Value(operation),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
             ),
           );
-    }
 
-    await (_db.update(_db.fazendasLocal)
-          ..where((tbl) => tbl.id.equals(fazenda.id!)))
-        .write(
-      FazendasLocalCompanion(
-        nome: Value(fazenda.nome),
-        localizacao: Value(fazenda.localizacao),
-        latitude: Value(fazenda.latitude),
-        longitude: Value(fazenda.longitude),
-        areaTotal: Value(fazenda.areaTotal),
-        updatedAt: Value(agora),
-      ),
-    );
-    return fazenda.id!;
+      return localId;
+    });
   }
 
-  /// Remove uma fazenda (e, por integridade, seus talhões via cascade lógico
-  /// feito na camada de repositório — o SQLite local não impõe ON DELETE).
+  /// Remove uma fazenda (e seus talhões) localmente e enfileira DELETE no sync.
   Future<void> deletar(int id) async {
-    await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.fazendaId.equals(id)))
-        .go();
-    await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id))).go();
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
+
+    return _db.transaction(() async {
+      await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.fazendaId.equals(id))).go();
+      await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id))).go();
+
+      final payloadJson = jsonEncode({'id': id});
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('FAZENDA'),
+              entityIdLocal: Value(localUuid),
+              operation: const Value('DELETE'),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
+            ),
+          );
+    });
   }
 }
+

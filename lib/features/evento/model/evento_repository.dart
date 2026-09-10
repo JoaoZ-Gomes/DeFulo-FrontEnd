@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/database/database.dart';
 
 // ============================================================================
@@ -55,6 +57,7 @@ class EventoLocal {
 
 class EventoRepository {
   final DeFuloDatabase _db;
+  final Uuid _uuid = const Uuid();
 
   EventoRepository(this._db);
 
@@ -81,53 +84,149 @@ class EventoRepository {
     return row == null ? null : EventoLocal.fromRow(row);
   }
 
-  /// Salva (cria ou atualiza) um evento de manejo. Retorna o id local.
+  /// Salva (cria ou atualiza) um evento de manejo e enfileira para sync em transação.
   Future<int> salvar(EventoLocal evento) async {
     final agora = DateTime.now().toUtc().toIso8601String();
     final dadosJson = evento.dados != null ? jsonEncode(evento.dados) : null;
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
 
-    if (evento.id == null) {
-      return _db.into(_db.eventosManejosLocal).insert(
-            EventosManejosLocalCompanion.insert(
-              talhaoId: evento.talhaoId,
-              tipo: evento.tipo,
-              dataEvento: evento.dataEvento.toUtc().toIso8601String(),
-              descricao: Value(evento.descricao),
-              dados: Value(dadosJson),
-              status: Value(evento.status),
-              responsavel: Value(evento.responsavel),
-              fotoUrl: Value(evento.fotoUrl),
-              createdAt: agora,
-              updatedAt: agora,
+    return _db.transaction(() async {
+      int localId;
+      String operation;
+      Map<String, dynamic> payload;
+
+      if (evento.id == null) {
+        operation = 'CREATE';
+        localId = await _db.into(_db.eventosManejosLocal).insert(
+              EventosManejosLocalCompanion.insert(
+                talhaoId: evento.talhaoId,
+                tipo: evento.tipo,
+                dataEvento: evento.dataEvento.toUtc().toIso8601String(),
+                descricao: Value(evento.descricao),
+                dados: Value(dadosJson),
+                status: Value(evento.status),
+                responsavel: Value(evento.responsavel),
+                fotoUrl: Value(evento.fotoUrl),
+                createdAt: agora,
+                updatedAt: agora,
+              ),
+            );
+
+        payload = {
+          'localDbId': localId,
+          'talhaoId': evento.talhaoId,
+          'nome': evento.tipo, // Mapeado como nome/tipo no backend
+          'tipo': evento.tipo,
+          'data': evento.dataEvento.toUtc().toIso8601String(),
+          'descricao': evento.descricao,
+          'status': evento.status,
+          'createdAt': agora,
+        };
+      } else {
+        operation = 'UPDATE';
+        localId = evento.id!;
+        await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(localId))).write(
+          EventosManejosLocalCompanion(
+            tipo: Value(evento.tipo),
+            dataEvento: Value(evento.dataEvento.toUtc().toIso8601String()),
+            descricao: Value(evento.descricao),
+            dados: Value(dadosJson),
+            status: Value(evento.status),
+            responsavel: Value(evento.responsavel),
+            updatedAt: Value(agora),
+          ),
+        );
+
+        payload = {
+          'id': localId,
+          'talhaoId': evento.talhaoId,
+          'nome': evento.tipo,
+          'tipo': evento.tipo,
+          'data': evento.dataEvento.toUtc().toIso8601String(),
+          'descricao': evento.descricao,
+          'status': evento.status,
+          'updatedAt': agora,
+        };
+      }
+
+      final payloadJson = jsonEncode(payload);
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('EVENTO'),
+              entityIdLocal: Value(localUuid),
+              operation: Value(operation),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
             ),
           );
-    }
 
-    await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(evento.id!))).write(
-      EventosManejosLocalCompanion(
-        tipo: Value(evento.tipo),
-        dataEvento: Value(evento.dataEvento.toUtc().toIso8601String()),
-        descricao: Value(evento.descricao),
-        dados: Value(dadosJson),
-        status: Value(evento.status),
-        responsavel: Value(evento.responsavel),
-        updatedAt: Value(agora),
-      ),
-    );
-    return evento.id!;
+      return localId;
+    });
   }
 
-  /// Marca um evento como executado.
+  /// Marca um evento como executado e enfileira UPDATE para sync.
   Future<void> marcarComoExecutado(int id) async {
-    await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).write(
-      EventosManejosLocalCompanion(
-        status: const Value('EXECUTADO'),
-        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
-      ),
-    );
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
+
+    return _db.transaction(() async {
+      await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).write(
+        EventosManejosLocalCompanion(
+          status: const Value('EXECUTADO'),
+          updatedAt: Value(agora),
+        ),
+      );
+
+      final payloadJson = jsonEncode({'id': id, 'status': 'EXECUTADO', 'updatedAt': agora});
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('EVENTO'),
+              entityIdLocal: Value(localUuid),
+              operation: const Value('UPDATE'),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
+            ),
+          );
+    });
   }
 
+  /// Remove um evento e enfileira DELETE no sync.
   Future<void> deletar(int id) async {
-    await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).go();
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final localUuid = _uuid.v4();
+    final deviceId = await _db.getDeviceId();
+
+    return _db.transaction(() async {
+      await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).go();
+
+      final payloadJson = jsonEncode({'id': id});
+      final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
+
+      await _db.into(_db.syncQueue).insert(
+            SyncQueueCompanion(
+              entityType: const Value('EVENTO'),
+              entityIdLocal: Value(localUuid),
+              operation: const Value('DELETE'),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
+            ),
+          );
+    });
   }
 }
+
