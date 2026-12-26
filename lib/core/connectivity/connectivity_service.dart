@@ -101,10 +101,9 @@ class ConnectivityService {
     try {
       final connectivityResult = await Connectivity().checkConnectivity();
 
+      // VPN e satélite também servem; quem confirma é o acesso ao servidor.
       final isConnected =
-          connectivityResult.contains(ConnectivityResult.wifi) ||
-              connectivityResult.contains(ConnectivityResult.mobile) ||
-              connectivityResult.contains(ConnectivityResult.ethernet);
+          connectivityResult.any((tipo) => tipo != ConnectivityResult.none);
 
       if (isConnected) {
         _logger.i('✅ V1 Hardware OK: $connectivityResult');
@@ -167,19 +166,6 @@ class ConnectivityService {
       // UI pode mostrar dialog pedindo confirmação do usuário
     } else {
       _logger.i('✅ V3 Qualidade OK: ${_latencyMs}ms');
-    }
-  }
-
-  /// Verificação rápida de conectividade (sem todos os checks)
-  Future<bool> isConnectedQuick() async {
-    try {
-      final result = await Connectivity().checkConnectivity();
-      return result.contains(ConnectivityResult.wifi) ||
-          result.contains(ConnectivityResult.mobile) ||
-          result.contains(ConnectivityResult.ethernet);
-    } catch (e) {
-      _logger.e('Erro na verificação rápida', error: e);
-      return false;
     }
   }
 

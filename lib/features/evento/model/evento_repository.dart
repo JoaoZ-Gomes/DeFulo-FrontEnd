@@ -152,8 +152,9 @@ class EventoRepository {
           'data': evento.dataEvento.toUtc().toIso8601String(),
           'descricao': evento.descricao,
           'status': evento.status,
-          'responsavel': evento.responsavel,
-          'quantidadeInformada': evento.quantidade,
+          // Vazio apaga no servidor; nulo seria ignorado.
+          'responsavel': evento.responsavel ?? '',
+          'quantidadeInformada': evento.quantidade ?? '',
           'updatedAt': agora,
         };
       }

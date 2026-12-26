@@ -184,6 +184,20 @@ class SyncEngine {
             }
 
             await _db.updateSyncQueueStatus(item.id, 'SUCCESS');
+            if (item.operation == 'DELETE') {
+              final idLocal = _parseJsonPayload(item.payload)['id'] as int;
+              await _descartarPendentes(
+                  _tipo(item), idLocal, pendingItems, descartados);
+              await _db.desvincularIds(_tipo(item), idLocal);
+            } else if (item.operation == 'UPDATE') {
+              // As outras edições foram junto com esta.
+              final idLocal = _parseJsonPayload(item.payload)['id'] as int;
+              for (final edicao
+                  in _edicoesPendentes(_tipo(item), idLocal, pendingItems)) {
+                descartados.add(edicao.id);
+                await _db.updateSyncQueueStatus(edicao.id, 'SUCCESS');
+              }
+            }
             successCount++;
           } else {
             // Tratamento de erros específicos (V8)
@@ -224,6 +238,8 @@ class SyncEngine {
         _logger.i('📥 Iniciando pull de dados atualizados do servidor');
         baixou = await _performPullSync();
       }
+
+      await _db.clearSuccessfulItems();
 
       // FINALIZAR LOG
       await _finalizeSyncLog(
@@ -289,6 +305,16 @@ class SyncEngine {
     final tipo = _tipo(item);
     final payload = _parseJsonPayload(item.payload);
 
+    if (item.operation != 'DELETE') {
+      // Junta as edições pendentes do registro, da mais antiga para a mais
+      // nova: a correção vai junto com o que foi recusado antes.
+      final idLocal = (payload['localDbId'] ?? payload['id']) as int;
+      for (final edicao in _edicoesPendentes(tipo, idLocal, fila)) {
+        payload.addAll(_parseJsonPayload(edicao.payload));
+      }
+      if (item.operation == 'CREATE') payload.remove('id');
+    }
+
     if (item.operation != 'CREATE') {
       final idLocal = payload['id'] as int;
       final idRemoto = await _db.idRemotoDe(tipo, idLocal);
@@ -324,8 +350,8 @@ class SyncEngine {
     return payload;
   }
 
-  /// O registro foi excluído antes de ser aceito: criação e edições pendentes
-  /// não podem mais ser enviadas, ou ele reapareceria no servidor.
+  /// O registro foi excluído: criação e edições pendentes dele não podem mais
+  /// ser enviadas, ou ficariam na fila com erro para sempre.
   Future<void> _descartarPendentes(
     String tipo,
     int idLocal,
@@ -333,13 +359,21 @@ class SyncEngine {
     Set<int> descartados,
   ) async {
     for (final outro in fila) {
-      if (_tipo(outro) != tipo) continue;
-      final payload = _parseJsonPayload(outro.payload);
-      if ((payload['localDbId'] ?? payload['id']) == idLocal) {
-        descartados.add(outro.id);
-        await _db.updateSyncQueueStatus(outro.id, 'SUCCESS');
-      }
+      if (!_eDoRegistro(outro, tipo, idLocal)) continue;
+      descartados.add(outro.id);
+      await _db.updateSyncQueueStatus(outro.id, 'SUCCESS');
     }
+  }
+
+  Iterable<SyncQueueData> _edicoesPendentes(
+          String tipo, int idLocal, List<SyncQueueData> fila) =>
+      fila.where((item) =>
+          item.operation == 'UPDATE' && _eDoRegistro(item, tipo, idLocal));
+
+  bool _eDoRegistro(SyncQueueData item, String tipo, int idLocal) {
+    if (_tipo(item) != tipo) return false;
+    final payload = _parseJsonPayload(item.payload);
+    return (payload['localDbId'] ?? payload['id']) == idLocal;
   }
 
   /// V7: VERIFICAR CONFLITO DE VERSÃO (OCC)
@@ -509,8 +543,18 @@ class SyncEngine {
             'ERROR',
             errorMessage: result.errorMessage,
           );
+          if (item.operation == 'DELETE') await _trazerDeVolta(item);
         }
     }
+  }
+
+  /// O servidor recusou a exclusão, mas a linha já saiu do aparelho. Baixa tudo
+  /// de novo para o registro reaparecer; sem vínculo, a exclusão é descartada
+  /// na próxima sincronização.
+  Future<void> _trazerDeVolta(SyncQueueData item) async {
+    await _db.desvincularIds(
+        _tipo(item), _parseJsonPayload(item.payload)['id'] as int);
+    await _db.setLastSyncTimestamp(DateTime.utc(1970));
   }
 
   /// PULL REMOTO: BUSCAR DADOS ATUALIZADOS DO SERVIDOR
@@ -556,7 +600,10 @@ class SyncEngine {
   /// Processar cada item recebido do pull remoto e atualizar tabelas Drift.
   ///
   /// A linha local é achada pelo vínculo de ids. Numa atualização, os campos que
-  /// o servidor não conhece (localização, status, umidade...) ficam como estão.
+  /// o servidor não conhece (umidade, status do talhão...) ficam como estão.
+  ///
+  /// Um registro com alteração ainda não aceita não é sobrescrito: devolve
+  /// false, e ele volta no próximo pull.
   Future<bool> _processPulledItem(Map<String, dynamic> item) async {
     final recebido = (item['entityType'] as String? ?? '').toUpperCase();
     final tipo = recebido == 'INSPECAO' ? 'INSPECAO_FITOSSANITARIA' : recebido;
@@ -571,18 +618,26 @@ class SyncEngine {
     }
 
     try {
-      await _db.transaction(() async {
+      return await _db.transaction(() async {
         final idLocal = await _db.idLocalDe(tipo, idRemoto);
+        final fila =
+            idLocal == null ? <SyncQueueData>[] : await _db.getPendingItems();
         if ((item['operation'] as String? ?? '').toUpperCase() == 'DELETE') {
-          if (idLocal != null) await _excluirLocal(tipo, idLocal);
-          return;
+          if (idLocal != null) {
+            await _excluirLocal(tipo, idLocal);
+            await _descartarPendentes(tipo, idLocal, fila, {});
+          }
+          return true;
+        }
+        if (fila.any((pendente) => _eDoRegistro(pendente, tipo, idLocal!))) {
+          return false;
         }
         final idGravado = await _gravarLocal(tipo, idLocal, idRemoto, dados);
         if (idLocal == null && idGravado != null) {
           await _db.vincularIds(tipo, idGravado, idRemoto);
         }
+        return true;
       });
-      return true;
     } catch (e) {
       _logger.w('⚠️ Erro ao processar item do pull ($tipo #$idRemoto): $e');
       return false;
@@ -681,7 +736,12 @@ class SyncEngine {
           descricao: Value(d['descricao'] as String?),
           // Null é evento antigo, sem esses dados: mantém o que há no aparelho.
           status: Value.absentIfNull(d['status'] as String?),
-          responsavel: Value.absentIfNull(d['responsavel'] as String?),
+          // Vazio é valor apagado.
+          responsavel: switch (d['responsavel'] as String?) {
+            null => const Value.absent(),
+            '' => const Value(null),
+            final nome => Value(nome),
+          },
           dados: Value.absentIfNull(_quantidadeDoEvento(d)),
           updatedAt: Value(agora),
         );
@@ -707,6 +767,7 @@ class SyncEngine {
           estagioFenologico:
               Value((d['estagioFenologico'] as String).replaceAll('_', '')),
           nivelInfestacao: Value(d['nivelInfestacao'] as String),
+          pragas: Value.absentIfNull(d['pragas'] as String?),
           observacoesTecnicas: Value(d['observacoesTecnicas'] as String?),
           recomendacaoManejo: Value(d['recomendacaoManejo'] as String?),
           statusSync: const Value('SYNCED'),
