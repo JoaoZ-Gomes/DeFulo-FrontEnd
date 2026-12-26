@@ -51,3 +51,10 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter build apk --release
+      # Para instalar em um celular de teste. Aponta para localhost: use com
+      # `adb reverse tcp:8080 tcp:8080` e o backend rodando no computador.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: defulo-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
