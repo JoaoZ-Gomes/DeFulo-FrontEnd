@@ -3,6 +3,8 @@ import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/evento/providers/evento_providers.dart';
 import 'package:defulo/features/evento/screens/novo_evento_screen.dart';
 import 'package:defulo/features/evento/widgets/evento_tile.dart';
+import 'package:defulo/features/safra/model/safra.dart';
+import 'package:defulo/features/safra/providers/safra_providers.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/shared/dialogos.dart';
 import 'package:defulo/shared/navegacao.dart';
@@ -41,9 +43,22 @@ class EventosDoTalhao extends ConsumerWidget {
     }
   }
 
+  /// Os eventos de cada safra e, por último, os que não têm safra.
+  static Iterable<(String, List<EventoLocal>)> _porSafra(
+      final List<EventoLocal> eventos, final List<SafraLocal> safras) {
+    final ids = {for (final safra in safras) safra.id};
+    return [
+      for (final safra in safras)
+        (safra.nome, eventos.where((e) => e.safraId == safra.id).toList()),
+      ('Sem safra', eventos.where((e) => !ids.contains(e.safraId)).toList()),
+    ].where((grupo) => grupo.$2.isNotEmpty);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eventosProvider = eventosPorTalhaoProvider(talhao.id!);
+    final safras = ref.watch(safrasPorTalhaoProvider(talhao.id!)).valueOrNull ??
+        const <SafraLocal>[];
     void novoEvento() => context.abrir(NovoEventoScreen(talhao: talhao));
 
     return Column(
@@ -72,15 +87,19 @@ class EventosDoTalhao extends ConsumerWidget {
                     )
                   : Column(
                       children: [
-                        for (final evento in eventos)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: AppEspacos.xs),
-                            child: EventoTile(
-                              evento: evento,
-                              aoExcluir: () => _excluir(context, ref, evento),
+                        for (final (nome, grupo)
+                            in _porSafra(eventos, safras)) ...[
+                          if (safras.isNotEmpty) TituloDeSecao(nome),
+                          for (final evento in grupo)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppEspacos.xs),
+                              child: EventoTile(
+                                evento: evento,
+                                aoExcluir: () => _excluir(context, ref, evento),
+                              ),
                             ),
-                          ),
+                        ],
                       ],
                     ),
             ),

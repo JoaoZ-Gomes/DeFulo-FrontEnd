@@ -1,6 +1,7 @@
 import 'package:defulo/core/database/database.dart';
 import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
 import 'package:defulo/features/inspecao/model/laudo.dart';
+import 'package:defulo/features/safra/model/safra.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/shared/formatos.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ Future<Uint8List> pdfDoLaudo({
   required final InspecoesCampoLocalData laudo,
   required final TalhaoLocal? talhao,
   required final FazendaLocal? fazenda,
+  required final SafraLocal? safra,
   required final Uint8List? foto,
   required final AssetBundle arquivos,
 }) async {
@@ -76,7 +78,8 @@ Future<Uint8List> pdfDoLaudo({
       linha('Localização', fazenda?.localizacao),
       linha('Talhão', talhao?.nome),
       linha('Área', Formatos.hectares(talhao?.area)),
-      linha('Cultura', talhao?.culturaAtual),
+      // A cultura do talhão muda de uma safra para outra.
+      linha('Cultura', safra?.culturaComCultivar ?? talhao?.culturaAtual),
       linha('Coordenadas do GPS', laudo.coordenadas),
       secao('Diagnóstico'),
       linha('Estágio fenológico', laudo.estagio.label),

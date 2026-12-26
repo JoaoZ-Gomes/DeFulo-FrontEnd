@@ -13,6 +13,7 @@ part 'database.g.dart';
     UsuariosLocal,
     FazendasLocal,
     TalhoesLocal,
+    SafrasLocal,
     EventosManejosLocal,
     // Módulo: Inspeção Fitossanitária e Caderno de Monitoramento
     InspecoesCampoLocal,
@@ -55,7 +56,7 @@ class DeFuloDatabase extends _$DeFuloDatabase {
   }
 
   @override
-  int get schemaVersion => 5; // v5: laudo com amostragem de pragas
+  int get schemaVersion => 6; // v6: safras e custo dos eventos
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,7 +116,20 @@ class DeFuloDatabase extends _$DeFuloDatabase {
               await m.addColumn(
                   inspecoesCampoLocal, inspecoesCampoLocal.amostragens);
             }
-            // Baixa tudo de novo, para preencher os laudos já recebidos.
+          }
+          if (from < 6) {
+            await m.createTable(safrasLocal);
+            // Quem vem de antes já criou as tabelas com estas colunas.
+            if (from >= 3) {
+              await m.addColumn(eventosManejosLocal, eventosManejosLocal.custo);
+              await m.addColumn(
+                  eventosManejosLocal, eventosManejosLocal.safraId);
+            }
+            if (from >= 2) {
+              await m.addColumn(
+                  inspecoesCampoLocal, inspecoesCampoLocal.safraId);
+            }
+            // Baixa tudo de novo, para preencher o que já foi recebido.
             await (update(syncMetadata)
                   ..where((t) => t.key.equals('last_sync_timestamp')))
                 .write(const SyncMetadataCompanion(
@@ -181,6 +195,25 @@ class DeFuloDatabase extends _$DeFuloDatabase {
           ..where((tbl) => tbl.localUuid.equals(_chaveLocal(tipo, idLocal))))
         .go();
   }
+
+  /// Id local da safra aberta do talhão, onde entram os registros novos.
+  Future<int?> safraAbertaDe(int talhaoId) async {
+    final linha = await (select(safrasLocal)
+          ..where((t) => t.talhaoId.equals(talhaoId) & t.encerradaEm.isNull())
+          ..orderBy([(t) => OrderingTerm.desc(t.id)])
+          ..limit(1))
+        .getSingleOrNull();
+    return linha?.id;
+  }
+
+  /// Apaga a safra e solta os eventos e laudos dela.
+  Future<void> excluirSafraLocal(int id) => transaction(() async {
+        await (update(eventosManejosLocal)..where((t) => t.safraId.equals(id)))
+            .write(const EventosManejosLocalCompanion(safraId: Value(null)));
+        await (update(inspecoesCampoLocal)..where((t) => t.safraId.equals(id)))
+            .write(const InspecoesCampoLocalCompanion(safraId: Value(null)));
+        await (delete(safrasLocal)..where((t) => t.id.equals(id))).go();
+      });
 
   /// Atualizar status de um item da fila
   Future<void> updateSyncQueueStatus(

@@ -40,6 +40,13 @@ void main() {
       await db.customStatement(
           'ALTER TABLE inspecoes_campo_local DROP COLUMN $coluna');
     }
+    await db.customStatement(
+        'ALTER TABLE inspecoes_campo_local DROP COLUMN safra_id');
+    for (final coluna in ['custo', 'safra_id']) {
+      await db.customStatement(
+          'ALTER TABLE eventos_manejos_local DROP COLUMN $coluna');
+    }
+    await db.customStatement('DROP TABLE safras_local');
     await db.customStatement('PRAGMA user_version = 3');
     await db.close();
 
@@ -48,6 +55,8 @@ void main() {
     final laudo = (await db.select(db.inspecoesCampoLocal).get()).single;
     expect(laudo.nivelInfestacao, 'BAIXO');
     expect(laudo.fotoUrl, isNull);
+    expect(await db.select(db.safrasLocal).get(), isEmpty);
+    expect(await db.select(db.eventosManejosLocal).get(), isEmpty);
     final sync = await (db.select(db.syncMetadata)
           ..where((t) => t.key.equals('last_sync_timestamp')))
         .getSingle();

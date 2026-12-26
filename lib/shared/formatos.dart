@@ -20,6 +20,10 @@ abstract final class Formatos {
   static String numero(final double valor) =>
       NumberFormat('#,##0.##', _local).format(valor);
 
+  /// R$ 1.250,50
+  static String dinheiro(final double valor) =>
+      NumberFormat.currency(locale: _local, symbol: r'R$').format(valor);
+
   static String hectares(final double? valor) =>
       valor == null ? 'Não informada' : '${numero(valor)} ha';
 

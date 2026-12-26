@@ -32,6 +32,16 @@ abstract final class Validadores {
         return numero <= 0 ? 'Deve ser maior que zero.' : null;
       };
 
+  static Validador naoNegativo({required final bool obrigatorio}) =>
+      (final valor) {
+        if ((valor ?? '').trim().isEmpty) {
+          return obrigatorio ? 'Informe o valor.' : null;
+        }
+        final numero = Formatos.lerNumero(valor!);
+        if (numero == null) return 'Use só números. Ex.: 1250,50';
+        return numero < 0 ? 'Não pode ser negativo.' : null;
+      };
+
   /// Contagem em campo: zero é um resultado válido.
   static Validador contagem() => (final valor) {
         final numero = Formatos.lerNumero(valor ?? '');

@@ -39,6 +39,9 @@ class EventoTile extends StatelessWidget {
                     Text(tipo, style: context.textos.titleSmall),
                     Text(Formatos.data(evento.dataEvento),
                         style: context.textos.bodySmall),
+                    if (evento.custo case final custo?)
+                      Text(Formatos.dinheiro(custo),
+                          style: context.textos.bodySmall),
                   ],
                 ),
                 EventoStatusBadge(status: evento.status),

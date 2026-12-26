@@ -1435,6 +1435,516 @@ class TalhoesLocalCompanion extends UpdateCompanion<TalhoesLocalData> {
   }
 }
 
+class $SafrasLocalTable extends SafrasLocal
+    with TableInfo<$SafrasLocalTable, SafrasLocalData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SafrasLocalTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _talhaoIdMeta =
+      const VerificationMeta('talhaoId');
+  @override
+  late final GeneratedColumn<int> talhaoId = GeneratedColumn<int>(
+      'talhao_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints: 'REFERENCES talhoes_local(id)');
+  static const VerificationMeta _culturaMeta =
+      const VerificationMeta('cultura');
+  @override
+  late final GeneratedColumn<String> cultura = GeneratedColumn<String>(
+      'cultura', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _cultivarMeta =
+      const VerificationMeta('cultivar');
+  @override
+  late final GeneratedColumn<String> cultivar = GeneratedColumn<String>(
+      'cultivar', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _dataPlantioMeta =
+      const VerificationMeta('dataPlantio');
+  @override
+  late final GeneratedColumn<String> dataPlantio = GeneratedColumn<String>(
+      'data_plantio', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _encerradaEmMeta =
+      const VerificationMeta('encerradaEm');
+  @override
+  late final GeneratedColumn<String> encerradaEm = GeneratedColumn<String>(
+      'encerrada_em', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _areaHaMeta = const VerificationMeta('areaHa');
+  @override
+  late final GeneratedColumn<double> areaHa = GeneratedColumn<double>(
+      'area_ha', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _producaoKgMeta =
+      const VerificationMeta('producaoKg');
+  @override
+  late final GeneratedColumn<double> producaoKg = GeneratedColumn<double>(
+      'producao_kg', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        talhaoId,
+        cultura,
+        cultivar,
+        dataPlantio,
+        encerradaEm,
+        areaHa,
+        producaoKg,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'safras_local';
+  @override
+  VerificationContext validateIntegrity(Insertable<SafrasLocalData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('talhao_id')) {
+      context.handle(_talhaoIdMeta,
+          talhaoId.isAcceptableOrUnknown(data['talhao_id']!, _talhaoIdMeta));
+    } else if (isInserting) {
+      context.missing(_talhaoIdMeta);
+    }
+    if (data.containsKey('cultura')) {
+      context.handle(_culturaMeta,
+          cultura.isAcceptableOrUnknown(data['cultura']!, _culturaMeta));
+    } else if (isInserting) {
+      context.missing(_culturaMeta);
+    }
+    if (data.containsKey('cultivar')) {
+      context.handle(_cultivarMeta,
+          cultivar.isAcceptableOrUnknown(data['cultivar']!, _cultivarMeta));
+    }
+    if (data.containsKey('data_plantio')) {
+      context.handle(
+          _dataPlantioMeta,
+          dataPlantio.isAcceptableOrUnknown(
+              data['data_plantio']!, _dataPlantioMeta));
+    } else if (isInserting) {
+      context.missing(_dataPlantioMeta);
+    }
+    if (data.containsKey('encerrada_em')) {
+      context.handle(
+          _encerradaEmMeta,
+          encerradaEm.isAcceptableOrUnknown(
+              data['encerrada_em']!, _encerradaEmMeta));
+    }
+    if (data.containsKey('area_ha')) {
+      context.handle(_areaHaMeta,
+          areaHa.isAcceptableOrUnknown(data['area_ha']!, _areaHaMeta));
+    } else if (isInserting) {
+      context.missing(_areaHaMeta);
+    }
+    if (data.containsKey('producao_kg')) {
+      context.handle(
+          _producaoKgMeta,
+          producaoKg.isAcceptableOrUnknown(
+              data['producao_kg']!, _producaoKgMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SafrasLocalData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SafrasLocalData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      talhaoId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}talhao_id'])!,
+      cultura: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cultura'])!,
+      cultivar: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cultivar']),
+      dataPlantio: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}data_plantio'])!,
+      encerradaEm: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}encerrada_em']),
+      areaHa: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}area_ha'])!,
+      producaoKg: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}producao_kg']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $SafrasLocalTable createAlias(String alias) {
+    return $SafrasLocalTable(attachedDatabase, alias);
+  }
+}
+
+class SafrasLocalData extends DataClass implements Insertable<SafrasLocalData> {
+  final int id;
+  final int talhaoId;
+  final String cultura;
+  final String? cultivar;
+
+  /// Dias no formato AAAA-MM-DD, sem hora nem fuso.
+  final String dataPlantio;
+  final String? encerradaEm;
+  final double areaHa;
+  final double? producaoKg;
+  final String createdAt;
+  final String updatedAt;
+  const SafrasLocalData(
+      {required this.id,
+      required this.talhaoId,
+      required this.cultura,
+      this.cultivar,
+      required this.dataPlantio,
+      this.encerradaEm,
+      required this.areaHa,
+      this.producaoKg,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['talhao_id'] = Variable<int>(talhaoId);
+    map['cultura'] = Variable<String>(cultura);
+    if (!nullToAbsent || cultivar != null) {
+      map['cultivar'] = Variable<String>(cultivar);
+    }
+    map['data_plantio'] = Variable<String>(dataPlantio);
+    if (!nullToAbsent || encerradaEm != null) {
+      map['encerrada_em'] = Variable<String>(encerradaEm);
+    }
+    map['area_ha'] = Variable<double>(areaHa);
+    if (!nullToAbsent || producaoKg != null) {
+      map['producao_kg'] = Variable<double>(producaoKg);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  SafrasLocalCompanion toCompanion(bool nullToAbsent) {
+    return SafrasLocalCompanion(
+      id: Value(id),
+      talhaoId: Value(talhaoId),
+      cultura: Value(cultura),
+      cultivar: cultivar == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cultivar),
+      dataPlantio: Value(dataPlantio),
+      encerradaEm: encerradaEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encerradaEm),
+      areaHa: Value(areaHa),
+      producaoKg: producaoKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(producaoKg),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SafrasLocalData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SafrasLocalData(
+      id: serializer.fromJson<int>(json['id']),
+      talhaoId: serializer.fromJson<int>(json['talhaoId']),
+      cultura: serializer.fromJson<String>(json['cultura']),
+      cultivar: serializer.fromJson<String?>(json['cultivar']),
+      dataPlantio: serializer.fromJson<String>(json['dataPlantio']),
+      encerradaEm: serializer.fromJson<String?>(json['encerradaEm']),
+      areaHa: serializer.fromJson<double>(json['areaHa']),
+      producaoKg: serializer.fromJson<double?>(json['producaoKg']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'talhaoId': serializer.toJson<int>(talhaoId),
+      'cultura': serializer.toJson<String>(cultura),
+      'cultivar': serializer.toJson<String?>(cultivar),
+      'dataPlantio': serializer.toJson<String>(dataPlantio),
+      'encerradaEm': serializer.toJson<String?>(encerradaEm),
+      'areaHa': serializer.toJson<double>(areaHa),
+      'producaoKg': serializer.toJson<double?>(producaoKg),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  SafrasLocalData copyWith(
+          {int? id,
+          int? talhaoId,
+          String? cultura,
+          Value<String?> cultivar = const Value.absent(),
+          String? dataPlantio,
+          Value<String?> encerradaEm = const Value.absent(),
+          double? areaHa,
+          Value<double?> producaoKg = const Value.absent(),
+          String? createdAt,
+          String? updatedAt}) =>
+      SafrasLocalData(
+        id: id ?? this.id,
+        talhaoId: talhaoId ?? this.talhaoId,
+        cultura: cultura ?? this.cultura,
+        cultivar: cultivar.present ? cultivar.value : this.cultivar,
+        dataPlantio: dataPlantio ?? this.dataPlantio,
+        encerradaEm: encerradaEm.present ? encerradaEm.value : this.encerradaEm,
+        areaHa: areaHa ?? this.areaHa,
+        producaoKg: producaoKg.present ? producaoKg.value : this.producaoKg,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  SafrasLocalData copyWithCompanion(SafrasLocalCompanion data) {
+    return SafrasLocalData(
+      id: data.id.present ? data.id.value : this.id,
+      talhaoId: data.talhaoId.present ? data.talhaoId.value : this.talhaoId,
+      cultura: data.cultura.present ? data.cultura.value : this.cultura,
+      cultivar: data.cultivar.present ? data.cultivar.value : this.cultivar,
+      dataPlantio:
+          data.dataPlantio.present ? data.dataPlantio.value : this.dataPlantio,
+      encerradaEm:
+          data.encerradaEm.present ? data.encerradaEm.value : this.encerradaEm,
+      areaHa: data.areaHa.present ? data.areaHa.value : this.areaHa,
+      producaoKg:
+          data.producaoKg.present ? data.producaoKg.value : this.producaoKg,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SafrasLocalData(')
+          ..write('id: $id, ')
+          ..write('talhaoId: $talhaoId, ')
+          ..write('cultura: $cultura, ')
+          ..write('cultivar: $cultivar, ')
+          ..write('dataPlantio: $dataPlantio, ')
+          ..write('encerradaEm: $encerradaEm, ')
+          ..write('areaHa: $areaHa, ')
+          ..write('producaoKg: $producaoKg, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, talhaoId, cultura, cultivar, dataPlantio,
+      encerradaEm, areaHa, producaoKg, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SafrasLocalData &&
+          other.id == this.id &&
+          other.talhaoId == this.talhaoId &&
+          other.cultura == this.cultura &&
+          other.cultivar == this.cultivar &&
+          other.dataPlantio == this.dataPlantio &&
+          other.encerradaEm == this.encerradaEm &&
+          other.areaHa == this.areaHa &&
+          other.producaoKg == this.producaoKg &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SafrasLocalCompanion extends UpdateCompanion<SafrasLocalData> {
+  final Value<int> id;
+  final Value<int> talhaoId;
+  final Value<String> cultura;
+  final Value<String?> cultivar;
+  final Value<String> dataPlantio;
+  final Value<String?> encerradaEm;
+  final Value<double> areaHa;
+  final Value<double?> producaoKg;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  const SafrasLocalCompanion({
+    this.id = const Value.absent(),
+    this.talhaoId = const Value.absent(),
+    this.cultura = const Value.absent(),
+    this.cultivar = const Value.absent(),
+    this.dataPlantio = const Value.absent(),
+    this.encerradaEm = const Value.absent(),
+    this.areaHa = const Value.absent(),
+    this.producaoKg = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SafrasLocalCompanion.insert({
+    this.id = const Value.absent(),
+    required int talhaoId,
+    required String cultura,
+    this.cultivar = const Value.absent(),
+    required String dataPlantio,
+    this.encerradaEm = const Value.absent(),
+    required double areaHa,
+    this.producaoKg = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+  })  : talhaoId = Value(talhaoId),
+        cultura = Value(cultura),
+        dataPlantio = Value(dataPlantio),
+        areaHa = Value(areaHa),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<SafrasLocalData> custom({
+    Expression<int>? id,
+    Expression<int>? talhaoId,
+    Expression<String>? cultura,
+    Expression<String>? cultivar,
+    Expression<String>? dataPlantio,
+    Expression<String>? encerradaEm,
+    Expression<double>? areaHa,
+    Expression<double>? producaoKg,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (talhaoId != null) 'talhao_id': talhaoId,
+      if (cultura != null) 'cultura': cultura,
+      if (cultivar != null) 'cultivar': cultivar,
+      if (dataPlantio != null) 'data_plantio': dataPlantio,
+      if (encerradaEm != null) 'encerrada_em': encerradaEm,
+      if (areaHa != null) 'area_ha': areaHa,
+      if (producaoKg != null) 'producao_kg': producaoKg,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SafrasLocalCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? talhaoId,
+      Value<String>? cultura,
+      Value<String?>? cultivar,
+      Value<String>? dataPlantio,
+      Value<String?>? encerradaEm,
+      Value<double>? areaHa,
+      Value<double?>? producaoKg,
+      Value<String>? createdAt,
+      Value<String>? updatedAt}) {
+    return SafrasLocalCompanion(
+      id: id ?? this.id,
+      talhaoId: talhaoId ?? this.talhaoId,
+      cultura: cultura ?? this.cultura,
+      cultivar: cultivar ?? this.cultivar,
+      dataPlantio: dataPlantio ?? this.dataPlantio,
+      encerradaEm: encerradaEm ?? this.encerradaEm,
+      areaHa: areaHa ?? this.areaHa,
+      producaoKg: producaoKg ?? this.producaoKg,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (talhaoId.present) {
+      map['talhao_id'] = Variable<int>(talhaoId.value);
+    }
+    if (cultura.present) {
+      map['cultura'] = Variable<String>(cultura.value);
+    }
+    if (cultivar.present) {
+      map['cultivar'] = Variable<String>(cultivar.value);
+    }
+    if (dataPlantio.present) {
+      map['data_plantio'] = Variable<String>(dataPlantio.value);
+    }
+    if (encerradaEm.present) {
+      map['encerrada_em'] = Variable<String>(encerradaEm.value);
+    }
+    if (areaHa.present) {
+      map['area_ha'] = Variable<double>(areaHa.value);
+    }
+    if (producaoKg.present) {
+      map['producao_kg'] = Variable<double>(producaoKg.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SafrasLocalCompanion(')
+          ..write('id: $id, ')
+          ..write('talhaoId: $talhaoId, ')
+          ..write('cultura: $cultura, ')
+          ..write('cultivar: $cultivar, ')
+          ..write('dataPlantio: $dataPlantio, ')
+          ..write('encerradaEm: $encerradaEm, ')
+          ..write('areaHa: $areaHa, ')
+          ..write('producaoKg: $producaoKg, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $EventosManejosLocalTable extends EventosManejosLocal
     with TableInfo<$EventosManejosLocalTable, EventosManejosLocalData> {
   @override
@@ -1493,6 +2003,17 @@ class $EventosManejosLocalTable extends EventosManejosLocal
   late final GeneratedColumn<String> responsavel = GeneratedColumn<String>(
       'responsavel', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _custoMeta = const VerificationMeta('custo');
+  @override
+  late final GeneratedColumn<double> custo = GeneratedColumn<double>(
+      'custo', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _safraIdMeta =
+      const VerificationMeta('safraId');
+  @override
+  late final GeneratedColumn<int> safraId = GeneratedColumn<int>(
+      'safra_id', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   static const VerificationMeta _fotoUrlMeta =
       const VerificationMeta('fotoUrl');
   @override
@@ -1521,6 +2042,8 @@ class $EventosManejosLocalTable extends EventosManejosLocal
         dados,
         status,
         responsavel,
+        custo,
+        safraId,
         fotoUrl,
         createdAt,
         updatedAt
@@ -1577,6 +2100,14 @@ class $EventosManejosLocalTable extends EventosManejosLocal
           responsavel.isAcceptableOrUnknown(
               data['responsavel']!, _responsavelMeta));
     }
+    if (data.containsKey('custo')) {
+      context.handle(
+          _custoMeta, custo.isAcceptableOrUnknown(data['custo']!, _custoMeta));
+    }
+    if (data.containsKey('safra_id')) {
+      context.handle(_safraIdMeta,
+          safraId.isAcceptableOrUnknown(data['safra_id']!, _safraIdMeta));
+    }
     if (data.containsKey('foto_url')) {
       context.handle(_fotoUrlMeta,
           fotoUrl.isAcceptableOrUnknown(data['foto_url']!, _fotoUrlMeta));
@@ -1619,6 +2150,10 @@ class $EventosManejosLocalTable extends EventosManejosLocal
           .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
       responsavel: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}responsavel']),
+      custo: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}custo']),
+      safraId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}safra_id']),
       fotoUrl: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}foto_url']),
       createdAt: attachedDatabase.typeMapping
@@ -1644,6 +2179,12 @@ class EventosManejosLocalData extends DataClass
   final String? dados;
   final String status;
   final String? responsavel;
+
+  /// Gasto total, em reais.
+  final double? custo;
+
+  /// Null se foi registrado sem safra aberta.
+  final int? safraId;
   final String? fotoUrl;
   final String createdAt;
   final String updatedAt;
@@ -1656,6 +2197,8 @@ class EventosManejosLocalData extends DataClass
       this.dados,
       required this.status,
       this.responsavel,
+      this.custo,
+      this.safraId,
       this.fotoUrl,
       required this.createdAt,
       required this.updatedAt});
@@ -1675,6 +2218,12 @@ class EventosManejosLocalData extends DataClass
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || responsavel != null) {
       map['responsavel'] = Variable<String>(responsavel);
+    }
+    if (!nullToAbsent || custo != null) {
+      map['custo'] = Variable<double>(custo);
+    }
+    if (!nullToAbsent || safraId != null) {
+      map['safra_id'] = Variable<int>(safraId);
     }
     if (!nullToAbsent || fotoUrl != null) {
       map['foto_url'] = Variable<String>(fotoUrl);
@@ -1699,6 +2248,11 @@ class EventosManejosLocalData extends DataClass
       responsavel: responsavel == null && nullToAbsent
           ? const Value.absent()
           : Value(responsavel),
+      custo:
+          custo == null && nullToAbsent ? const Value.absent() : Value(custo),
+      safraId: safraId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(safraId),
       fotoUrl: fotoUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(fotoUrl),
@@ -1719,6 +2273,8 @@ class EventosManejosLocalData extends DataClass
       dados: serializer.fromJson<String?>(json['dados']),
       status: serializer.fromJson<String>(json['status']),
       responsavel: serializer.fromJson<String?>(json['responsavel']),
+      custo: serializer.fromJson<double?>(json['custo']),
+      safraId: serializer.fromJson<int?>(json['safraId']),
       fotoUrl: serializer.fromJson<String?>(json['fotoUrl']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
@@ -1736,6 +2292,8 @@ class EventosManejosLocalData extends DataClass
       'dados': serializer.toJson<String?>(dados),
       'status': serializer.toJson<String>(status),
       'responsavel': serializer.toJson<String?>(responsavel),
+      'custo': serializer.toJson<double?>(custo),
+      'safraId': serializer.toJson<int?>(safraId),
       'fotoUrl': serializer.toJson<String?>(fotoUrl),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
@@ -1751,6 +2309,8 @@ class EventosManejosLocalData extends DataClass
           Value<String?> dados = const Value.absent(),
           String? status,
           Value<String?> responsavel = const Value.absent(),
+          Value<double?> custo = const Value.absent(),
+          Value<int?> safraId = const Value.absent(),
           Value<String?> fotoUrl = const Value.absent(),
           String? createdAt,
           String? updatedAt}) =>
@@ -1763,6 +2323,8 @@ class EventosManejosLocalData extends DataClass
         dados: dados.present ? dados.value : this.dados,
         status: status ?? this.status,
         responsavel: responsavel.present ? responsavel.value : this.responsavel,
+        custo: custo.present ? custo.value : this.custo,
+        safraId: safraId.present ? safraId.value : this.safraId,
         fotoUrl: fotoUrl.present ? fotoUrl.value : this.fotoUrl,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -1779,6 +2341,8 @@ class EventosManejosLocalData extends DataClass
       status: data.status.present ? data.status.value : this.status,
       responsavel:
           data.responsavel.present ? data.responsavel.value : this.responsavel,
+      custo: data.custo.present ? data.custo.value : this.custo,
+      safraId: data.safraId.present ? data.safraId.value : this.safraId,
       fotoUrl: data.fotoUrl.present ? data.fotoUrl.value : this.fotoUrl,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1796,6 +2360,8 @@ class EventosManejosLocalData extends DataClass
           ..write('dados: $dados, ')
           ..write('status: $status, ')
           ..write('responsavel: $responsavel, ')
+          ..write('custo: $custo, ')
+          ..write('safraId: $safraId, ')
           ..write('fotoUrl: $fotoUrl, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -1804,8 +2370,20 @@ class EventosManejosLocalData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, talhaoId, tipo, dataEvento, descricao,
-      dados, status, responsavel, fotoUrl, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+      id,
+      talhaoId,
+      tipo,
+      dataEvento,
+      descricao,
+      dados,
+      status,
+      responsavel,
+      custo,
+      safraId,
+      fotoUrl,
+      createdAt,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1818,6 +2396,8 @@ class EventosManejosLocalData extends DataClass
           other.dados == this.dados &&
           other.status == this.status &&
           other.responsavel == this.responsavel &&
+          other.custo == this.custo &&
+          other.safraId == this.safraId &&
           other.fotoUrl == this.fotoUrl &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -1833,6 +2413,8 @@ class EventosManejosLocalCompanion
   final Value<String?> dados;
   final Value<String> status;
   final Value<String?> responsavel;
+  final Value<double?> custo;
+  final Value<int?> safraId;
   final Value<String?> fotoUrl;
   final Value<String> createdAt;
   final Value<String> updatedAt;
@@ -1845,6 +2427,8 @@ class EventosManejosLocalCompanion
     this.dados = const Value.absent(),
     this.status = const Value.absent(),
     this.responsavel = const Value.absent(),
+    this.custo = const Value.absent(),
+    this.safraId = const Value.absent(),
     this.fotoUrl = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1858,6 +2442,8 @@ class EventosManejosLocalCompanion
     this.dados = const Value.absent(),
     this.status = const Value.absent(),
     this.responsavel = const Value.absent(),
+    this.custo = const Value.absent(),
+    this.safraId = const Value.absent(),
     this.fotoUrl = const Value.absent(),
     required String createdAt,
     required String updatedAt,
@@ -1875,6 +2461,8 @@ class EventosManejosLocalCompanion
     Expression<String>? dados,
     Expression<String>? status,
     Expression<String>? responsavel,
+    Expression<double>? custo,
+    Expression<int>? safraId,
     Expression<String>? fotoUrl,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
@@ -1888,6 +2476,8 @@ class EventosManejosLocalCompanion
       if (dados != null) 'dados': dados,
       if (status != null) 'status': status,
       if (responsavel != null) 'responsavel': responsavel,
+      if (custo != null) 'custo': custo,
+      if (safraId != null) 'safra_id': safraId,
       if (fotoUrl != null) 'foto_url': fotoUrl,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1903,6 +2493,8 @@ class EventosManejosLocalCompanion
       Value<String?>? dados,
       Value<String>? status,
       Value<String?>? responsavel,
+      Value<double?>? custo,
+      Value<int?>? safraId,
       Value<String?>? fotoUrl,
       Value<String>? createdAt,
       Value<String>? updatedAt}) {
@@ -1915,6 +2507,8 @@ class EventosManejosLocalCompanion
       dados: dados ?? this.dados,
       status: status ?? this.status,
       responsavel: responsavel ?? this.responsavel,
+      custo: custo ?? this.custo,
+      safraId: safraId ?? this.safraId,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1948,6 +2542,12 @@ class EventosManejosLocalCompanion
     if (responsavel.present) {
       map['responsavel'] = Variable<String>(responsavel.value);
     }
+    if (custo.present) {
+      map['custo'] = Variable<double>(custo.value);
+    }
+    if (safraId.present) {
+      map['safra_id'] = Variable<int>(safraId.value);
+    }
     if (fotoUrl.present) {
       map['foto_url'] = Variable<String>(fotoUrl.value);
     }
@@ -1971,6 +2571,8 @@ class EventosManejosLocalCompanion
           ..write('dados: $dados, ')
           ..write('status: $status, ')
           ..write('responsavel: $responsavel, ')
+          ..write('custo: $custo, ')
+          ..write('safraId: $safraId, ')
           ..write('fotoUrl: $fotoUrl, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -2085,6 +2687,12 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
   late final GeneratedColumn<String> amostragens = GeneratedColumn<String>(
       'amostragens', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _safraIdMeta =
+      const VerificationMeta('safraId');
+  @override
+  late final GeneratedColumn<int> safraId = GeneratedColumn<int>(
+      'safra_id', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   static const VerificationMeta _responsavelNomeMeta =
       const VerificationMeta('responsavelNome');
   @override
@@ -2126,6 +2734,7 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
         fotoPathLocal,
         fotoUrl,
         amostragens,
+        safraId,
         responsavelNome,
         responsavelCrea,
         createdAt,
@@ -2223,6 +2832,10 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
           amostragens.isAcceptableOrUnknown(
               data['amostragens']!, _amostragensMeta));
     }
+    if (data.containsKey('safra_id')) {
+      context.handle(_safraIdMeta,
+          safraId.isAcceptableOrUnknown(data['safra_id']!, _safraIdMeta));
+    }
     if (data.containsKey('responsavel_nome')) {
       context.handle(
           _responsavelNomeMeta,
@@ -2287,6 +2900,8 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
           .read(DriftSqlType.string, data['${effectivePrefix}foto_url']),
       amostragens: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}amostragens']),
+      safraId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}safra_id']),
       responsavelNome: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}responsavel_nome']),
       responsavelCrea: attachedDatabase.typeMapping.read(
@@ -2354,6 +2969,9 @@ class InspecoesCampoLocalData extends DataClass
   /// Contagens por praga, em JSON; null se não houve amostragem.
   final String? amostragens;
 
+  /// Null se foi registrado sem safra aberta.
+  final int? safraId;
+
   /// Engenheiro que assina o laudo, como o servidor informou.
   final String? responsavelNome;
   final String? responsavelCrea;
@@ -2377,6 +2995,7 @@ class InspecoesCampoLocalData extends DataClass
       this.fotoPathLocal,
       this.fotoUrl,
       this.amostragens,
+      this.safraId,
       this.responsavelNome,
       this.responsavelCrea,
       required this.createdAt,
@@ -2414,6 +3033,9 @@ class InspecoesCampoLocalData extends DataClass
     }
     if (!nullToAbsent || amostragens != null) {
       map['amostragens'] = Variable<String>(amostragens);
+    }
+    if (!nullToAbsent || safraId != null) {
+      map['safra_id'] = Variable<int>(safraId);
     }
     if (!nullToAbsent || responsavelNome != null) {
       map['responsavel_nome'] = Variable<String>(responsavelNome);
@@ -2459,6 +3081,9 @@ class InspecoesCampoLocalData extends DataClass
       amostragens: amostragens == null && nullToAbsent
           ? const Value.absent()
           : Value(amostragens),
+      safraId: safraId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(safraId),
       responsavelNome: responsavelNome == null && nullToAbsent
           ? const Value.absent()
           : Value(responsavelNome),
@@ -2491,6 +3116,7 @@ class InspecoesCampoLocalData extends DataClass
       fotoPathLocal: serializer.fromJson<String?>(json['fotoPathLocal']),
       fotoUrl: serializer.fromJson<String?>(json['fotoUrl']),
       amostragens: serializer.fromJson<String?>(json['amostragens']),
+      safraId: serializer.fromJson<int?>(json['safraId']),
       responsavelNome: serializer.fromJson<String?>(json['responsavelNome']),
       responsavelCrea: serializer.fromJson<String?>(json['responsavelCrea']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
@@ -2516,6 +3142,7 @@ class InspecoesCampoLocalData extends DataClass
       'fotoPathLocal': serializer.toJson<String?>(fotoPathLocal),
       'fotoUrl': serializer.toJson<String?>(fotoUrl),
       'amostragens': serializer.toJson<String?>(amostragens),
+      'safraId': serializer.toJson<int?>(safraId),
       'responsavelNome': serializer.toJson<String?>(responsavelNome),
       'responsavelCrea': serializer.toJson<String?>(responsavelCrea),
       'createdAt': serializer.toJson<String>(createdAt),
@@ -2539,6 +3166,7 @@ class InspecoesCampoLocalData extends DataClass
           Value<String?> fotoPathLocal = const Value.absent(),
           Value<String?> fotoUrl = const Value.absent(),
           Value<String?> amostragens = const Value.absent(),
+          Value<int?> safraId = const Value.absent(),
           Value<String?> responsavelNome = const Value.absent(),
           Value<String?> responsavelCrea = const Value.absent(),
           String? createdAt,
@@ -2564,6 +3192,7 @@ class InspecoesCampoLocalData extends DataClass
             fotoPathLocal.present ? fotoPathLocal.value : this.fotoPathLocal,
         fotoUrl: fotoUrl.present ? fotoUrl.value : this.fotoUrl,
         amostragens: amostragens.present ? amostragens.value : this.amostragens,
+        safraId: safraId.present ? safraId.value : this.safraId,
         responsavelNome: responsavelNome.present
             ? responsavelNome.value
             : this.responsavelNome,
@@ -2602,6 +3231,7 @@ class InspecoesCampoLocalData extends DataClass
       fotoUrl: data.fotoUrl.present ? data.fotoUrl.value : this.fotoUrl,
       amostragens:
           data.amostragens.present ? data.amostragens.value : this.amostragens,
+      safraId: data.safraId.present ? data.safraId.value : this.safraId,
       responsavelNome: data.responsavelNome.present
           ? data.responsavelNome.value
           : this.responsavelNome,
@@ -2631,6 +3261,7 @@ class InspecoesCampoLocalData extends DataClass
           ..write('fotoPathLocal: $fotoPathLocal, ')
           ..write('fotoUrl: $fotoUrl, ')
           ..write('amostragens: $amostragens, ')
+          ..write('safraId: $safraId, ')
           ..write('responsavelNome: $responsavelNome, ')
           ..write('responsavelCrea: $responsavelCrea, ')
           ..write('createdAt: $createdAt, ')
@@ -2656,6 +3287,7 @@ class InspecoesCampoLocalData extends DataClass
       fotoPathLocal,
       fotoUrl,
       amostragens,
+      safraId,
       responsavelNome,
       responsavelCrea,
       createdAt,
@@ -2679,6 +3311,7 @@ class InspecoesCampoLocalData extends DataClass
           other.fotoPathLocal == this.fotoPathLocal &&
           other.fotoUrl == this.fotoUrl &&
           other.amostragens == this.amostragens &&
+          other.safraId == this.safraId &&
           other.responsavelNome == this.responsavelNome &&
           other.responsavelCrea == this.responsavelCrea &&
           other.createdAt == this.createdAt &&
@@ -2702,6 +3335,7 @@ class InspecoesCampoLocalCompanion
   final Value<String?> fotoPathLocal;
   final Value<String?> fotoUrl;
   final Value<String?> amostragens;
+  final Value<int?> safraId;
   final Value<String?> responsavelNome;
   final Value<String?> responsavelCrea;
   final Value<String> createdAt;
@@ -2722,6 +3356,7 @@ class InspecoesCampoLocalCompanion
     this.fotoPathLocal = const Value.absent(),
     this.fotoUrl = const Value.absent(),
     this.amostragens = const Value.absent(),
+    this.safraId = const Value.absent(),
     this.responsavelNome = const Value.absent(),
     this.responsavelCrea = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2743,6 +3378,7 @@ class InspecoesCampoLocalCompanion
     this.fotoPathLocal = const Value.absent(),
     this.fotoUrl = const Value.absent(),
     this.amostragens = const Value.absent(),
+    this.safraId = const Value.absent(),
     this.responsavelNome = const Value.absent(),
     this.responsavelCrea = const Value.absent(),
     required String createdAt,
@@ -2769,6 +3405,7 @@ class InspecoesCampoLocalCompanion
     Expression<String>? fotoPathLocal,
     Expression<String>? fotoUrl,
     Expression<String>? amostragens,
+    Expression<int>? safraId,
     Expression<String>? responsavelNome,
     Expression<String>? responsavelCrea,
     Expression<String>? createdAt,
@@ -2791,6 +3428,7 @@ class InspecoesCampoLocalCompanion
       if (fotoPathLocal != null) 'foto_path_local': fotoPathLocal,
       if (fotoUrl != null) 'foto_url': fotoUrl,
       if (amostragens != null) 'amostragens': amostragens,
+      if (safraId != null) 'safra_id': safraId,
       if (responsavelNome != null) 'responsavel_nome': responsavelNome,
       if (responsavelCrea != null) 'responsavel_crea': responsavelCrea,
       if (createdAt != null) 'created_at': createdAt,
@@ -2814,6 +3452,7 @@ class InspecoesCampoLocalCompanion
       Value<String?>? fotoPathLocal,
       Value<String?>? fotoUrl,
       Value<String?>? amostragens,
+      Value<int?>? safraId,
       Value<String?>? responsavelNome,
       Value<String?>? responsavelCrea,
       Value<String>? createdAt,
@@ -2834,6 +3473,7 @@ class InspecoesCampoLocalCompanion
       fotoPathLocal: fotoPathLocal ?? this.fotoPathLocal,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       amostragens: amostragens ?? this.amostragens,
+      safraId: safraId ?? this.safraId,
       responsavelNome: responsavelNome ?? this.responsavelNome,
       responsavelCrea: responsavelCrea ?? this.responsavelCrea,
       createdAt: createdAt ?? this.createdAt,
@@ -2889,6 +3529,9 @@ class InspecoesCampoLocalCompanion
     if (amostragens.present) {
       map['amostragens'] = Variable<String>(amostragens.value);
     }
+    if (safraId.present) {
+      map['safra_id'] = Variable<int>(safraId.value);
+    }
     if (responsavelNome.present) {
       map['responsavel_nome'] = Variable<String>(responsavelNome.value);
     }
@@ -2922,6 +3565,7 @@ class InspecoesCampoLocalCompanion
           ..write('fotoPathLocal: $fotoPathLocal, ')
           ..write('fotoUrl: $fotoUrl, ')
           ..write('amostragens: $amostragens, ')
+          ..write('safraId: $safraId, ')
           ..write('responsavelNome: $responsavelNome, ')
           ..write('responsavelCrea: $responsavelCrea, ')
           ..write('createdAt: $createdAt, ')
@@ -4629,6 +5273,7 @@ abstract class _$DeFuloDatabase extends GeneratedDatabase {
   late final $UsuariosLocalTable usuariosLocal = $UsuariosLocalTable(this);
   late final $FazendasLocalTable fazendasLocal = $FazendasLocalTable(this);
   late final $TalhoesLocalTable talhoesLocal = $TalhoesLocalTable(this);
+  late final $SafrasLocalTable safrasLocal = $SafrasLocalTable(this);
   late final $EventosManejosLocalTable eventosManejosLocal =
       $EventosManejosLocalTable(this);
   late final $InspecoesCampoLocalTable inspecoesCampoLocal =
@@ -4645,6 +5290,7 @@ abstract class _$DeFuloDatabase extends GeneratedDatabase {
         usuariosLocal,
         fazendasLocal,
         talhoesLocal,
+        safrasLocal,
         eventosManejosLocal,
         inspecoesCampoLocal,
         syncQueue,
@@ -5484,6 +6130,21 @@ final class $$TalhoesLocalTableReferences extends BaseReferences<
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
+  static MultiTypedResultKey<$SafrasLocalTable, List<SafrasLocalData>>
+      _safrasLocalRefsTable(_$DeFuloDatabase db) =>
+          MultiTypedResultKey.fromTable(db.safrasLocal,
+              aliasName: $_aliasNameGenerator(
+                  db.talhoesLocal.id, db.safrasLocal.talhaoId));
+
+  $$SafrasLocalTableProcessedTableManager get safrasLocalRefs {
+    final manager = $$SafrasLocalTableTableManager($_db, $_db.safrasLocal)
+        .filter((f) => f.talhaoId.id($_item.id));
+
+    final cache = $_typedResult.readTableOrNull(_safrasLocalRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
   static MultiTypedResultKey<$EventosManejosLocalTable,
       List<EventosManejosLocalData>> _eventosManejosLocalRefsTable(
           _$DeFuloDatabase db) =>
@@ -5579,6 +6240,27 @@ class $$TalhoesLocalTableFilterComposer
                   $removeJoinBuilderFromRootComposer,
             ));
     return composer;
+  }
+
+  Expression<bool> safrasLocalRefs(
+      Expression<bool> Function($$SafrasLocalTableFilterComposer f) f) {
+    final $$SafrasLocalTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.safrasLocal,
+        getReferencedColumn: (t) => t.talhaoId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SafrasLocalTableFilterComposer(
+              $db: $db,
+              $table: $db.safrasLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
   }
 
   Expression<bool> eventosManejosLocalRefs(
@@ -5745,6 +6427,27 @@ class $$TalhoesLocalTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> safrasLocalRefs<T extends Object>(
+      Expression<T> Function($$SafrasLocalTableAnnotationComposer a) f) {
+    final $$SafrasLocalTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.safrasLocal,
+        getReferencedColumn: (t) => t.talhaoId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SafrasLocalTableAnnotationComposer(
+              $db: $db,
+              $table: $db.safrasLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
   Expression<T> eventosManejosLocalRefs<T extends Object>(
       Expression<T> Function($$EventosManejosLocalTableAnnotationComposer a)
           f) {
@@ -5805,6 +6508,7 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
     TalhoesLocalData,
     PrefetchHooks Function(
         {bool fazendaId,
+        bool safrasLocalRefs,
         bool eventosManejosLocalRefs,
         bool inspecoesCampoLocalRefs})> {
   $$TalhoesLocalTableTableManager(_$DeFuloDatabase db, $TalhoesLocalTable table)
@@ -5877,11 +6581,13 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
               .toList(),
           prefetchHooksCallback: (
               {fazendaId = false,
+              safrasLocalRefs = false,
               eventosManejosLocalRefs = false,
               inspecoesCampoLocalRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
+                if (safrasLocalRefs) db.safrasLocal,
                 if (eventosManejosLocalRefs) db.eventosManejosLocal,
                 if (inspecoesCampoLocalRefs) db.inspecoesCampoLocal
               ],
@@ -5913,6 +6619,18 @@ class $$TalhoesLocalTableTableManager extends RootTableManager<
               },
               getPrefetchedDataCallback: (items) async {
                 return [
+                  if (safrasLocalRefs)
+                    await $_getPrefetchedData(
+                        currentTable: table,
+                        referencedTable: $$TalhoesLocalTableReferences
+                            ._safrasLocalRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$TalhoesLocalTableReferences(db, table, p0)
+                                .safrasLocalRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.talhaoId == item.id),
+                        typedResults: items),
                   if (eventosManejosLocalRefs)
                     await $_getPrefetchedData(
                         currentTable: table,
@@ -5957,8 +6675,352 @@ typedef $$TalhoesLocalTableProcessedTableManager = ProcessedTableManager<
     TalhoesLocalData,
     PrefetchHooks Function(
         {bool fazendaId,
+        bool safrasLocalRefs,
         bool eventosManejosLocalRefs,
         bool inspecoesCampoLocalRefs})>;
+typedef $$SafrasLocalTableCreateCompanionBuilder = SafrasLocalCompanion
+    Function({
+  Value<int> id,
+  required int talhaoId,
+  required String cultura,
+  Value<String?> cultivar,
+  required String dataPlantio,
+  Value<String?> encerradaEm,
+  required double areaHa,
+  Value<double?> producaoKg,
+  required String createdAt,
+  required String updatedAt,
+});
+typedef $$SafrasLocalTableUpdateCompanionBuilder = SafrasLocalCompanion
+    Function({
+  Value<int> id,
+  Value<int> talhaoId,
+  Value<String> cultura,
+  Value<String?> cultivar,
+  Value<String> dataPlantio,
+  Value<String?> encerradaEm,
+  Value<double> areaHa,
+  Value<double?> producaoKg,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+});
+
+final class $$SafrasLocalTableReferences extends BaseReferences<
+    _$DeFuloDatabase, $SafrasLocalTable, SafrasLocalData> {
+  $$SafrasLocalTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TalhoesLocalTable _talhaoIdTable(_$DeFuloDatabase db) =>
+      db.talhoesLocal.createAlias(
+          $_aliasNameGenerator(db.safrasLocal.talhaoId, db.talhoesLocal.id));
+
+  $$TalhoesLocalTableProcessedTableManager? get talhaoId {
+    if ($_item.talhaoId == null) return null;
+    final manager = $$TalhoesLocalTableTableManager($_db, $_db.talhoesLocal)
+        .filter((f) => f.id($_item.talhaoId!));
+    final item = $_typedResult.readTableOrNull(_talhaoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$SafrasLocalTableFilterComposer
+    extends Composer<_$DeFuloDatabase, $SafrasLocalTable> {
+  $$SafrasLocalTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cultura => $composableBuilder(
+      column: $table.cultura, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cultivar => $composableBuilder(
+      column: $table.cultivar, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get dataPlantio => $composableBuilder(
+      column: $table.dataPlantio, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get encerradaEm => $composableBuilder(
+      column: $table.encerradaEm, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get areaHa => $composableBuilder(
+      column: $table.areaHa, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get producaoKg => $composableBuilder(
+      column: $table.producaoKg, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$TalhoesLocalTableFilterComposer get talhaoId {
+    final $$TalhoesLocalTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.talhaoId,
+        referencedTable: $db.talhoesLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TalhoesLocalTableFilterComposer(
+              $db: $db,
+              $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$SafrasLocalTableOrderingComposer
+    extends Composer<_$DeFuloDatabase, $SafrasLocalTable> {
+  $$SafrasLocalTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cultura => $composableBuilder(
+      column: $table.cultura, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cultivar => $composableBuilder(
+      column: $table.cultivar, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get dataPlantio => $composableBuilder(
+      column: $table.dataPlantio, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get encerradaEm => $composableBuilder(
+      column: $table.encerradaEm, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get areaHa => $composableBuilder(
+      column: $table.areaHa, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get producaoKg => $composableBuilder(
+      column: $table.producaoKg, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$TalhoesLocalTableOrderingComposer get talhaoId {
+    final $$TalhoesLocalTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.talhaoId,
+        referencedTable: $db.talhoesLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TalhoesLocalTableOrderingComposer(
+              $db: $db,
+              $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$SafrasLocalTableAnnotationComposer
+    extends Composer<_$DeFuloDatabase, $SafrasLocalTable> {
+  $$SafrasLocalTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get cultura =>
+      $composableBuilder(column: $table.cultura, builder: (column) => column);
+
+  GeneratedColumn<String> get cultivar =>
+      $composableBuilder(column: $table.cultivar, builder: (column) => column);
+
+  GeneratedColumn<String> get dataPlantio => $composableBuilder(
+      column: $table.dataPlantio, builder: (column) => column);
+
+  GeneratedColumn<String> get encerradaEm => $composableBuilder(
+      column: $table.encerradaEm, builder: (column) => column);
+
+  GeneratedColumn<double> get areaHa =>
+      $composableBuilder(column: $table.areaHa, builder: (column) => column);
+
+  GeneratedColumn<double> get producaoKg => $composableBuilder(
+      column: $table.producaoKg, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$TalhoesLocalTableAnnotationComposer get talhaoId {
+    final $$TalhoesLocalTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.talhaoId,
+        referencedTable: $db.talhoesLocal,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TalhoesLocalTableAnnotationComposer(
+              $db: $db,
+              $table: $db.talhoesLocal,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$SafrasLocalTableTableManager extends RootTableManager<
+    _$DeFuloDatabase,
+    $SafrasLocalTable,
+    SafrasLocalData,
+    $$SafrasLocalTableFilterComposer,
+    $$SafrasLocalTableOrderingComposer,
+    $$SafrasLocalTableAnnotationComposer,
+    $$SafrasLocalTableCreateCompanionBuilder,
+    $$SafrasLocalTableUpdateCompanionBuilder,
+    (SafrasLocalData, $$SafrasLocalTableReferences),
+    SafrasLocalData,
+    PrefetchHooks Function({bool talhaoId})> {
+  $$SafrasLocalTableTableManager(_$DeFuloDatabase db, $SafrasLocalTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SafrasLocalTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SafrasLocalTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SafrasLocalTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> talhaoId = const Value.absent(),
+            Value<String> cultura = const Value.absent(),
+            Value<String?> cultivar = const Value.absent(),
+            Value<String> dataPlantio = const Value.absent(),
+            Value<String?> encerradaEm = const Value.absent(),
+            Value<double> areaHa = const Value.absent(),
+            Value<double?> producaoKg = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
+            Value<String> updatedAt = const Value.absent(),
+          }) =>
+              SafrasLocalCompanion(
+            id: id,
+            talhaoId: talhaoId,
+            cultura: cultura,
+            cultivar: cultivar,
+            dataPlantio: dataPlantio,
+            encerradaEm: encerradaEm,
+            areaHa: areaHa,
+            producaoKg: producaoKg,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int talhaoId,
+            required String cultura,
+            Value<String?> cultivar = const Value.absent(),
+            required String dataPlantio,
+            Value<String?> encerradaEm = const Value.absent(),
+            required double areaHa,
+            Value<double?> producaoKg = const Value.absent(),
+            required String createdAt,
+            required String updatedAt,
+          }) =>
+              SafrasLocalCompanion.insert(
+            id: id,
+            talhaoId: talhaoId,
+            cultura: cultura,
+            cultivar: cultivar,
+            dataPlantio: dataPlantio,
+            encerradaEm: encerradaEm,
+            areaHa: areaHa,
+            producaoKg: producaoKg,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$SafrasLocalTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({talhaoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (talhaoId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.talhaoId,
+                    referencedTable:
+                        $$SafrasLocalTableReferences._talhaoIdTable(db),
+                    referencedColumn:
+                        $$SafrasLocalTableReferences._talhaoIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$SafrasLocalTableProcessedTableManager = ProcessedTableManager<
+    _$DeFuloDatabase,
+    $SafrasLocalTable,
+    SafrasLocalData,
+    $$SafrasLocalTableFilterComposer,
+    $$SafrasLocalTableOrderingComposer,
+    $$SafrasLocalTableAnnotationComposer,
+    $$SafrasLocalTableCreateCompanionBuilder,
+    $$SafrasLocalTableUpdateCompanionBuilder,
+    (SafrasLocalData, $$SafrasLocalTableReferences),
+    SafrasLocalData,
+    PrefetchHooks Function({bool talhaoId})>;
 typedef $$EventosManejosLocalTableCreateCompanionBuilder
     = EventosManejosLocalCompanion Function({
   Value<int> id,
@@ -5969,6 +7031,8 @@ typedef $$EventosManejosLocalTableCreateCompanionBuilder
   Value<String?> dados,
   Value<String> status,
   Value<String?> responsavel,
+  Value<double?> custo,
+  Value<int?> safraId,
   Value<String?> fotoUrl,
   required String createdAt,
   required String updatedAt,
@@ -5983,6 +7047,8 @@ typedef $$EventosManejosLocalTableUpdateCompanionBuilder
   Value<String?> dados,
   Value<String> status,
   Value<String?> responsavel,
+  Value<double?> custo,
+  Value<int?> safraId,
   Value<String?> fotoUrl,
   Value<String> createdAt,
   Value<String> updatedAt,
@@ -6037,6 +7103,12 @@ class $$EventosManejosLocalTableFilterComposer
 
   ColumnFilters<String> get responsavel => $composableBuilder(
       column: $table.responsavel, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get custo => $composableBuilder(
+      column: $table.custo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get safraId => $composableBuilder(
+      column: $table.safraId, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get fotoUrl => $composableBuilder(
       column: $table.fotoUrl, builder: (column) => ColumnFilters(column));
@@ -6098,6 +7170,12 @@ class $$EventosManejosLocalTableOrderingComposer
   ColumnOrderings<String> get responsavel => $composableBuilder(
       column: $table.responsavel, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<double> get custo => $composableBuilder(
+      column: $table.custo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get safraId => $composableBuilder(
+      column: $table.safraId, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get fotoUrl => $composableBuilder(
       column: $table.fotoUrl, builder: (column) => ColumnOrderings(column));
 
@@ -6157,6 +7235,12 @@ class $$EventosManejosLocalTableAnnotationComposer
 
   GeneratedColumn<String> get responsavel => $composableBuilder(
       column: $table.responsavel, builder: (column) => column);
+
+  GeneratedColumn<double> get custo =>
+      $composableBuilder(column: $table.custo, builder: (column) => column);
+
+  GeneratedColumn<int> get safraId =>
+      $composableBuilder(column: $table.safraId, builder: (column) => column);
 
   GeneratedColumn<String> get fotoUrl =>
       $composableBuilder(column: $table.fotoUrl, builder: (column) => column);
@@ -6222,6 +7306,8 @@ class $$EventosManejosLocalTableTableManager extends RootTableManager<
             Value<String?> dados = const Value.absent(),
             Value<String> status = const Value.absent(),
             Value<String?> responsavel = const Value.absent(),
+            Value<double?> custo = const Value.absent(),
+            Value<int?> safraId = const Value.absent(),
             Value<String?> fotoUrl = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
@@ -6235,6 +7321,8 @@ class $$EventosManejosLocalTableTableManager extends RootTableManager<
             dados: dados,
             status: status,
             responsavel: responsavel,
+            custo: custo,
+            safraId: safraId,
             fotoUrl: fotoUrl,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -6248,6 +7336,8 @@ class $$EventosManejosLocalTableTableManager extends RootTableManager<
             Value<String?> dados = const Value.absent(),
             Value<String> status = const Value.absent(),
             Value<String?> responsavel = const Value.absent(),
+            Value<double?> custo = const Value.absent(),
+            Value<int?> safraId = const Value.absent(),
             Value<String?> fotoUrl = const Value.absent(),
             required String createdAt,
             required String updatedAt,
@@ -6261,6 +7351,8 @@ class $$EventosManejosLocalTableTableManager extends RootTableManager<
             dados: dados,
             status: status,
             responsavel: responsavel,
+            custo: custo,
+            safraId: safraId,
             fotoUrl: fotoUrl,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -6339,6 +7431,7 @@ typedef $$InspecoesCampoLocalTableCreateCompanionBuilder
   Value<String?> fotoPathLocal,
   Value<String?> fotoUrl,
   Value<String?> amostragens,
+  Value<int?> safraId,
   Value<String?> responsavelNome,
   Value<String?> responsavelCrea,
   required String createdAt,
@@ -6361,6 +7454,7 @@ typedef $$InspecoesCampoLocalTableUpdateCompanionBuilder
   Value<String?> fotoPathLocal,
   Value<String?> fotoUrl,
   Value<String?> amostragens,
+  Value<int?> safraId,
   Value<String?> responsavelNome,
   Value<String?> responsavelCrea,
   Value<String> createdAt,
@@ -6452,6 +7546,9 @@ class $$InspecoesCampoLocalTableFilterComposer
 
   ColumnFilters<String> get amostragens => $composableBuilder(
       column: $table.amostragens, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get safraId => $composableBuilder(
+      column: $table.safraId, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get responsavelNome => $composableBuilder(
       column: $table.responsavelNome,
@@ -6561,6 +7658,9 @@ class $$InspecoesCampoLocalTableOrderingComposer
   ColumnOrderings<String> get amostragens => $composableBuilder(
       column: $table.amostragens, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<int> get safraId => $composableBuilder(
+      column: $table.safraId, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get responsavelNome => $composableBuilder(
       column: $table.responsavelNome,
       builder: (column) => ColumnOrderings(column));
@@ -6664,6 +7764,9 @@ class $$InspecoesCampoLocalTableAnnotationComposer
   GeneratedColumn<String> get amostragens => $composableBuilder(
       column: $table.amostragens, builder: (column) => column);
 
+  GeneratedColumn<int> get safraId =>
+      $composableBuilder(column: $table.safraId, builder: (column) => column);
+
   GeneratedColumn<String> get responsavelNome => $composableBuilder(
       column: $table.responsavelNome, builder: (column) => column);
 
@@ -6758,6 +7861,7 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             Value<String?> fotoPathLocal = const Value.absent(),
             Value<String?> fotoUrl = const Value.absent(),
             Value<String?> amostragens = const Value.absent(),
+            Value<int?> safraId = const Value.absent(),
             Value<String?> responsavelNome = const Value.absent(),
             Value<String?> responsavelCrea = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
@@ -6779,6 +7883,7 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             fotoPathLocal: fotoPathLocal,
             fotoUrl: fotoUrl,
             amostragens: amostragens,
+            safraId: safraId,
             responsavelNome: responsavelNome,
             responsavelCrea: responsavelCrea,
             createdAt: createdAt,
@@ -6800,6 +7905,7 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             Value<String?> fotoPathLocal = const Value.absent(),
             Value<String?> fotoUrl = const Value.absent(),
             Value<String?> amostragens = const Value.absent(),
+            Value<int?> safraId = const Value.absent(),
             Value<String?> responsavelNome = const Value.absent(),
             Value<String?> responsavelCrea = const Value.absent(),
             required String createdAt,
@@ -6821,6 +7927,7 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             fotoPathLocal: fotoPathLocal,
             fotoUrl: fotoUrl,
             amostragens: amostragens,
+            safraId: safraId,
             responsavelNome: responsavelNome,
             responsavelCrea: responsavelCrea,
             createdAt: createdAt,
@@ -7743,6 +8850,8 @@ class $DeFuloDatabaseManager {
       $$FazendasLocalTableTableManager(_db, _db.fazendasLocal);
   $$TalhoesLocalTableTableManager get talhoesLocal =>
       $$TalhoesLocalTableTableManager(_db, _db.talhoesLocal);
+  $$SafrasLocalTableTableManager get safrasLocal =>
+      $$SafrasLocalTableTableManager(_db, _db.safrasLocal);
   $$EventosManejosLocalTableTableManager get eventosManejosLocal =>
       $$EventosManejosLocalTableTableManager(_db, _db.eventosManejosLocal);
   $$InspecoesCampoLocalTableTableManager get inspecoesCampoLocal =>

@@ -49,6 +49,25 @@ class TalhoesLocal extends Table {
   TextColumn get updatedAt => text()();
 }
 
+/// Safras de cada talhão; no máximo uma aberta por vez.
+/// Espelha [SafraLocal] (features/safra/model/safra.dart).
+class SafrasLocal extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get talhaoId =>
+      integer().customConstraint('REFERENCES talhoes_local(id)')();
+  TextColumn get cultura => text()();
+  TextColumn get cultivar => text().nullable()();
+
+  /// Dias no formato AAAA-MM-DD, sem hora nem fuso.
+  TextColumn get dataPlantio => text()();
+  TextColumn get encerradaEm => text().nullable()();
+
+  RealColumn get areaHa => real()();
+  RealColumn get producaoKg => real().nullable()();
+  TextColumn get createdAt => text()();
+  TextColumn get updatedAt => text()();
+}
+
 /// Tabela local de Eventos de Manejo.
 /// Espelha [EventoLocal] (features/evento/model/evento_repository.dart).
 class EventosManejosLocal extends Table {
@@ -63,6 +82,12 @@ class EventosManejosLocal extends Table {
       text().nullable()(); // JSON com dados específicos do evento
   TextColumn get status => text().withDefault(const Constant('PENDENTE'))();
   TextColumn get responsavel => text().nullable()();
+
+  /// Gasto total, em reais.
+  RealColumn get custo => real().nullable()();
+
+  /// Null se foi registrado sem safra aberta.
+  IntColumn get safraId => integer().nullable()();
   TextColumn get fotoUrl => text().nullable()();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
@@ -135,6 +160,9 @@ class InspecoesCampoLocal extends Table {
 
   /// Contagens por praga, em JSON; null se não houve amostragem.
   TextColumn get amostragens => text().nullable()();
+
+  /// Null se foi registrado sem safra aberta.
+  IntColumn get safraId => integer().nullable()();
 
   /// Engenheiro que assina o laudo, como o servidor informou.
   TextColumn get responsavelNome => text().nullable()();

@@ -8,6 +8,7 @@ import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/model/pdf_do_laudo.dart';
 import 'package:defulo/features/inspecao/providers/inspecao_providers.dart';
 import 'package:defulo/features/inspecao/widgets/campos_da_amostragem.dart';
+import 'package:defulo/features/safra/providers/safra_providers.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/shared/dialogos.dart';
 import 'package:defulo/shared/formatos.dart';
@@ -72,10 +73,14 @@ class _LaudoScreenState extends ConsumerState<LaudoScreen> {
       final talhao = await ref.read(talhaoPorIdProvider(laudo.talhaoId).future);
       final fazenda =
           await ref.read(fazendaPorIdProvider(laudo.fazendaId).future);
+      final safra = laudo.safraId == null
+          ? null
+          : await ref.read(safraPorIdProvider(laudo.safraId!).future);
       final pdf = await pdfDoLaudo(
         laudo: laudo,
         talhao: talhao,
         fazenda: fazenda,
+        safra: safra,
         foto: foto,
         arquivos: rootBundle,
       );
@@ -122,6 +127,9 @@ class _LaudoScreenState extends ConsumerState<LaudoScreen> {
     final talhao = ref.watch(talhaoPorIdProvider(laudo.talhaoId)).valueOrNull;
     final fazenda =
         ref.watch(fazendaPorIdProvider(laudo.fazendaId)).valueOrNull;
+    final safra = laudo.safraId == null
+        ? null
+        : ref.watch(safraPorIdProvider(laudo.safraId!)).valueOrNull;
     final pragas = laudo.pragasDetectadas;
     final impedimento = _impedimento(laudo);
 
@@ -139,7 +147,11 @@ class _LaudoScreenState extends ConsumerState<LaudoScreen> {
                     ('Data', Formatos.dataHora(laudo.data), Icons.event),
                     ('Fazenda', fazenda?.nome, Icons.home_work_outlined),
                     ('Talhão', talhao?.nome, Icons.grid_on),
-                    ('Cultura', talhao?.culturaAtual, Icons.grass),
+                    (
+                      'Cultura',
+                      safra?.culturaComCultivar ?? talhao?.culturaAtual,
+                      Icons.grass
+                    ),
                     ('Coordenadas', laudo.coordenadas, Icons.my_location),
                     ('Estágio fenológico', laudo.estagio.label, Icons.spa),
                     ('Infestação', laudo.nivel.label, Icons.warning_amber),

@@ -16,6 +16,7 @@ class FilaDeSincronizacao extends ConsumerWidget {
   static String _nomeDoTipo(final String tipo) => switch (tipo.toUpperCase()) {
         'FAZENDA' => 'Fazenda',
         'TALHAO' => 'Talhão',
+        'SAFRA' => 'Safra',
         'EVENTO' => 'Evento',
         _ => 'Laudo',
       };

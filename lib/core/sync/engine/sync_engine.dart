@@ -344,6 +344,19 @@ class SyncEngine {
       payload[campo] = idRemoto;
     }
 
+    final safraId = payload['safraId'] as int?;
+    if (safraId != null) {
+      final safra = await (_db.select(_db.safrasLocal)
+            ..where((t) => t.id.equals(safraId)))
+          .getSingleOrNull();
+      final idRemoto = await _db.idRemotoDe('SAFRA', safraId);
+      if (safra != null && idRemoto == null) {
+        throw StateError('A safra deste registro ainda não foi enviada.');
+      }
+      // Null se ela foi excluída depois: o servidor escolhe a que está aberta.
+      payload['safraId'] = idRemoto;
+    }
+
     // A foto só vira texto aqui: guardada na fila, ela pesaria no banco.
     final foto = payload.remove('fotoPathLocal') as String?;
     if (foto != null) {
@@ -664,6 +677,8 @@ class SyncEngine {
       case 'TALHAO':
         await (_db.delete(_db.talhoesLocal)..where((t) => t.id.equals(id)))
             .go();
+      case 'SAFRA':
+        await _db.excluirSafraLocal(id);
       case 'EVENTO':
         await (_db.delete(_db.eventosManejosLocal)
               ..where((t) => t.id.equals(id)))
@@ -695,6 +710,9 @@ class SyncEngine {
       }
       return local;
     }
+
+    Future<Value<int?>> safra() async =>
+        Value(d['safraId'] == null ? null : await pai('SAFRA', 'safraId'));
 
     switch (tipo) {
       case 'FAZENDA':
@@ -739,6 +757,26 @@ class SyncEngine {
             .write(linha);
         return id;
 
+      case 'SAFRA':
+        final linha = SafrasLocalCompanion(
+          talhaoId: Value(await pai('TALHAO', 'talhaoId')),
+          cultura: Value(d['cultura'] as String),
+          cultivar: Value(d['cultivar'] as String?),
+          dataPlantio: Value(d['dataPlantio'] as String),
+          areaHa: Value((d['areaHa'] as num).toDouble()),
+          encerradaEm: Value(d['encerradaEm'] as String?),
+          producaoKg: Value((d['producaoKg'] as num?)?.toDouble()),
+          updatedAt: Value(agora),
+        );
+        if (id == null) {
+          return _db
+              .into(_db.safrasLocal)
+              .insert(linha.copyWith(createdAt: Value(criadoEm)));
+        }
+        await (_db.update(_db.safrasLocal)..where((t) => t.id.equals(id)))
+            .write(linha);
+        return id;
+
       case 'EVENTO':
         final linha = EventosManejosLocalCompanion(
           talhaoId: Value(await pai('TALHAO', 'talhaoId')),
@@ -755,6 +793,8 @@ class SyncEngine {
             final nome => Value(nome),
           },
           dados: Value.absentIfNull(_dadosDoEvento(d)),
+          custo: Value((d['custo'] as num?)?.toDouble()),
+          safraId: await safra(),
           updatedAt: Value(agora),
         );
         if (id == null) {
@@ -790,6 +830,7 @@ class SyncEngine {
               Value(jsonEncode(lista)),
             _ => const Value.absent(),
           },
+          safraId: await safra(),
           responsavelNome: Value.absentIfNull(d['responsavelNome'] as String?),
           responsavelCrea: Value(d['responsavelCrea'] as String?),
           statusSync: const Value('SYNCED'),
