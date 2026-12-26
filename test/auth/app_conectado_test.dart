@@ -1,3 +1,4 @@
+import 'package:defulo/app.dart';
 import 'package:defulo/core/connectivity/connectivity_providers.dart';
 import 'package:defulo/core/database/database.dart';
 import 'package:defulo/core/providers/database_provider.dart';
@@ -5,8 +6,8 @@ import 'package:defulo/core/services/api_client.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/services/sessao.dart';
 import 'package:defulo/features/auth/screens/login_screen.dart';
+import 'package:defulo/features/inicio/screens/main_tab_screen.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
-import 'package:defulo/main.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -36,8 +37,10 @@ void main() {
         return db;
       }),
     ]);
-    container.read(dioProvider).httpClientAdapter = ServidorFalso((_) =>
-        (200, {'items': <Object>[], 'serverTimestamp': '2026-03-10T12:00:00Z'}));
+    container.read(dioProvider).httpClientAdapter = ServidorFalso((_) => (
+          200,
+          {'items': <Object>[], 'serverTimestamp': '2026-03-10T12:00:00Z'}
+        ));
     await tester.pumpWidget(
         UncontrolledProviderScope(container: container, child: app));
     await tester.pumpAndSettle();
@@ -51,13 +54,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('sessão expirada leva ao login e volta ao painel', (tester) async {
-    final vencida =
-        sessao(token: jwt(validade: const Duration(minutes: -5)));
+  testWidgets('sessão expirada leva ao login e volta ao painel',
+      (tester) async {
+    final vencida = sessao(token: jwt(validade: const Duration(minutes: -5)));
     final servidor = ServidorFalso((o) => o.path.endsWith('/login')
         ? (200, sessao().toJson())
         : (401, {'mensagem': 'Sua sessão expirou.'}));
-    final app = await abrir(tester, cofre: CofreFalso(vencida), servidor: servidor);
+    final app =
+        await abrir(tester, cofre: CofreFalso(vencida), servidor: servidor);
 
     expect(find.byType(MainTabScreen), findsOneWidget);
     await tester.tap(find.textContaining('Sua sessão expirou'));
@@ -77,7 +81,8 @@ void main() {
   testWidgets('sair pelo perfil aberto sobre o painel mostra o login',
       (tester) async {
     final app = await abrir(tester,
-        cofre: CofreFalso(sessao()), servidor: ServidorFalso((_) => (204, null)));
+        cofre: CofreFalso(sessao()),
+        servidor: ServidorFalso((_) => (204, null)));
     await tester.tap(find.byIcon(Icons.person_outlined).first);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Sair da Conta'));
@@ -96,12 +101,14 @@ void main() {
           cofre: CofreFalso(Sessao(
             token: base.token,
             refreshToken: base.refreshToken,
-            usuario: Usuario(id: 77, nome: 'Ana', email: 'a@b.c', perfil: perfil),
+            usuario:
+                Usuario(id: 77, nome: 'Ana', email: 'a@b.c', perfil: perfil),
           )),
           servidor: ServidorFalso((_) => (200, {})));
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-      navigator.push(MaterialPageRoute<void>(
-          builder: (_) => const InspecaoFormScreen()));
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const InspecaoFormScreen()));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Só engenheiros'),

@@ -1,9 +1,10 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/repository/exclusao_recusada.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/database/database.dart';
-import '../../../core/repository/exclusao_recusada.dart';
 
 // ============================================================================
 // MODELO DE DOMÍNIO — TalhaoLocal
@@ -46,8 +47,9 @@ class TalhaoLocal {
         status: row.status,
         umidadeSolo: row.umidadeSolo,
         temperatura: row.temperatura,
-        dataUltimoEvento:
-            row.dataUltimoEvento != null ? DateTime.parse(row.dataUltimoEvento!) : null,
+        dataUltimoEvento: row.dataUltimoEvento != null
+            ? DateTime.parse(row.dataUltimoEvento!)
+            : null,
         createdAt: DateTime.parse(row.createdAt),
         updatedAt: DateTime.parse(row.updatedAt),
       );
@@ -80,11 +82,11 @@ class TalhaoRepository {
         .map((rows) => rows.map(TalhaoLocal.fromRow).toList());
   }
 
-  Future<TalhaoLocal?> buscarPorId(int id) async {
-    final row = await (_db.select(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
-        .getSingleOrNull();
-    return row == null ? null : TalhaoLocal.fromRow(row);
-  }
+  /// Acompanha um talhão; emite null se ele não existe ou foi excluído.
+  Stream<TalhaoLocal?> watchPorId(int id) =>
+      (_db.select(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : TalhaoLocal.fromRow(row));
 
   /// Salva (cria ou atualiza) um talhão e enfileira para sync em transação.
   Future<int> salvar(TalhaoLocal talhao) async {
@@ -116,7 +118,8 @@ class TalhaoRepository {
         payload = {
           'localDbId': localId,
           'fazendaId': talhao.fazendaId,
-          'numero': talhao.nome, // Mapeado no backend como numero/nome do talhão
+          'numero':
+              talhao.nome, // Mapeado no backend como numero/nome do talhão
           'area': talhao.area,
           'cultura': talhao.culturaAtual,
           'createdAt': agora,
@@ -124,7 +127,9 @@ class TalhaoRepository {
       } else {
         operation = 'UPDATE';
         localId = talhao.id!;
-        await (_db.update(_db.talhoesLocal)..where((tbl) => tbl.id.equals(localId))).write(
+        await (_db.update(_db.talhoesLocal)
+              ..where((tbl) => tbl.id.equals(localId)))
+            .write(
           TalhoesLocalCompanion(
             nome: Value(talhao.nome),
             area: Value(talhao.area),
@@ -189,7 +194,8 @@ class TalhaoRepository {
         throw const ExclusaoRecusada(
             'Este talhão tem laudos de inspeção e não pode ser excluído.');
       }
-      await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id))).go();
+      await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
+          .go();
 
       final payloadJson = jsonEncode({'id': id});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
@@ -209,4 +215,3 @@ class TalhaoRepository {
     });
   }
 }
-

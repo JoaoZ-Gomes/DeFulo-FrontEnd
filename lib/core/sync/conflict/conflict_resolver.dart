@@ -2,23 +2,23 @@ import 'package:logger/logger.dart';
 
 /// Enumeração das estratégias de resolução de conflito
 enum ConflictResolutionStrategy {
-  lastWriteWins,   // Mais recente (local vs remoto) vence
-  serverWins,      // Servidor sempre prevalece
-  clientWins,      // Cliente sempre prevalece
-  manualMerge,     // Apresentar ao usuário para decisão
+  lastWriteWins, // Mais recente (local vs remoto) vence
+  serverWins, // Servidor sempre prevalece
+  clientWins, // Cliente sempre prevalece
+  manualMerge, // Apresentar ao usuário para decisão
 }
 
 /// Classe abstrata para estratégias de resolução
 abstract class IConflictResolver {
   /// Resolver um conflito e retornar o dado final
-  /// 
+  ///
   /// [localData] - Dados locais
   /// [remoteData] - Dados remotos
   /// [localVersion] - Versão local
   /// [remoteVersion] - Versão remota
   /// [localUpdatedAt] - Timestamp de atualização local
   /// [remoteUpdatedAt] - Timestamp de atualização remoto
-  /// 
+  ///
   /// Retorna: Map com dado resolvido e metadados da decisão
   Future<ConflictResolutionResult> resolve({
     required Map<String, dynamic> localData,
@@ -38,16 +38,16 @@ abstract class IConflictResolver {
 class ConflictResolutionResult {
   /// Dado resolvido (qual versão venceu)
   final Map<String, dynamic> resolvedData;
-  
+
   /// ID da versão vencedora ('local' ou 'remote')
   final String winner;
-  
+
   /// Versão final após resolução
   final int finalVersion;
-  
+
   /// Descrição da decisão (para audit log)
   final String reason;
-  
+
   /// Dados descartados (para possível undo)
   final Map<String, dynamic> discardedData;
 
@@ -84,7 +84,7 @@ class LastWriteWinsResolver implements IConflictResolver {
     final remoteTime = DateTime.parse(remoteUpdatedAt);
 
     final isLocalNewer = localTime.isAfter(remoteTime);
-    
+
     if (isLocalNewer) {
       _logger.i(
         '🔄 Conflito resolvido (Last Write Wins): LOCAL vence '
@@ -134,7 +134,7 @@ class ServerWinsResolver implements IConflictResolver {
     required String entityType,
   }) async {
     _logger.i('🔄 Conflito resolvido (Server Wins): REMOTO sempre vence');
-    
+
     return ConflictResolutionResult(
       resolvedData: remoteData,
       winner: 'remote',
@@ -169,7 +169,7 @@ class ClientWinsResolver implements IConflictResolver {
       '⚠️ Conflito resolvido (Client Wins): LOCAL sempre vence '
       '(usar com cautela!)',
     );
-    
+
     return ConflictResolutionResult(
       resolvedData: localData,
       winner: 'local',
@@ -201,7 +201,7 @@ class ManualMergeResolver implements IConflictResolver {
     required String entityType,
   }) async {
     _logger.i('⏳ Conflito detectado - Aguardando decisão manual do usuário');
-    
+
     // Em produção, isso seria apresentado na UI
     // Por enquanto, usar Last Write Wins como fallback
     final resolver = LastWriteWinsResolver();
@@ -224,7 +224,7 @@ class ManualMergeResolver implements IConflictResolver {
     final conflicts = <String, ConflictingField>{};
 
     final allKeys = {...localData.keys, ...remoteData.keys};
-    
+
     for (final key in allKeys) {
       final localValue = localData[key];
       final remoteValue = remoteData[key];
@@ -275,7 +275,8 @@ class ConflictResolverFactory {
   }
 
   /// Criar resolver baseado na estratégia
-  static IConflictResolver _createResolver(ConflictResolutionStrategy strategy) {
+  static IConflictResolver _createResolver(
+      ConflictResolutionStrategy strategy) {
     return switch (strategy) {
       ConflictResolutionStrategy.lastWriteWins => LastWriteWinsResolver(),
       ConflictResolutionStrategy.serverWins => ServerWinsResolver(),

@@ -25,7 +25,7 @@ configure a chave definitiva antes de publicar na loja.
 ## Verificações
 
 ```bash
-flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter analyze --no-fatal-infos
 flutter test
 ```
 

@@ -1,313 +1,101 @@
+import 'package:defulo/core/services/auth_service.dart';
+import 'package:defulo/features/evento/screens/novo_evento_screen.dart';
+import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
+import 'package:defulo/features/talhao/providers/talhao_providers.dart';
+import 'package:defulo/features/talhao/screens/novo_talhao_screen.dart';
+import 'package:defulo/features/talhao/screens/talhao_detail_screen.dart';
+import 'package:defulo/features/talhao/widgets/talhao_card.dart';
+import 'package:defulo/shared/dialogos.dart';
+import 'package:defulo/shared/navegacao.dart';
+import 'package:defulo/shared/sincronizar.dart';
+import 'package:defulo/shared/widgets/empty_state.dart';
+import 'package:defulo/shared/widgets/error_state.dart';
+import 'package:defulo/shared/widgets/lista_de_cards.dart';
+import 'package:defulo/shared/widgets/loading_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/common_widgets.dart';
-import '../../evento/screens/novo_evento_screen.dart';
-import '../../fazenda/model/fazenda_repository.dart';
-import '../../fazenda/providers/fazenda_providers.dart';
-import '../model/talhao_repository.dart';
-import '../providers/talhao_providers.dart';
-import 'novo_talhao_screen.dart';
-import 'talhao_detail_screen.dart';
 
-/// Tela de Talhões.
-///
-/// Se [fazendaId] for informado, mostra apenas os talhões daquela fazenda.
-/// Caso contrário, mostra todos os talhões cadastrados (aba principal).
-class TalhoesScreen extends ConsumerStatefulWidget {
+/// Talhões de uma fazenda ou, sem [fazendaId], de todas.
+class TalhoesScreen extends ConsumerWidget {
   final int? fazendaId;
 
-  const TalhoesScreen({Key? key, this.fazendaId}) : super(key: key);
+  const TalhoesScreen({super.key, this.fazendaId});
+
+  Future<void> _novoTalhao(
+      final BuildContext context, final WidgetRef ref) async {
+    final todas = await ref.read(todasFazendasProvider.future);
+    final fazendas = fazendaId == null
+        ? todas
+        : todas.where((fazenda) => fazenda.id == fazendaId).toList();
+    if (!context.mounted) return;
+    if (fazendas.isEmpty) {
+      mostrarAviso(context, 'Cadastre uma fazenda antes de criar um talhão.');
+      return;
+    }
+
+    final fazenda = fazendaId != null
+        ? fazendas.first
+        : await escolherEmLista(
+            context,
+            titulo: 'Selecione a fazenda',
+            itens: fazendas,
+            icone: Icons.location_city,
+            nome: (f) => f.nome,
+            detalhe: (f) => f.localizacao,
+          );
+    if (fazenda != null && context.mounted) {
+      await context.abrir(NovoTalhaoScreen(fazenda: fazenda));
+    }
+  }
 
   @override
-  ConsumerState<TalhoesScreen> createState() => _TalhoesScreenState();
-}
-
-class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
-  @override
-  Widget build(BuildContext context) {
-    final talhoesAsync = widget.fazendaId != null
-        ? ref.watch(talhoesPorFazendaProvider(widget.fazendaId!))
-        : ref.watch(todosTalhoesProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = fazendaId;
+    final talhoesProvider =
+        id == null ? todosTalhoesProvider : talhoesPorFazendaProvider(id);
+    final podeCadastrar =
+        ref.watch(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Talhões'),
-      ),
-      body: talhoesAsync.when(
-        loading: () => const LoadingState(message: 'Carregando talhões...'),
-        error: (e, _) => ErrorState(message: 'Não foi possível carregar os talhões.\n$e'),
-        data: (talhoes) {
-          if (talhoes.isEmpty) {
-            return EmptyState(
-              icon: Icons.grid_on_outlined,
-              title: 'Nenhum talhão cadastrado',
-              message: 'Cadastre um talhão para começar a monitorar a lavoura.',
-              actionLabel: 'Novo Talhão',
-              onAction: () => _abrirNovoTalhao(context),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              if (widget.fazendaId != null) {
-                ref.invalidate(talhoesPorFazendaProvider(widget.fazendaId!));
-              } else {
-                ref.invalidate(todosTalhoesProvider);
-              }
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: talhoes.length,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _buildTalhaoCard(context, talhoes[index]),
-              ),
+      appBar: AppBar(title: const Text('Talhões')),
+      body: ref.watch(talhoesProvider).when(
+            loading: () => const LoadingState(message: 'Carregando talhões...'),
+            error: (_, __) => ErrorState(
+              message: 'Não foi possível carregar os talhões.',
+              onRetry: () => ref.invalidate(talhoesProvider),
             ),
-          );
-        },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _abrirNovoTalhao(context),
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-
-  Future<void> _abrirNovoTalhao(BuildContext context) async {
-    if (widget.fazendaId != null) {
-      final fazenda = await ref.read(fazendaPorIdProvider(widget.fazendaId!).future);
-      if (fazenda != null && context.mounted) {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: fazenda)),
-        );
-      }
-      return;
-    }
-
-    final fazendas = await ref.read(todasFazendasProvider.future);
-    if (fazendas.isEmpty) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cadastre uma fazenda antes de criar um talhão.')),
-        );
-      }
-      return;
-    }
-
-    if (!context.mounted) return;
-    final selecionada = await showModalBottomSheet<FazendaLocal>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Selecione a fazenda', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            ),
-            ...fazendas.map(
-              (f) => ListTile(
-                leading: const Icon(Icons.location_city, color: AppTheme.primaryGreen),
-                title: Text(f.nome),
-                subtitle: Text(f.localizacao ?? ''),
-                onTap: () => Navigator.of(context).pop(f),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (selecionada != null && context.mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: selecionada)),
-      );
-    }
-  }
-
-  Widget _buildTalhaoCard(BuildContext context, TalhaoLocal talhao) {
-    final umidadeCritica = talhao.umidadeSolo != null && talhao.umidadeSolo! < 25;
-
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => TalhaoDetailScreen(talhaoId: talhao.id!)),
-        );
-      },
-      child: DeFuloCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Cabeçalho com status
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  talhao.nome,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textDark,
-                  ),
-                ),
-                StatusBadge(
-                  label: _getStatusLabel(talhao.status),
-                  backgroundColor: _getStatusColor(talhao.status).withOpacity(0.1),
-                  textColor: _getStatusColor(talhao.status),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Dados principais
-            Row(
-              children: [
-                Expanded(
-                  child: InfoTile(
-                    label: 'Área',
-                    value: '${talhao.area?.toStringAsFixed(1) ?? '0'} ha',
-                    icon: Icons.square_foot,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: InfoTile(
-                    label: 'Cultura',
-                    value: talhao.culturaAtual ?? '-',
-                    icon: Icons.agriculture,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Dados de sensor (com alerta se necessário)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: umidadeCritica
-                  ? AppTheme.alertRed.withOpacity(0.05)
-                  : AppTheme.backgroundWhite,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: umidadeCritica
-                    ? AppTheme.alertRed.withOpacity(0.2)
-                    : AppTheme.dividerGrey,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Umidade do Solo',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textLight,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              umidadeCritica
-                                ? Icons.warning_outlined
-                                : Icons.water_drop_outlined,
-                              color: umidadeCritica
-                                ? AppTheme.alertRed
-                                : AppTheme.successGreen,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${talhao.umidadeSolo?.toStringAsFixed(1) ?? '-'}%',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: umidadeCritica
-                                  ? AppTheme.alertRed
-                                  : AppTheme.textDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+            data: (talhoes) => talhoes.isEmpty
+                ? EmptyState(
+                    icon: Icons.grid_on_outlined,
+                    title: 'Nenhum talhão cadastrado',
+                    message: podeCadastrar
+                        ? 'Cadastre um talhão para começar a monitorar a '
+                            'lavoura.'
+                        : 'Os talhões a que você tem acesso aparecem aqui.',
+                    actionLabel: 'Novo Talhão',
+                    onAction:
+                        podeCadastrar ? () => _novoTalhao(context, ref) : null,
+                  )
+                : ListaDeCards(
+                    itens: talhoes,
+                    aoAtualizar: () => sincronizarAgora(context, ref),
+                    construir: (talhao) => TalhaoCard(
+                      talhao: talhao,
+                      aoAbrir: () => context
+                          .abrir(TalhaoDetailScreen(talhaoId: talhao.id!)),
+                      aoRegistrarEvento: () =>
+                          context.abrir(NovoEventoScreen(talhao: talhao)),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Temperatura',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textLight,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.thermostat_outlined,
-                              color: AppTheme.primaryGreen,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${talhao.temperatura?.toStringAsFixed(1) ?? '-'}°C',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.textDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Ações
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
-                  );
-                },
-                child: const Text('Registrar Evento'),
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+      floatingActionButton: podeCadastrar
+          ? FloatingActionButton(
+              heroTag: null,
+              tooltip: 'Novo talhão',
+              onPressed: () => _novoTalhao(context, ref),
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
-  }
-
-  String _getStatusLabel(String? status) {
-    return switch (status) {
-      'ATIVO' => 'Ativo',
-      'INATIVO' => 'Inativo',
-      'PREPARACAO' => 'Em Preparação',
-      _ => 'Desconhecido',
-    };
-  }
-
-  Color _getStatusColor(String? status) {
-    return switch (status) {
-      'ATIVO' => AppTheme.successGreen,
-      'INATIVO' => AppTheme.textLight,
-      'PREPARACAO' => AppTheme.accentAmber,
-      _ => AppTheme.textLight,
-    };
   }
 }

@@ -1,10 +1,11 @@
-import 'package:dio/dio.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:logger/logger.dart';
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
+
 /// Serviço de Conectividade com 3 camadas de verificação
-/// 
+///
 /// V1: Hardware - Verifica tipo de conexão (wifi/mobile/none)
 /// V2: Alcançabilidade - Faz ping no backend via GET /api/health
 /// V3: Qualidade - Mede latência do ping
@@ -45,7 +46,7 @@ class ConnectivityService {
   /// Inicializar o serviço e escutar mudanças de conectividade
   Future<void> initialize() async {
     _logger.i('🔌 Inicializando ConnectivityService');
-    
+
     // Verificação inicial
     await verificar();
     if (!_primeira.isCompleted) _primeira.complete();
@@ -100,9 +101,10 @@ class ConnectivityService {
     try {
       final connectivityResult = await Connectivity().checkConnectivity();
 
-      final isConnected = connectivityResult.contains(ConnectivityResult.wifi) ||
-          connectivityResult.contains(ConnectivityResult.mobile) ||
-          connectivityResult.contains(ConnectivityResult.ethernet);
+      final isConnected =
+          connectivityResult.contains(ConnectivityResult.wifi) ||
+              connectivityResult.contains(ConnectivityResult.mobile) ||
+              connectivityResult.contains(ConnectivityResult.ethernet);
 
       if (isConnected) {
         _logger.i('✅ V1 Hardware OK: $connectivityResult');
@@ -122,9 +124,9 @@ class ConnectivityService {
   Future<bool> _verifyServerReachability() async {
     try {
       final stopwatch = Stopwatch()..start();
-      
+
       final response = await _dio
-          .get(
+          .get<dynamic>(
             '$_baseUrl/api/health',
             options: Options(
               receiveTimeout: _healthCheckTimeout,
@@ -141,7 +143,8 @@ class ConnectivityService {
         _logger.i('✅ V2 Alcançabilidade OK: ${_latencyMs}ms');
         return true;
       } else {
-        _logger.w('⚠️ V2 Alcançabilidade FALHOU: Status ${response.statusCode}');
+        _logger
+            .w('⚠️ V2 Alcançabilidade FALHOU: Status ${response.statusCode}');
         return false;
       }
     } on TimeoutException {

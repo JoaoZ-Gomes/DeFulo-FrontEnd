@@ -1,6 +1,7 @@
+import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/features/talhao/model/talhao_repository.dart';
+import 'package:defulo/shared/formulario/formulario_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/providers/database_provider.dart';
-import '../model/talhao_repository.dart';
 
 // ============================================================================
 // PROVIDERS — Talhão
@@ -25,66 +26,18 @@ final todosTalhoesProvider = StreamProvider<List<TalhaoLocal>>((ref) async* {
 });
 
 /// Busca um talhão específico por id.
-final talhaoPorIdProvider = FutureProvider.family<TalhaoLocal?, int>((ref, id) async {
+final talhaoPorIdProvider =
+    StreamProvider.family<TalhaoLocal?, int>((ref, id) async* {
   final repo = await ref.watch(talhaoRepositoryProvider.future);
-  return repo.buscarPorId(id);
+  yield* repo.watchPorId(id);
 });
 
-// ---------------------------------------------------------------------------
-// StateNotifier — Formulário de Talhão (criar/editar)
-// ---------------------------------------------------------------------------
-
-class TalhaoFormState {
-  final bool isLoading;
-  final String? errorMessage;
-  final bool savedSuccessfully;
-
-  const TalhaoFormState({
-    this.isLoading = false,
-    this.errorMessage,
-    this.savedSuccessfully = false,
-  });
-
-  TalhaoFormState copyWith({
-    bool? isLoading,
-    String? errorMessage,
-    bool? savedSuccessfully,
-  }) {
-    return TalhaoFormState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      savedSuccessfully: savedSuccessfully ?? this.savedSuccessfully,
-    );
-  }
-}
-
-class TalhaoFormNotifier extends StateNotifier<TalhaoFormState> {
-  final TalhaoRepository _repository;
-
-  TalhaoFormNotifier(this._repository) : super(const TalhaoFormState());
-
-  Future<int?> salvar(TalhaoLocal talhao) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      final id = await _repository.salvar(talhao);
-      state = state.copyWith(isLoading: false, savedSuccessfully: true);
-      return id;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Não foi possível salvar o talhão. Tente novamente.',
-      );
-      return null;
-    }
-  }
-}
-
-final talhaoFormProvider =
-    StateNotifierProvider.autoDispose<TalhaoFormNotifier, TalhaoFormState>((ref) {
-  final repoAsync = ref.watch(talhaoRepositoryProvider);
-  return repoAsync.when(
-    data: (repo) => TalhaoFormNotifier(repo),
-    loading: () => throw StateError('Banco de dados ainda carregando. Aguarde.'),
-    error: (e, _) => throw StateError('Erro ao inicializar repositório: $e'),
-  );
-});
+/// Salvamento do formulário. Recriado a cada vez que a tela é aberta.
+final talhaoFormProvider = StateNotifierProvider.autoDispose<
+    FormularioNotifier<TalhaoLocal>, EstadoDoFormulario>(
+  (ref) => FormularioNotifier(
+    (item) async =>
+        (await ref.read(talhaoRepositoryProvider.future)).salvar(item),
+    'Não foi possível salvar o talhão. Tente novamente.',
+  ),
+);

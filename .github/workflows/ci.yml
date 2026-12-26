@@ -28,8 +28,10 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      # Só erros reprovam; avisos e infos antigos ainda existem no projeto.
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      # Erros e avisos reprovam. O único "info" conhecido é o fim do
+      # package:flutter/material.dart, que depende de um pacote novo.
+      - run: dart format --output=none --set-exit-if-changed $(git ls-files '*.dart' ':!*.g.dart')
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
   build-android:
@@ -48,4 +50,4 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug
+      - run: flutter build apk --release

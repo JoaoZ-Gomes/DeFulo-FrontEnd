@@ -1,7 +1,6 @@
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/services/auth_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../database/database.dart';
-import '../services/auth_service.dart';
 
 /// Banco local (Drift) da pessoa conectada, compartilhado por todas as features.
 ///

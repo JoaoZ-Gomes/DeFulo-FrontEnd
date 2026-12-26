@@ -1,6 +1,6 @@
+import 'package:defulo/app.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/features/auth/screens/login_screen.dart';
-import 'package:defulo/main.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../apoio.dart';
 
 void main() {
-  testWidgets('erro de login aparece e mantém o que foi digitado', (tester) async {
-    final servidor = ServidorFalso((_) => (401, {'mensagem': 'Email ou senha incorretos.'}));
+  testWidgets('erro de login aparece e mantém o que foi digitado',
+      (tester) async {
+    final servidor =
+        ServidorFalso((_) => (401, {'mensagem': 'Email ou senha incorretos.'}));
     await tester.pumpWidget(ProviderScope(
       overrides: [
         cofreDeSessaoProvider.overrideWithValue(CofreFalso()),

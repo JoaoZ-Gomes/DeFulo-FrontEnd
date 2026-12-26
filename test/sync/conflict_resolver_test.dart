@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:defulo/core/sync/conflict/conflict_resolver.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ConflictResolutionStrategies', () {
@@ -13,8 +13,8 @@ void main() {
       test('should resolve to local data when local is newer', () async {
         final localData = {'nome': 'Talhão A - Atualizado', 'area': '10.5'};
         final remoteData = {'nome': 'Talhão A', 'area': '10.0'};
-        final localTime = '2026-05-29T15:00:00Z';
-        final remoteTime = '2026-05-29T14:00:00Z';
+        const localTime = '2026-05-29T15:00:00Z';
+        const remoteTime = '2026-05-29T14:00:00Z';
 
         final result = await resolver.resolve(
           localData: localData,
@@ -34,8 +34,8 @@ void main() {
       test('should resolve to remote data when remote is newer', () async {
         final localData = {'nome': 'Talhão A', 'area': '10.0'};
         final remoteData = {'nome': 'Talhão A - Atualizado', 'area': '10.5'};
-        final localTime = '2026-05-29T14:00:00Z';
-        final remoteTime = '2026-05-29T15:00:00Z';
+        const localTime = '2026-05-29T14:00:00Z';
+        const remoteTime = '2026-05-29T15:00:00Z';
 
         final result = await resolver.resolve(
           localData: localData,
@@ -53,7 +53,7 @@ void main() {
       });
 
       test('should resolve to remote when timestamps are equal', () async {
-        final timestamp = '2026-05-29T15:00:00Z';
+        const timestamp = '2026-05-29T15:00:00Z';
         final localData = {'nome': 'Talhão A'};
         final remoteData = {'nome': 'Talhão A'};
 
@@ -88,7 +88,7 @@ void main() {
           localVersion: 1,
           remoteVersion: 2,
           localUpdatedAt: '2026-05-29T15:00:00Z',
-          remoteUpdatedAt: '2026-05-29T14:00:00Z',  // Mesmo se local é mais novo
+          remoteUpdatedAt: '2026-05-29T14:00:00Z', // Mesmo se local é mais novo
           entityType: 'fazenda',
         );
 
@@ -114,7 +114,8 @@ void main() {
           localVersion: 1,
           remoteVersion: 2,
           localUpdatedAt: '2026-05-29T14:00:00Z',
-          remoteUpdatedAt: '2026-05-29T15:00:00Z',  // Mesmo se remoto é mais novo
+          remoteUpdatedAt:
+              '2026-05-29T15:00:00Z', // Mesmo se remoto é mais novo
           entityType: 'talhao',
         );
 
@@ -160,9 +161,9 @@ void main() {
         };
         final remoteData = {
           'nome': 'Talhão A',
-          'area': '16.0',  // Diferente
-          'cultura': 'Soja',  // Diferente
-          'status': 'ATIVA',  // Existe apenas no remoto
+          'area': '16.0', // Diferente
+          'cultura': 'Soja', // Diferente
+          'status': 'ATIVA', // Existe apenas no remoto
         };
 
         final conflicts = resolver.findConflictingFields(localData, remoteData);

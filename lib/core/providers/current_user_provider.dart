@@ -1,9 +1,8 @@
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/core/services/auth_service.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../database/database.dart';
-import '../services/auth_service.dart';
-import 'database_provider.dart';
 
 /// Garante que a pessoa conectada exista em `usuarios_local`, ligada ao id dela
 /// no servidor, e devolve o id local. Fazendas referenciam esse id.
@@ -20,7 +19,11 @@ final currentUsuarioLocalIdProvider = FutureProvider<int?>((ref) async {
   final db = await ref.watch(deFuloDatabaseProvider.future);
   return registrarUsuarioLocal(
     db,
-    Usuario(id: dados.id, nome: dados.nome, email: dados.email, perfil: dados.perfil),
+    Usuario(
+        id: dados.id,
+        nome: dados.nome,
+        email: dados.email,
+        perfil: dados.perfil),
   );
 });
 
@@ -41,7 +44,8 @@ Future<int> registrarUsuarioLocal(DeFuloDatabase db, Usuario usuario) {
       await db.vincularIds('USUARIO', idLocal, usuario.id);
       return idLocal;
     }
-    await (db.update(db.usuariosLocal)..where((t) => t.id.equals(idLocal!))).write(
+    await (db.update(db.usuariosLocal)..where((t) => t.id.equals(idLocal!)))
+        .write(
       UsuariosLocalCompanion(
         email: Value(usuario.email),
         nome: Value(usuario.nome),

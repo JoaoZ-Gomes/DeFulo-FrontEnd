@@ -1,13 +1,12 @@
 import 'dart:async';
 
+import 'package:defulo/core/config/api_config.dart';
+import 'package:defulo/core/services/sessao.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
-import '../config/api_config.dart';
-import 'sessao.dart';
-
-export 'sessao.dart' show Usuario;
+export 'package:defulo/core/services/sessao.dart' show Usuario;
 
 /// Login recusado, com uma mensagem pronta para mostrar na tela.
 class FalhaDeLogin implements Exception {
@@ -45,7 +44,8 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
       // Sem limite, um cofre que não responde prenderia o app na abertura.
       _sessao = await _cofre.ler().timeout(const Duration(seconds: 10));
     } catch (e) {
-      _logger.w('Sessão guardada ilegível; será preciso entrar de novo', error: e);
+      _logger.w('Sessão guardada ilegível; será preciso entrar de novo',
+          error: e);
     }
     if (mounted) state = AsyncValue.data(_sessao?.usuario);
   }
@@ -104,8 +104,8 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
   }
 
   /// Pedidos simultâneos compartilham a mesma renovação.
-  Future<String> renovar() => _renovacao ??=
-      _renovar().whenComplete(() => _renovacao = null);
+  Future<String> renovar() =>
+      _renovacao ??= _renovar().whenComplete(() => _renovacao = null);
 
   Future<String> _renovar() async {
     final sessao = _sessao;

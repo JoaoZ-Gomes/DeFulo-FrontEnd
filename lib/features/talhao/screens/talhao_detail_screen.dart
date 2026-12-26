@@ -1,259 +1,124 @@
+import 'package:defulo/core/repository/exclusao_recusada.dart';
+import 'package:defulo/core/services/auth_service.dart';
+import 'package:defulo/core/theme/app_tokens.dart';
+import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
+import 'package:defulo/features/talhao/model/talhao_repository.dart';
+import 'package:defulo/features/talhao/providers/talhao_providers.dart';
+import 'package:defulo/features/talhao/screens/novo_talhao_screen.dart';
+import 'package:defulo/features/talhao/widgets/dados_do_talhao.dart';
+import 'package:defulo/features/talhao/widgets/eventos_do_talhao.dart';
+import 'package:defulo/features/talhao/widgets/talhao_status_badge.dart';
+import 'package:defulo/shared/dialogos.dart';
+import 'package:defulo/shared/navegacao.dart';
+import 'package:defulo/shared/widgets/conteudo_limitado.dart';
+import 'package:defulo/shared/widgets/defulo_card.dart';
+import 'package:defulo/shared/widgets/error_state.dart';
+import 'package:defulo/shared/widgets/loading_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/repository/exclusao_recusada.dart';
-import '../../../core/services/auth_service.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/common_widgets.dart';
-import '../../evento/model/evento_repository.dart';
-import '../../evento/providers/evento_providers.dart';
-import '../../evento/screens/novo_evento_screen.dart';
-import '../model/talhao_repository.dart';
-import '../providers/talhao_providers.dart';
-import 'novo_talhao_screen.dart';
-import '../../fazenda/providers/fazenda_providers.dart';
+import 'package:logger/logger.dart';
 
+/// Dados de um talhão e o histórico de eventos.
 class TalhaoDetailScreen extends ConsumerWidget {
   final int talhaoId;
 
-  const TalhaoDetailScreen({Key? key, required this.talhaoId}) : super(key: key);
+  const TalhaoDetailScreen({super.key, required this.talhaoId});
+
+  Future<void> _editar(final BuildContext context, final WidgetRef ref,
+      final TalhaoLocal talhao) async {
+    final fazenda =
+        await ref.read(fazendaPorIdProvider(talhao.fazendaId).future);
+    if (fazenda != null && context.mounted) {
+      await context
+          .abrir(NovoTalhaoScreen(fazenda: fazenda, talhaoExistente: talhao));
+    }
+  }
+
+  Future<void> _excluir(final BuildContext context, final WidgetRef ref,
+      final TalhaoLocal talhao) async {
+    final confirmou = await confirmar(
+      context,
+      titulo: 'Excluir o talhão "${talhao.nome}"?',
+      mensagem: 'Não é possível desfazer.',
+      acao: 'Excluir',
+      destrutiva: true,
+    );
+    if (!confirmou) return;
+
+    String? aviso;
+    try {
+      final repo = await ref.read(talhaoRepositoryProvider.future);
+      await repo.deletar(talhao.id!);
+    } on ExclusaoRecusada catch (e) {
+      aviso = e.mensagem;
+    } catch (e) {
+      Logger().e('Falha ao excluir o talhão', error: e);
+      aviso = 'Não foi possível excluir o talhão.';
+    }
+    if (!context.mounted) return;
+    if (aviso == null) {
+      Navigator.of(context).pop();
+    } else {
+      mostrarAviso(context, aviso);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final talhaoAsync = ref.watch(talhaoPorIdProvider(talhaoId));
+    final talhao = talhaoAsync.valueOrNull;
+    final podeAlterar =
+        ref.watch(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(talhaoAsync.valueOrNull != null
-            ? 'Detalhes: ${talhaoAsync.value!.nome}'
-            : 'Talhão'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.primaryGreen),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        title: Text(talhao == null ? 'Talhão' : 'Talhão ${talhao.nome}'),
         actions: [
-          if (talhaoAsync.valueOrNull != null)
+          if (talhao != null && podeAlterar) ...[
             IconButton(
-              icon: const Icon(Icons.edit_outlined, color: AppTheme.primaryGreen),
-              onPressed: () async {
-                final fazenda = await ref.read(
-                  fazendaPorIdProvider(talhaoAsync.value!.fazendaId).future,
-                );
-                if (fazenda != null && context.mounted) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => NovoTalhaoScreen(
-                        fazenda: fazenda,
-                        talhaoExistente: talhaoAsync.value,
-                      ),
-                    ),
-                  );
-                }
-              },
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Editar talhão',
+              onPressed: () => _editar(context, ref, talhao),
             ),
-          if (talhaoAsync.valueOrNull != null &&
-              (ref.watch(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false))
             IconButton(
+              icon: const Icon(Icons.delete_outline),
               tooltip: 'Excluir talhão',
-              icon: const Icon(Icons.delete_outline, color: AppTheme.alertRed),
-              onPressed: () => _excluirTalhao(context, ref, talhaoAsync.value!),
+              onPressed: () => _excluir(context, ref, talhao),
             ),
+          ],
         ],
       ),
       body: talhaoAsync.when(
         loading: () => const LoadingState(),
-        error: (e, _) => ErrorState(message: 'Erro ao carregar talhão.\n$e'),
-        data: (talhao) {
-          if (talhao == null) {
-            return const ErrorState(message: 'Talhão não encontrado.');
-          }
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DeFuloCard(
-                  padding: const EdgeInsets.all(16),
+        error: (_, __) => ErrorState(
+          message: 'Não foi possível carregar o talhão.',
+          onRetry: () => ref.invalidate(talhaoPorIdProvider(talhaoId)),
+        ),
+        data: (TalhaoLocal? talhao) => talhao == null
+            ? const ErrorState(message: 'Talhão não encontrado.')
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(AppEspacos.md),
+                child: ConteudoLimitado(
+                  largura: AppLarguras.formulario,
                   child: Column(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildStat('Área', '${talhao.area?.toStringAsFixed(1) ?? 0} ha'),
-                          _buildStat('Cultura', talhao.culturaAtual ?? 'Nenhuma'),
-                          _buildStat('Status', talhao.status ?? 'ATIVO'),
-                        ],
+                      DeFuloCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TalhaoStatusBadge(status: talhao.status ?? 'ATIVO'),
+                            const SizedBox(height: AppEspacos.sm),
+                            DadosDoTalhao(talhao: talhao),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      const Divider(),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Umidade do Solo', style: TextStyle(fontWeight: FontWeight.bold)),
-                          Text('${talhao.umidadeSolo ?? 0}%', style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
+                      const SizedBox(height: AppEspacos.lg),
+                      EventosDoTalhao(talhao: talhao),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Histórico de Eventos',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
-                    ),
-                    TextButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
-                        );
-                      },
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Novo'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _buildEventosList(context, ref, talhao),
-              ],
-            ),
-          );
-        },
+              ),
       ),
-    );
-  }
-
-  Widget _buildEventosList(BuildContext context, WidgetRef ref, TalhaoLocal talhao) {
-    final eventosAsync = ref.watch(eventosPorTalhaoProvider(talhaoId));
-
-    return eventosAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: LoadingState(),
-      ),
-      error: (e, _) => ErrorState(message: 'Erro ao carregar eventos.\n$e'),
-      data: (eventos) {
-        if (eventos.isEmpty) {
-          return EmptyState(
-            icon: Icons.history,
-            title: 'Nenhum evento recente',
-            message: 'Não há registros de manejo para este talhão.',
-            actionLabel: 'Adicionar Evento',
-            onAction: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
-              );
-            },
-          );
-        }
-
-        return Column(
-          children: eventos
-              .map((evento) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _buildEventoTile(context, ref, evento),
-                  ))
-              .toList(),
-        );
-      },
-    );
-  }
-
-  Future<bool> _confirmar(BuildContext context, String titulo) async {
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(titulo),
-        content: const Text('Não é possível desfazer.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.alertRed),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
-    );
-    return confirmou ?? false;
-  }
-
-  Future<void> _excluirTalhao(
-      BuildContext context, WidgetRef ref, TalhaoLocal talhao) async {
-    if (!await _confirmar(context, 'Excluir o talhão "${talhao.nome}"?')) return;
-    final repo = await ref.read(talhaoRepositoryProvider.future);
-    try {
-      await repo.deletar(talhao.id!);
-      if (context.mounted) Navigator.of(context).pop();
-    } on ExclusaoRecusada catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.mensagem)));
-      }
-    }
-  }
-
-  Future<void> _excluirEvento(
-      BuildContext context, WidgetRef ref, EventoLocal evento) async {
-    if (!await _confirmar(context, 'Excluir este evento?')) return;
-    final repo = await ref.read(eventoRepositoryProvider.future);
-    await repo.deletar(evento.id!);
-  }
-
-  Widget _buildEventoTile(BuildContext context, WidgetRef ref, EventoLocal evento) {
-    final isExecutado = evento.status == 'EXECUTADO';
-    return DeFuloCard(
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppTheme.primaryGreen.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.event, color: AppTheme.primaryGreen, size: 18),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(evento.tipo, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(
-                  '${evento.dataEvento.day}/${evento.dataEvento.month}/${evento.dataEvento.year}',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
-                ),
-              ],
-            ),
-          ),
-          StatusBadge(
-            label: isExecutado ? 'Executado' : 'Pendente',
-            backgroundColor: (isExecutado ? AppTheme.successGreen : AppTheme.accentAmber).withOpacity(0.1),
-            textColor: isExecutado ? AppTheme.successGreen : AppTheme.accentAmber,
-          ),
-          IconButton(
-            tooltip: 'Excluir evento',
-            icon: const Icon(Icons.delete_outline, size: 20, color: AppTheme.textLight),
-            onPressed: () => _excluirEvento(context, ref, evento),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStat(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: AppTheme.textLight, fontSize: 12)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-      ],
     );
   }
 }

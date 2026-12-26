@@ -8,7 +8,8 @@ class UsuariosLocal extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get email => text().unique()();
   TextColumn get nome => text()();
-  TextColumn get perfil => text()(); // 'PRODUTOR', 'AGRÔNOMO', 'GESTOR', 'RTV', 'ENGENHEIRO'
+  TextColumn get perfil =>
+      text()(); // 'PRODUTOR', 'AGRÔNOMO', 'GESTOR', 'RTV', 'ENGENHEIRO'
   TextColumn get cpf => text().nullable()();
   TextColumn get telefone => text().nullable()();
   TextColumn get createdAt => text()();
@@ -39,7 +40,8 @@ class TalhoesLocal extends Table {
   TextColumn get nome => text()();
   RealColumn get area => real().nullable()(); // em hectares
   TextColumn get culturaAtual => text().nullable()();
-  TextColumn get status => text().nullable()(); // 'ATIVO', 'INATIVO', 'PREPARACAO'
+  TextColumn get status =>
+      text().nullable()(); // 'ATIVO', 'INATIVO', 'PREPARACAO'
   RealColumn get umidadeSolo => real().nullable()();
   RealColumn get temperatura => real().nullable()();
   TextColumn get dataUltimoEvento => text().nullable()();
@@ -53,10 +55,12 @@ class EventosManejosLocal extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get talhaoId =>
       integer().customConstraint('REFERENCES talhoes_local(id)')();
-  TextColumn get tipo => text()(); // 'PULVERIZACAO', 'ADUBACAO', 'IRRIGACAO', etc
+  TextColumn get tipo =>
+      text()(); // 'PULVERIZACAO', 'ADUBACAO', 'IRRIGACAO', etc
   TextColumn get dataEvento => text()();
   TextColumn get descricao => text().nullable()();
-  TextColumn get dados => text().nullable()(); // JSON com dados específicos do evento
+  TextColumn get dados =>
+      text().nullable()(); // JSON com dados específicos do evento
   TextColumn get status => text().withDefault(const Constant('PENDENTE'))();
   TextColumn get responsavel => text().nullable()();
   TextColumn get fotoUrl => text().nullable()();
@@ -117,8 +121,7 @@ class InspecoesCampoLocal extends Table {
 
   /// Status de sincronização — exibido como ícone de nuvem na lista
   /// 'PENDING': aguardando sync | 'SYNCED': no servidor | 'ERROR': falhou
-  TextColumn get statusSync =>
-      text().withDefault(const Constant('PENDING'))();
+  TextColumn get statusSync => text().withDefault(const Constant('PENDING'))();
 
   /// Coordenadas GPS capturadas no campo (satélite, sem internet)
   TextColumn get latitude => text().nullable()();
@@ -141,12 +144,14 @@ class InspecoesCampoLocal extends Table {
 
 class SyncQueue extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get entityType => text()(); // 'usuario', 'fazenda', 'talhao', 'evento'
+  TextColumn get entityType =>
+      text()(); // 'usuario', 'fazenda', 'talhao', 'evento'
   TextColumn get entityIdLocal => text()(); // UUID ou ID local temporário
   IntColumn get entityIdRemote => integer().nullable()(); // ID real do servidor
   TextColumn get operation => text()(); // 'CREATE', 'UPDATE', 'DELETE'
   TextColumn get payload => text()(); // JSON serializado
-  TextColumn get status => text().withDefault(const Constant('PENDING'))(); // PENDING | IN_PROGRESS | SUCCESS | CONFLICT | ERROR
+  TextColumn get status => text().withDefault(const Constant(
+      'PENDING'))(); // PENDING | IN_PROGRESS | SUCCESS | CONFLICT | ERROR
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
   IntColumn get maxRetries => integer().withDefault(const Constant(3))();
   TextColumn get createdAt => text()();
@@ -155,7 +160,7 @@ class SyncQueue extends Table {
   TextColumn get checksum => text()(); // SHA-256 do payload
   IntColumn get version => integer().withDefault(const Constant(1))();
   TextColumn get originDevice => text()(); // UUID do dispositivo
-  
+
   @override
   String get tableName => 'sync_queue';
 }
@@ -170,7 +175,7 @@ class SyncLog extends Table {
   IntColumn get conflicts => integer().withDefault(const Constant(0))();
   IntColumn get errors => integer().withDefault(const Constant(0))();
   TextColumn get status => text()(); // RUNNING | DONE | PARTIAL | FAILED
-  
+
   @override
   String get tableName => 'sync_log';
 }

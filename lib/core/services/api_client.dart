@@ -1,7 +1,6 @@
+import 'package:defulo/core/services/auth_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'auth_service.dart';
 
 /// Cliente HTTP da API: envia o token e o renova quando vence.
 final dioProvider = Provider<Dio>((ref) {
@@ -31,7 +30,8 @@ class TokenInterceptor extends Interceptor {
     // O servidor recusa token vencido até em rota pública.
     if (options.path.endsWith('/api/health')) return handler.next(options);
     try {
-      options.headers['Authorization'] = 'Bearer ${await _auth().tokenValido()}';
+      options.headers['Authorization'] =
+          'Bearer ${await _auth().tokenValido()}';
       handler.next(options);
     } on DioException catch (e) {
       handler.reject(e);

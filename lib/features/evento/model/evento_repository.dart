@@ -1,8 +1,9 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+import 'package:defulo/core/database/database.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/database/database.dart';
 
 // ============================================================================
 // MODELO DE DOMÍNIO — EventoLocal
@@ -36,13 +37,20 @@ class EventoLocal {
     required this.updatedAt,
   });
 
+  /// Quantidade como a pessoa escreveu (ex.: "20mm").
+  String? get quantidade => dados?['quantidade']?.toString();
+
+  bool get executado => status == 'EXECUTADO';
+
   factory EventoLocal.fromRow(EventosManejosLocalData row) => EventoLocal(
         id: row.id,
         talhaoId: row.talhaoId,
         tipo: row.tipo,
-        dataEvento: DateTime.parse(row.dataEvento),
+        dataEvento: DateTime.parse(row.dataEvento).toLocal(),
         descricao: row.descricao,
-        dados: row.dados != null ? jsonDecode(row.dados!) as Map<String, dynamic> : null,
+        dados: row.dados != null
+            ? jsonDecode(row.dados!) as Map<String, dynamic>
+            : null,
         status: row.status,
         responsavel: row.responsavel,
         fotoUrl: row.fotoUrl,
@@ -76,12 +84,6 @@ class EventoRepository {
           ..orderBy([(tbl) => OrderingTerm.desc(tbl.dataEvento)]))
         .watch()
         .map((rows) => rows.map(EventoLocal.fromRow).toList());
-  }
-
-  Future<EventoLocal?> buscarPorId(int id) async {
-    final row = await (_db.select(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id)))
-        .getSingleOrNull();
-    return row == null ? null : EventoLocal.fromRow(row);
   }
 
   /// Salva (cria ou atualiza) um evento de manejo e enfileira para sync em transação.
@@ -121,12 +123,16 @@ class EventoRepository {
           'data': evento.dataEvento.toUtc().toIso8601String(),
           'descricao': evento.descricao,
           'status': evento.status,
+          'responsavel': evento.responsavel,
+          'quantidadeInformada': evento.quantidade,
           'createdAt': agora,
         };
       } else {
         operation = 'UPDATE';
         localId = evento.id!;
-        await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(localId))).write(
+        await (_db.update(_db.eventosManejosLocal)
+              ..where((tbl) => tbl.id.equals(localId)))
+            .write(
           EventosManejosLocalCompanion(
             tipo: Value(evento.tipo),
             dataEvento: Value(evento.dataEvento.toUtc().toIso8601String()),
@@ -146,6 +152,8 @@ class EventoRepository {
           'data': evento.dataEvento.toUtc().toIso8601String(),
           'descricao': evento.descricao,
           'status': evento.status,
+          'responsavel': evento.responsavel,
+          'quantidadeInformada': evento.quantidade,
           'updatedAt': agora,
         };
       }
@@ -177,14 +185,17 @@ class EventoRepository {
     final deviceId = await _db.getDeviceId();
 
     return _db.transaction(() async {
-      await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).write(
+      await (_db.update(_db.eventosManejosLocal)
+            ..where((tbl) => tbl.id.equals(id)))
+          .write(
         EventosManejosLocalCompanion(
           status: const Value('EXECUTADO'),
           updatedAt: Value(agora),
         ),
       );
 
-      final payloadJson = jsonEncode({'id': id, 'status': 'EXECUTADO', 'updatedAt': agora});
+      final payloadJson =
+          jsonEncode({'id': id, 'status': 'EXECUTADO', 'updatedAt': agora});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
 
       await _db.into(_db.syncQueue).insert(
@@ -209,7 +220,9 @@ class EventoRepository {
     final deviceId = await _db.getDeviceId();
 
     return _db.transaction(() async {
-      await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).go();
+      await (_db.delete(_db.eventosManejosLocal)
+            ..where((tbl) => tbl.id.equals(id)))
+          .go();
 
       final payloadJson = jsonEncode({'id': id});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
@@ -229,4 +242,3 @@ class EventoRepository {
     });
   }
 }
-

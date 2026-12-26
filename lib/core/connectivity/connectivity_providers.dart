@@ -1,8 +1,7 @@
+import 'package:defulo/core/config/api_config.dart';
+import 'package:defulo/core/connectivity/connectivity_service.dart';
+import 'package:defulo/core/services/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../config/api_config.dart';
-import '../services/api_client.dart';
-import 'connectivity_service.dart';
 
 /// Instância única do ConnectivityService; se encerra com o provider.
 final connectivityServiceProvider = Provider<ConnectivityService>((ref) {

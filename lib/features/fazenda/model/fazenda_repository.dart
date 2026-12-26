@@ -1,9 +1,10 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/repository/exclusao_recusada.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/database/database.dart';
-import '../../../core/repository/exclusao_recusada.dart';
 
 // ============================================================================
 // MODELO DE DOMÍNIO — FazendaLocal
@@ -18,6 +19,7 @@ class FazendaLocal {
   final double? longitude;
   final double? areaTotal;
   final int produtorId;
+
   /// Nome do produtor — denormalizado via join com `usuarios_local` apenas
   /// para exibição na UI (não é persistido nesta tabela).
   final String? produtorNome;
@@ -112,8 +114,8 @@ class FazendaRepository {
         .toList());
   }
 
-  /// Busca uma fazenda específica por id.
-  Future<FazendaLocal?> buscarPorId(int id) async {
+  /// Acompanha uma fazenda; emite null se ela não existe ou foi excluída.
+  Stream<FazendaLocal?> watchPorId(int id) {
     final query = _db.select(_db.fazendasLocal).join([
       leftOuterJoin(
         _db.usuariosLocal,
@@ -122,12 +124,12 @@ class FazendaRepository {
     ])
       ..where(_db.fazendasLocal.id.equals(id));
 
-    final row = await query.getSingleOrNull();
-    if (row == null) return null;
-    return FazendaLocal.fromRow(
-      row.readTable(_db.fazendasLocal),
-      produtorNome: row.readTableOrNull(_db.usuariosLocal)?.nome,
-    );
+    return query.watchSingleOrNull().map((row) => row == null
+        ? null
+        : FazendaLocal.fromRow(
+            row.readTable(_db.fazendasLocal),
+            produtorNome: row.readTableOrNull(_db.usuariosLocal)?.nome,
+          ));
   }
 
   /// Salva (cria ou atualiza) uma fazenda no banco local e enfileira para sync.
@@ -230,7 +232,8 @@ class FazendaRepository {
         throw const ExclusaoRecusada(
             'Esta fazenda ainda tem talhões. Exclua os talhões primeiro.');
       }
-      await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id))).go();
+      await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id)))
+          .go();
 
       final payloadJson = jsonEncode({'id': id});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
@@ -250,4 +253,3 @@ class FazendaRepository {
     });
   }
 }
-

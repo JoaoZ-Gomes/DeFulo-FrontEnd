@@ -46,7 +46,11 @@ void main() {
   Future<void> salvarFazenda() async {
     final agora = DateTime.now();
     await FazendaRepository(db).salvar(FazendaLocal(
-        nome: 'Nova', areaTotal: 1, produtorId: 1, createdAt: agora, updatedAt: agora));
+        nome: 'Nova',
+        areaTotal: 1,
+        produtorId: 1,
+        createdAt: agora,
+        updatedAt: agora));
     await pumpEventQueue();
   }
 
