@@ -66,7 +66,7 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
     );
     if (!confirmou) return;
     await _alterar(
-        conta, () => _contas.recusar(conta.id), 'Cadastro recusado.');
+        conta, () => _contas.excluir(conta.id), 'Cadastro recusado.');
   }
 
   Future<void> _vincular(final Conta conta) async {

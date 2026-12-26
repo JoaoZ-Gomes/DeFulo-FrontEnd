@@ -8,20 +8,24 @@ class Conta {
   final String nome;
   final String email;
   final String? telefone;
+  final String? cpf;
   final String perfil;
   final bool pendente;
 
   /// Id, no servidor, do talhão que o RTV acompanha.
   final int? talhaoId;
+  final DateTime? criadaEm;
 
   const Conta({
     required this.id,
     required this.nome,
     required this.email,
     this.telefone,
+    this.cpf,
     required this.perfil,
     required this.pendente,
     this.talhaoId,
+    this.criadaEm,
   });
 
   factory Conta.fromJson(final Map<String, dynamic> json) => Conta(
@@ -29,9 +33,12 @@ class Conta {
         nome: json['nome'] as String,
         email: json['email'] as String,
         telefone: json['telefone'] as String?,
+        cpf: json['cpf'] as String?,
         perfil: json['perfil'] as String,
         pendente: json['statusCadastro'] == 'PENDENTE',
         talhaoId: json['talhaoId'] as int?,
+        // O servidor manda o horário em UTC, sem o fuso no texto.
+        criadaEm: DateTime.tryParse('${json['dataCriacao']}Z'),
       );
 
   bool get ehRtv => perfil == 'RTV';
@@ -69,8 +76,8 @@ class ContaRepository {
 
   Future<void> aprovar(final int id) => _dio.put<void>('$_rota/$id/aprovacao');
 
-  /// Apaga o cadastro. O servidor não guarda contas recusadas.
-  Future<void> recusar(final int id) => _dio.delete<void>('$_rota/$id');
+  /// Apaga a conta de vez. O servidor recusa se houver fazendas ou laudos dela.
+  Future<void> excluir(final int id) => _dio.delete<void>('$_rota/$id');
 
   Future<void> vincularTalhao(final int id, final int talhaoId) =>
       _dio.put<void>('$_rota/$id', data: {'talhaoId': talhaoId});

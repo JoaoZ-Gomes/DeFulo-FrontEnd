@@ -88,6 +88,8 @@ void main() {
     await tester.ensureVisible(find.text('Sair da Conta'));
     await tester.tap(find.text('Sair da Conta'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('Sair da Conta'), findsNothing);

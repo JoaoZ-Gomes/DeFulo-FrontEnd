@@ -23,7 +23,6 @@ class Cadastro {
   final String nome;
   final String email;
   final String senha;
-  final String? cpf;
   final String? telefone;
 
   const Cadastro({
@@ -31,7 +30,6 @@ class Cadastro {
     required this.nome,
     required this.email,
     required this.senha,
-    this.cpf,
     this.telefone,
   });
 
@@ -42,7 +40,6 @@ class Cadastro {
           'nome': nome,
           'email': email,
           'senha': senha,
-          'cpf': cpf,
           'telefone': telefone,
         },
       );
