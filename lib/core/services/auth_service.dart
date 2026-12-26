@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:defulo/core/config/api_config.dart';
 import 'package:defulo/core/services/falha_da_api.dart';
+import 'package:defulo/core/services/servidor_acordando.dart';
 import 'package:defulo/core/services/sessao.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,13 +53,29 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
   }
 
   /// Lança [FalhaDeLogin] se não der certo.
-  Future<void> login(String email, String senha) async {
+  ///
+  /// Se o servidor estiver ligando, chama [aoEsperar] e tenta de novo quando
+  /// ele responder.
+  Future<void> login(
+    String email,
+    String senha, {
+    void Function()? aoEsperar,
+  }) async {
     final Sessao sessao;
     try {
-      final resposta = await _dio.post<Map<String, dynamic>>(
-        '$apiBaseUrl/api/auth/login',
-        data: {'email': email.trim(), 'senha': senha},
-      );
+      Future<Response<Map<String, dynamic>>> enviar() => _dio.post(
+            '$apiBaseUrl/api/auth/login',
+            data: {'email': email.trim(), 'senha': senha},
+          );
+      Response<Map<String, dynamic>> resposta;
+      try {
+        resposta = await enviar();
+      } on DioException catch (e) {
+        if (!servidorAcordando(e)) rethrow;
+        aoEsperar?.call();
+        if (!await esperarServidor(_dio)) rethrow;
+        resposta = await enviar();
+      }
       sessao = Sessao.fromJson(resposta.data!);
     } on DioException catch (e) {
       throw FalhaDeLogin(mensagemDaFalha(
