@@ -11,10 +11,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.2
+  flutter_localizations:
+    sdk: flutter
 
   # State Management
-  riverpod: ^2.4.0
   flutter_riverpod: ^2.4.0
 
   # HTTP & Network
@@ -29,30 +29,24 @@ dependencies:
   # Utils
   uuid: ^4.0.0
   crypto: ^3.0.3
-  intl: ^0.19.0
+  intl: any # versão definida pelo flutter_localizations
   path: ^1.9.0
 
   # Logging
   logger: ^2.0.0
 
-  # Serialization
-  json_annotation: ^4.8.0
-  freezed_annotation: ^2.4.0
+  # Sessão guardada com criptografia
   flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
-  
+  sqlite3: ^2.0.0 # já vem com o drift; os testes o usam direto
+
   # Code Generation
   build_runner: ^2.4.0
   drift_dev: ^2.13.0
-  freezed: ^2.4.0
-  json_serializable: ^6.7.0
-  riverpod_generator: ^2.3.0
-  custom_lint: ^0.5.0
-  riverpod_lint: ^2.3.0
   flutter_launcher_icons: ^0.13.1
 
 flutter:
