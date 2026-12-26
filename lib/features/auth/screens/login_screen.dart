@@ -1,9 +1,12 @@
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/theme/app_tokens.dart';
+import 'package:defulo/features/auth/screens/criar_conta_screen.dart';
 import 'package:defulo/features/auth/widgets/login_cabecalho.dart';
+import 'package:defulo/shared/navegacao.dart';
 import 'package:defulo/shared/validadores.dart';
 import 'package:defulo/shared/widgets/aviso_em_caixa.dart';
 import 'package:defulo/shared/widgets/botao_de_salvar.dart';
+import 'package:defulo/shared/widgets/campo_de_senha.dart';
 import 'package:defulo/shared/widgets/conteudo_limitado.dart';
 import 'package:defulo/shared/widgets/defulo_text_input.dart';
 import 'package:flutter/material.dart';
@@ -24,7 +27,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   late final _emailController = TextEditingController(text: widget.email);
   final _senhaController = TextEditingController();
   bool _entrando = false;
-  bool _senhaOculta = true;
   String? _erro;
 
   @override
@@ -113,12 +115,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Validadores.obrigatorio('Informe seu e-mail.'),
                         ),
                         const SizedBox(height: AppEspacos.md),
-                        DeFuloTextInput(
-                          label: 'Senha',
+                        CampoDeSenha(
                           controller: _senhaController,
-                          prefixIcon: Icons.lock_outline_rounded,
-                          obscureText: _senhaOculta,
-                          textCapitalization: TextCapitalization.none,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],
                           enabled: !_entrando,
@@ -126,16 +124,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           validator: (valor) => (valor ?? '').isEmpty
                               ? 'Informe sua senha.'
                               : null,
-                          suffixIcon: IconButton(
-                            icon: Icon(_senhaOculta
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined),
-                            tooltip: _senhaOculta
-                                ? 'Mostrar senha'
-                                : 'Ocultar senha',
-                            onPressed: () =>
-                                setState(() => _senhaOculta = !_senhaOculta),
-                          ),
                         ),
                         const SizedBox(height: AppEspacos.lg),
                         BotaoDeSalvar(
@@ -143,6 +131,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           salvando: _entrando,
                           aoSalvar: _entrar,
                         ),
+                        // Quem volta de uma sessão expirada já tem conta.
+                        if (widget.email == null) ...[
+                          const SizedBox(height: AppEspacos.xs),
+                          TextButton(
+                            onPressed: _entrando
+                                ? null
+                                : () => context.abrir(const CriarContaScreen()),
+                            child: const Text('Criar conta'),
+                          ),
+                        ],
                       ],
                     ),
                   ),

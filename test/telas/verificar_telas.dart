@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:defulo/core/connectivity/connectivity_providers.dart';
 import 'package:defulo/core/database/database.dart';
 import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/core/services/api_client.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/services/sessao.dart';
 import 'package:defulo/core/theme/app_theme.dart';
+import 'package:defulo/features/auth/screens/criar_conta_screen.dart';
 import 'package:defulo/features/auth/screens/login_screen.dart';
 import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/evento/screens/eventos_screen.dart';
@@ -24,7 +26,9 @@ import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/screens/novo_talhao_screen.dart';
 import 'package:defulo/features/talhao/screens/talhao_detail_screen.dart';
 import 'package:defulo/features/talhao/screens/talhoes_screen.dart';
+import 'package:defulo/features/usuario/screens/editar_dados_screen.dart';
 import 'package:defulo/features/usuario/screens/perfil_screen.dart';
+import 'package:defulo/features/usuario/screens/usuarios_screen.dart';
 import 'package:defulo/shared/widgets/connectivity_wrapper.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -63,8 +67,26 @@ final _talhao = TalhaoLocal(
   updatedAt: _hoje,
 );
 
+final _contas = [
+  for (final (id, perfil, status) in [
+    (1, 'ENGENHEIRO', 'PENDENTE'),
+    (2, 'RTV', 'APROVADO'),
+    (77, 'PRODUTOR', 'APROVADO'),
+  ])
+    {
+      'id': id,
+      'nome': 'Maria Aparecida dos Santos Oliveira',
+      'email': 'maria.aparecida.oliveira@cooperativa.com.br',
+      'telefone': '(74) 99999-0000',
+      'perfil': perfil,
+      'statusCadastro': status,
+      'talhaoId': perfil == 'RTV' ? 99 : null,
+    },
+];
+
 final _telas = <String, Widget Function()>{
   'login': LoginScreen.new,
+  'criar conta': CriarContaScreen.new,
   'principal': MainTabScreen.new,
   'principal offline': () => const ConnectivityWrapper(child: MainTabScreen()),
   'fazendas': FazendasScreen.new,
@@ -80,6 +102,9 @@ final _telas = <String, Widget Function()>{
   'novo laudo': () => const InspecaoFormScreen(talhaoId: 1),
   'status do campo': OfflineScreen.new,
   'perfil': PerfilScreen.new,
+  'perfil do adm': PerfilScreen.new,
+  'usuários (adm)': UsuariosScreen.new,
+  'editar dados': () => const EditarDadosScreen(usuarioId: 77),
 };
 
 Future<void> _cadastrarProdutor(final DeFuloDatabase db) =>
@@ -182,7 +207,11 @@ void verificarTelas(final ThemeMode tema) {
               id: 77,
               nome: 'Ana Souza',
               email: 'ana@teste.com',
-              perfil: nome.contains('laudo') ? 'ENGENHEIRO' : 'PRODUTOR',
+              perfil: nome.contains('laudo')
+                  ? 'ENGENHEIRO'
+                  : nome.contains('adm')
+                      ? 'ADM'
+                      : 'PRODUTOR',
             ),
           ))),
           authDioProvider.overrideWithValue(
@@ -194,6 +223,13 @@ void verificarTelas(final ThemeMode tema) {
             return db;
           }),
         ]);
+
+        container.read(dioProvider).httpClientAdapter =
+            ServidorFalso((o) => !comDados
+                ? null
+                : o.path.contains('?')
+                    ? (200, {'content': _contas, 'last': true})
+                    : (200, _contas.first));
 
         // Um estouro de espaço derruba o teste sozinho.
         Future<void> montar(final Size tamanho, {double letra = 1}) async {

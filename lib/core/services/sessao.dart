@@ -41,16 +41,21 @@ class Usuario {
 
   bool get podeFazerLaudo => perfil == 'ENGENHEIRO';
 
-  String get perfilDescricao => switch (perfil) {
-        'ADM' => 'Administrador',
-        'GESTOR' => 'Gestor',
-        'PREFEITURA' => 'Prefeitura',
-        'ENGENHEIRO' => 'Engenheiro Agrônomo',
-        'RTV' => 'RTV',
-        'PRODUTOR' => 'Produtor Rural',
-        _ => perfil,
-      };
+  bool get podeGerenciarUsuarios => perfil == 'ADM';
+
+  String get perfilDescricao => descricaoDoPerfil(perfil);
 }
+
+/// Nome do perfil para a tela; um desconhecido aparece como veio.
+String descricaoDoPerfil(final String perfil) => switch (perfil) {
+      'ADM' => 'Administrador',
+      'GESTOR' => 'Gestor',
+      'PREFEITURA' => 'Prefeitura',
+      'ENGENHEIRO' => 'Engenheiro Agrônomo',
+      'RTV' => 'RTV',
+      'PRODUTOR' => 'Produtor Rural',
+      _ => perfil,
+    };
 
 /// Sessão guardada no aparelho.
 class Sessao {
@@ -90,6 +95,17 @@ class Sessao {
 
   Sessao comToken(String novo) =>
       Sessao(token: novo, refreshToken: refreshToken, usuario: usuario);
+
+  Sessao comNome(String nome) => Sessao(
+        token: token,
+        refreshToken: refreshToken,
+        usuario: Usuario(
+          id: usuario.id,
+          nome: nome,
+          email: usuario.email,
+          perfil: usuario.perfil,
+        ),
+      );
 
   bool get tokenVencido {
     try {
