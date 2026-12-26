@@ -32,9 +32,11 @@ class Usuario {
         sessaoExpirada: true,
       );
 
-  /// O servidor só aceita fazenda em nome de um produtor, e o app ainda não tem
-  /// como escolher outro: por aqui, só o próprio produtor cadastra.
-  bool get podeCadastrarFazenda => perfil == 'PRODUTOR';
+  /// A fazenda é sempre de um produtor: ele cadastra as próprias, e o
+  /// administrador escolhe de quem é.
+  bool get podeCadastrarFazenda => perfil == 'PRODUTOR' || escolheProdutor;
+
+  bool get escolheProdutor => perfil == 'ADM';
 
   /// O RTV só consulta fazendas e talhões.
   bool get podeAlterarFazendas => perfil != 'RTV';

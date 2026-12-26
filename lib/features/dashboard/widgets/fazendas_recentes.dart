@@ -43,7 +43,7 @@ class FazendasRecentes extends ConsumerWidget {
                       icon: Icons.location_city_outlined,
                       title: 'Nenhuma fazenda ainda',
                       message: podeCadastrar
-                          ? 'Cadastre sua primeira fazenda para começar.'
+                          ? 'Cadastre a primeira fazenda para começar.'
                           : 'As fazendas a que você tem acesso aparecem aqui.',
                       actionLabel: 'Nova Fazenda',
                       onAction: podeCadastrar
