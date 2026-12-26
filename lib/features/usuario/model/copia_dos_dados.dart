@@ -15,6 +15,7 @@ Future<String> copiaDosDados(final Conta conta, final DeFuloDatabase db) async {
       'email': conta.email,
       'telefone': conta.telefone,
       'cpf': conta.cpf,
+      if (conta.ehEngenheiro) 'crea': conta.crea,
       'perfil': conta.perfilDescricao,
       'criadoEm': conta.criadaEm?.toIso8601String(),
     },

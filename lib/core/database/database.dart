@@ -37,6 +37,11 @@ class DeFuloDatabase extends _$DeFuloDatabase {
   static Future<File> _arquivoDe(int usuarioId) async => File(path.join(
       (await getApplicationDocumentsDirectory()).path, 'defulo_$usuarioId.db'));
 
+  /// Fotos dos laudos feitos por esta pessoa neste aparelho.
+  static Future<Directory> pastaDeFotos(int usuarioId) async =>
+      Directory(path.join((await getApplicationDocumentsDirectory()).path,
+          'defulo_${usuarioId}_fotos'));
+
   /// Apaga do aparelho tudo o que é desta pessoa. Feche o banco antes.
   static Future<void> apagarDoUsuario(int usuarioId) async {
     final banco = (await _arquivoDe(usuarioId)).path;
@@ -45,11 +50,13 @@ class DeFuloDatabase extends _$DeFuloDatabase {
       final arquivo = File('$banco$sufixo');
       if (arquivo.existsSync()) await arquivo.delete();
     }
+    final fotos = await pastaDeFotos(usuarioId);
+    if (fotos.existsSync()) await fotos.delete(recursive: true);
   }
 
   @override
   int get schemaVersion =>
-      3; // v3: Fazenda/Talhão/Evento/Usuário viram entidades reais
+      4; // v4: laudo com foto do servidor e engenheiro responsável
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -92,6 +99,22 @@ class DeFuloDatabase extends _$DeFuloDatabase {
             await m.createTable(fazendasLocal);
             await m.createTable(talhoesLocal);
             await m.createTable(eventosManejosLocal);
+          }
+          if (from < 4) {
+            // Quem vem da v1 já criou a tabela com estas colunas.
+            if (from >= 2) {
+              await m.addColumn(
+                  inspecoesCampoLocal, inspecoesCampoLocal.fotoUrl);
+              await m.addColumn(
+                  inspecoesCampoLocal, inspecoesCampoLocal.responsavelNome);
+              await m.addColumn(
+                  inspecoesCampoLocal, inspecoesCampoLocal.responsavelCrea);
+            }
+            // Baixa tudo de novo, para preencher os laudos já recebidos.
+            await (update(syncMetadata)
+                  ..where((t) => t.key.equals('last_sync_timestamp')))
+                .write(const SyncMetadataCompanion(
+                    value: Value('1970-01-01T00:00:00Z')));
           }
         },
       );

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/services/falha_da_api.dart';
+import 'package:defulo/core/sync/sync_providers.dart';
 import 'package:defulo/features/usuario/model/conta.dart';
 import 'package:defulo/features/usuario/providers/conta_providers.dart';
 import 'package:defulo/shared/dialogos.dart';
@@ -49,12 +52,14 @@ class _FormularioState extends ConsumerState<_Formulario> {
   final _formKey = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.conta.nome);
   late final _telefone = TextEditingController(text: widget.conta.telefone);
+  late final _crea = TextEditingController(text: widget.conta.crea);
   bool _salvando = false;
 
   @override
   void dispose() {
     _nome.dispose();
     _telefone.dispose();
+    _crea.dispose();
     super.dispose();
   }
 
@@ -68,6 +73,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
             widget.conta.id,
             nome: nome,
             telefone: _telefone.text.trim(),
+            crea: widget.conta.ehEngenheiro ? _crea.text.trim() : null,
           );
       await auth.atualizarNome(nome);
     } catch (e) {
@@ -81,6 +87,13 @@ class _FormularioState extends ConsumerState<_Formulario> {
       return;
     }
     if (!mounted) return;
+    // Os laudos já recebidos voltam com o nome e o CREA novos.
+    if (widget.conta.ehEngenheiro) {
+      unawaited(ref
+          .read(sincronizacaoProvider.future)
+          .then((servico) => servico.syncNow())
+          .then<void>((_) {}, onError: (Object e) => Logger().w('$e')));
+    }
     mostrarAviso(context, 'Dados atualizados.');
     Navigator.of(context).pop();
   }
@@ -109,9 +122,18 @@ class _FormularioState extends ConsumerState<_Formulario> {
           controller: _telefone,
           prefixIcon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.done,
           maxLength: 20,
         ),
+        if (widget.conta.ehEngenheiro)
+          DeFuloTextInput(
+            label: 'CREA (necessário para o PDF do laudo)',
+            hint: 'Ex.: BA-12345/D',
+            controller: _crea,
+            prefixIcon: Icons.verified_outlined,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            maxLength: 30,
+          ),
       ],
     );
   }

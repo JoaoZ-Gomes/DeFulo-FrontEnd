@@ -21,6 +21,7 @@ import 'package:defulo/features/inicio/screens/main_tab_screen.dart';
 import 'package:defulo/features/inspecao/model/inspecao_model.dart';
 import 'package:defulo/features/inspecao/repository/inspecao_repository.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
+import 'package:defulo/features/inspecao/screens/laudo_screen.dart';
 import 'package:defulo/features/inspecao/screens/laudos_list_screen.dart';
 import 'package:defulo/features/offline/screens/offline_screen.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
@@ -34,7 +35,7 @@ import 'package:defulo/features/usuario/screens/trocar_senha_screen.dart';
 import 'package:defulo/features/usuario/screens/usuarios_screen.dart';
 import 'package:defulo/shared/widgets/connectivity_wrapper.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -114,6 +115,7 @@ final _telas = <String, Widget Function()>{
       )),
   'laudos': LaudosListScreen.new,
   'novo laudo': () => const InspecaoFormScreen(talhaoId: 1),
+  'laudo (engenheiro)': () => const LaudoScreen(laudoId: 1),
   'status do campo': OfflineScreen.new,
   'perfil': PerfilScreen.new,
   'perfil do adm': PerfilScreen.new,
@@ -188,9 +190,20 @@ Future<void> _semear(final DeFuloDatabase db) async {
     nivelInfestacao: NivelInfestacao.alto,
     pragas: const ['Lagarta-do-Cartucho (Spodoptera frugiperda)'],
     observacoesTecnicas: 'Focos na borda.',
+    recomendacaoManejo: 'Monitorar de novo em 5 dias.',
+    latitude: '-11.304512',
+    longitude: '-41.855673',
     createdAt: _hoje,
     updatedAt: _hoje,
   ));
+  // Como se já tivesse ido ao servidor e voltado.
+  await db.update(db.inspecoesCampoLocal).write(
+        const InspecoesCampoLocalCompanion(
+          idRemote: Value(31),
+          responsavelNome: Value('Maria Aparecida dos Santos Oliveira'),
+          responsavelCrea: Value('BA-12345/D'),
+        ),
+      );
   final itens = await db.getPendingItems();
   await db.updateSyncQueueStatus(itens.last.id, 'ERROR',
       errorMessage: 'Nome repetido');

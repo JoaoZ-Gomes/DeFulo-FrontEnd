@@ -37,6 +37,10 @@ dependencies:
 
   # Sessão guardada com criptografia
   flutter_secure_storage: ^11.2.0
+  image_picker: ^1.2.4
+  geolocator: ^14.2.0
+  pdf: ^3.14.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -53,6 +57,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.png
+    # Usadas no PDF do laudo; a fonte padrão do PDF não tem todos os acentos.
+    - assets/fonts/Roboto-Regular.ttf
+    - assets/fonts/Roboto-Bold.ttf
 
 flutter_launcher_icons:
   android: true

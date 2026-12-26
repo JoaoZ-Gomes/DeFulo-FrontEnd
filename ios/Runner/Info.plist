@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Para fotografar a lavoura no laudo de inspeção.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para escolher a foto do laudo de inspeção.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Para registrar no laudo o local da inspeção.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

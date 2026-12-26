@@ -26,6 +26,7 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
   final _nome = TextEditingController();
   final _email = TextEditingController();
   final _telefone = TextEditingController();
+  final _crea = TextEditingController();
   final _senha = TextEditingController();
   final _repeticao = TextEditingController();
   TipoDeConta _tipo = TipoDeConta.produtor;
@@ -33,7 +34,14 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
 
   @override
   void dispose() {
-    for (final campo in [_nome, _email, _telefone, _senha, _repeticao]) {
+    for (final campo in [
+      _nome,
+      _email,
+      _telefone,
+      _crea,
+      _senha,
+      _repeticao,
+    ]) {
       campo.dispose();
     }
     super.dispose();
@@ -51,6 +59,7 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
       email: _email.text.trim(),
       senha: _senha.text,
       telefone: _ouNulo(_telefone.text.trim()),
+      crea: _ouNulo(_crea.text.trim()),
     );
     try {
       await cadastro.enviar(ref.read(authDioProvider));
@@ -140,6 +149,15 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
           autofillHints: const [AutofillHints.telephoneNumber],
           maxLength: 20,
         ),
+        if (_tipo == TipoDeConta.engenheiro)
+          DeFuloTextInput(
+            label: 'CREA (opcional, necessário para o PDF do laudo)',
+            hint: 'Ex.: BA-12345/D',
+            controller: _crea,
+            prefixIcon: Icons.verified_outlined,
+            textCapitalization: TextCapitalization.characters,
+            maxLength: 30,
+          ),
         CampoDeSenha(
           controller: _senha,
           autofillHints: const [AutofillHints.newPassword],

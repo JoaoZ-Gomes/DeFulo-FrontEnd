@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:defulo/core/connectivity/connectivity_service.dart';
@@ -341,6 +342,17 @@ class SyncEngine {
         throw StateError('$tipoPai deste registro ainda não foi enviado.');
       }
       payload[campo] = idRemoto;
+    }
+
+    // A foto só vira texto aqui: guardada na fila, ela pesaria no banco.
+    final foto = payload.remove('fotoPathLocal') as String?;
+    if (foto != null) {
+      final arquivo = File(foto);
+      if (arquivo.existsSync()) {
+        payload['fotoBase64'] = base64Encode(await arquivo.readAsBytes());
+      } else {
+        _logger.w('Foto do laudo não encontrada no aparelho: $foto');
+      }
     }
 
     // No servidor, pulverização é o tipo APLICACAO.
@@ -770,6 +782,11 @@ class SyncEngine {
           pragas: Value.absentIfNull(d['pragas'] as String?),
           observacoesTecnicas: Value(d['observacoesTecnicas'] as String?),
           recomendacaoManejo: Value(d['recomendacaoManejo'] as String?),
+          latitude: Value.absentIfNull(d['latitude'] as String?),
+          longitude: Value.absentIfNull(d['longitude'] as String?),
+          fotoUrl: Value.absentIfNull(d['fotoUrl'] as String?),
+          responsavelNome: Value.absentIfNull(d['responsavelNome'] as String?),
+          responsavelCrea: Value(d['responsavelCrea'] as String?),
           statusSync: const Value('SYNCED'),
           updatedAt: Value(agora),
         );

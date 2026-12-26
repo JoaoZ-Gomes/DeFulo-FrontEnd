@@ -153,8 +153,7 @@ class InspecaoLocal {
       'recomendacaoManejo': recomendacaoManejo,
       'latitude': latitude,
       'longitude': longitude,
-      // A foto será enviada separadamente quando tivermos image_picker
-      // Por ora, enviamos apenas o path local como referência
+      // O envio troca o caminho pelo conteúdo do arquivo.
       'fotoPathLocal': fotoPathLocal,
       'createdAt': createdAt.toUtc().toIso8601String(),
     };
