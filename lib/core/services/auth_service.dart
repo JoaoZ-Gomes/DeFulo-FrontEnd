@@ -45,7 +45,8 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
       // Sem limite, um cofre que não responde prenderia o app na abertura.
       _sessao = await _cofre.ler().timeout(const Duration(seconds: 10));
     } catch (e) {
-      _logger.w('Sessão guardada ilegível; será preciso entrar de novo', error: e);
+      _logger.w('Sessão guardada ilegível; será preciso entrar de novo',
+          error: e);
     }
     if (mounted) state = AsyncValue.data(_sessao?.usuario);
   }
@@ -104,8 +105,8 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
   }
 
   /// Pedidos simultâneos compartilham a mesma renovação.
-  Future<String> renovar() => _renovacao ??=
-      _renovar().whenComplete(() => _renovacao = null);
+  Future<String> renovar() =>
+      _renovacao ??= _renovar().whenComplete(() => _renovacao = null);
 
   Future<String> _renovar() async {
     final sessao = _sessao;

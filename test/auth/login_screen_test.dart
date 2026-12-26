@@ -9,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../apoio.dart';
 
 void main() {
-  testWidgets('erro de login aparece e mantém o que foi digitado', (tester) async {
-    final servidor = ServidorFalso((_) => (401, {'mensagem': 'Email ou senha incorretos.'}));
+  testWidgets('erro de login aparece e mantém o que foi digitado',
+      (tester) async {
+    final servidor =
+        ServidorFalso((_) => (401, {'mensagem': 'Email ou senha incorretos.'}));
     await tester.pumpWidget(ProviderScope(
       overrides: [
         cofreDeSessaoProvider.overrideWithValue(CofreFalso()),

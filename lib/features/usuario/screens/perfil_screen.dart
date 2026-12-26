@@ -17,8 +17,10 @@ class PerfilScreen extends ConsumerWidget {
     final user = authState.value;
     // Já carregado quando a pessoa tocar em sair.
     ref.watch(pendingSyncCountProvider);
-    final fazendasCount = ref.watch(todasFazendasProvider).valueOrNull?.length ?? 0;
-    final talhoesCount = ref.watch(todosTalhoesProvider).valueOrNull?.length ?? 0;
+    final fazendasCount =
+        ref.watch(todasFazendasProvider).valueOrNull?.length ?? 0;
+    final talhoesCount =
+        ref.watch(todosTalhoesProvider).valueOrNull?.length ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Perfil'),

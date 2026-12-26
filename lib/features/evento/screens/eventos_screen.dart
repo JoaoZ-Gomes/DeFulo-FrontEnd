@@ -34,7 +34,8 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
       ),
       body: eventosAsync.when(
         loading: () => const LoadingState(message: 'Carregando eventos...'),
-        error: (e, _) => ErrorState(message: 'Não foi possível carregar os eventos.\n$e'),
+        error: (e, _) =>
+            ErrorState(message: 'Não foi possível carregar os eventos.\n$e'),
         data: (eventos) {
           if (eventos.isEmpty) {
             return EmptyState(
@@ -73,7 +74,8 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
 
   Future<void> _abrirNovoEvento(BuildContext context) async {
     if (widget.talhaoId != null) {
-      final talhao = await ref.read(talhaoPorIdProvider(widget.talhaoId!).future);
+      final talhao =
+          await ref.read(talhaoPorIdProvider(widget.talhaoId!).future);
       if (talhao != null && context.mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
@@ -86,7 +88,9 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
     if (talhoes.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cadastre um talhão antes de registrar um evento.')),
+          const SnackBar(
+              content:
+                  Text('Cadastre um talhão antes de registrar um evento.')),
         );
       }
       return;
@@ -101,7 +105,8 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('Selecione o talhão', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              child: Text('Selecione o talhão',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ),
             ...talhoes.map(
               (t) => ListTile(
@@ -118,7 +123,8 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
 
     if (selecionado != null && context.mounted) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: selecionado)),
+        MaterialPageRoute(
+            builder: (_) => NovoEventoScreen(talhao: selecionado)),
       );
     }
   }
@@ -166,11 +172,10 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
               StatusBadge(
                 label: isExecutado ? 'Executado' : 'Pendente',
                 backgroundColor: isExecutado
-                  ? AppTheme.successGreen.withOpacity(0.1)
-                  : AppTheme.accentAmber.withOpacity(0.1),
-                textColor: isExecutado
-                  ? AppTheme.successGreen
-                  : AppTheme.accentAmber,
+                    ? AppTheme.successGreen.withOpacity(0.1)
+                    : AppTheme.accentAmber.withOpacity(0.1),
+                textColor:
+                    isExecutado ? AppTheme.successGreen : AppTheme.accentAmber,
               ),
             ],
           ),

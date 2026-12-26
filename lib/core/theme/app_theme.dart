@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Tema da aplicação DeFulo
 /// Design: "Almanaque Rural Moderno"
-/// 
+///
 /// Paleta:
 /// - Primária: Verde Clorofila #2D5A27
 /// - Secundária: Marrom Solo #4E342E
@@ -29,7 +29,7 @@ class AppTheme {
       brightness: Brightness.light,
       primaryColor: primaryGreen,
       scaffoldBackgroundColor: backgroundWhite,
-      
+
       // Color Scheme
       colorScheme: const ColorScheme.light(
         primary: primaryGreen,
@@ -181,7 +181,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: alertRed, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         hintStyle: const TextStyle(
           fontSize: 14,
           color: textLight,
@@ -263,7 +264,6 @@ class AppTheme {
       brightness: Brightness.dark,
       primaryColor: primaryGreen,
       scaffoldBackgroundColor: const Color(0xFF121212),
-      
       colorScheme: const ColorScheme.dark(
         primary: primaryGreen,
         secondary: secondaryBrown,

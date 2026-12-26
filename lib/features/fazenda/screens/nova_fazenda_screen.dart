@@ -23,7 +23,8 @@ class NovaFazendaScreen extends ConsumerStatefulWidget {
 
 class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final _nomeController = TextEditingController(text: widget.fazendaExistente?.nome);
+  late final _nomeController =
+      TextEditingController(text: widget.fazendaExistente?.nome);
   late final _localController =
       TextEditingController(text: widget.fazendaExistente?.localizacao);
   late final _areaController = TextEditingController(
@@ -61,8 +62,11 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
     final fazenda = FazendaLocal(
       id: widget.fazendaExistente?.id,
       nome: _nomeController.text.trim(),
-      localizacao: _localController.text.trim().isEmpty ? null : _localController.text.trim(),
-      areaTotal: double.tryParse(_areaController.text.trim().replaceAll(',', '.')),
+      localizacao: _localController.text.trim().isEmpty
+          ? null
+          : _localController.text.trim(),
+      areaTotal:
+          double.tryParse(_areaController.text.trim().replaceAll(',', '.')),
       produtorId: produtorId,
       createdAt: widget.fazendaExistente?.createdAt ?? agora,
       updatedAt: agora,
@@ -76,7 +80,10 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
     final state = ref.read(fazendaFormProvider);
     if (id != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_editando ? 'Fazenda atualizada com sucesso!' : 'Fazenda cadastrada com sucesso!')),
+        SnackBar(
+            content: Text(_editando
+                ? 'Fazenda atualizada com sucesso!'
+                : 'Fazenda cadastrada com sucesso!')),
       );
       Navigator.of(context).pop();
     } else if (state.errorMessage != null) {
@@ -119,8 +126,13 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _editando ? 'Editar Dados da Fazenda' : 'Cadastrar Nova Fazenda',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                _editando
+                    ? 'Editar Dados da Fazenda'
+                    : 'Cadastrar Nova Fazenda',
+                style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryGreen),
               ),
               const SizedBox(height: 24),
               DeFuloTextInput(
@@ -141,7 +153,8 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
                 label: 'Área Total (hectares)',
                 hint: 'Ex: 150',
                 controller: _areaController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 prefixIcon: Icons.straighten_outlined,
               ),
               const SizedBox(height: 32),
@@ -155,8 +168,13 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
                     minimumSize: const Size(0, 48),
                   ),
                   child: formState.isLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text(_editando ? 'Salvar Alterações' : 'Salvar Fazenda'),
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2))
+                      : Text(
+                          _editando ? 'Salvar Alterações' : 'Salvar Fazenda'),
                 ),
               ),
             ],

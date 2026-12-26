@@ -47,7 +47,9 @@ class EventoLocal {
         tipo: row.tipo,
         dataEvento: DateTime.parse(row.dataEvento).toLocal(),
         descricao: row.descricao,
-        dados: row.dados != null ? jsonDecode(row.dados!) as Map<String, dynamic> : null,
+        dados: row.dados != null
+            ? jsonDecode(row.dados!) as Map<String, dynamic>
+            : null,
         status: row.status,
         responsavel: row.responsavel,
         fotoUrl: row.fotoUrl,
@@ -127,7 +129,9 @@ class EventoRepository {
       } else {
         operation = 'UPDATE';
         localId = evento.id!;
-        await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(localId))).write(
+        await (_db.update(_db.eventosManejosLocal)
+              ..where((tbl) => tbl.id.equals(localId)))
+            .write(
           EventosManejosLocalCompanion(
             tipo: Value(evento.tipo),
             dataEvento: Value(evento.dataEvento.toUtc().toIso8601String()),
@@ -180,14 +184,17 @@ class EventoRepository {
     final deviceId = await _db.getDeviceId();
 
     return _db.transaction(() async {
-      await (_db.update(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).write(
+      await (_db.update(_db.eventosManejosLocal)
+            ..where((tbl) => tbl.id.equals(id)))
+          .write(
         EventosManejosLocalCompanion(
           status: const Value('EXECUTADO'),
           updatedAt: Value(agora),
         ),
       );
 
-      final payloadJson = jsonEncode({'id': id, 'status': 'EXECUTADO', 'updatedAt': agora});
+      final payloadJson =
+          jsonEncode({'id': id, 'status': 'EXECUTADO', 'updatedAt': agora});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
 
       await _db.into(_db.syncQueue).insert(
@@ -212,7 +219,9 @@ class EventoRepository {
     final deviceId = await _db.getDeviceId();
 
     return _db.transaction(() async {
-      await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id))).go();
+      await (_db.delete(_db.eventosManejosLocal)
+            ..where((tbl) => tbl.id.equals(id)))
+          .go();
 
       final payloadJson = jsonEncode({'id': id});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
@@ -232,4 +241,3 @@ class EventoRepository {
     });
   }
 }
-

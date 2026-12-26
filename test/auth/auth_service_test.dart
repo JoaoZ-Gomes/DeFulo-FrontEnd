@@ -50,7 +50,9 @@ void main() {
     final app = await abrirApp();
     expect(app.read(authStateProvider).value, isNull);
 
-    await app.read(authStateProvider.notifier).login(' ana@teste.com ', ' senha ');
+    await app
+        .read(authStateProvider.notifier)
+        .login(' ana@teste.com ', ' senha ');
 
     expect(login.chamadas.single.data,
         {'email': 'ana@teste.com', 'senha': ' senha '});
@@ -62,7 +64,12 @@ void main() {
     expect(await erroDoLogin((401, {'mensagem': 'Aguardando aprovação.'})),
         'Aguardando aprovação.');
     expect(
-        await erroDoLogin((400, {'campos': {'email': 'Email inválido.'}})),
+        await erroDoLogin((
+          400,
+          {
+            'campos': {'email': 'Email inválido.'}
+          }
+        )),
         'Email inválido.');
     expect(await erroDoLogin(null), contains('Sem conexão'));
     expect(await erroDoLogin((500, null)), contains('Tente mais tarde'));
@@ -124,7 +131,8 @@ void main() {
     expect(api.chamadas, hasLength(2));
   });
 
-  test('sessão recusada pelo servidor avisa sem desconectar a pessoa', () async {
+  test('sessão recusada pelo servidor avisa sem desconectar a pessoa',
+      () async {
     cofre.guardada = sessao(token: vencido);
     login.responder = (_) => (401, {'mensagem': 'Sua sessão expirou.'});
     final app = await abrirApp();

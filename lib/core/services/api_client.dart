@@ -31,7 +31,8 @@ class TokenInterceptor extends Interceptor {
     // O servidor recusa token vencido até em rota pública.
     if (options.path.endsWith('/api/health')) return handler.next(options);
     try {
-      options.headers['Authorization'] = 'Bearer ${await _auth().tokenValido()}';
+      options.headers['Authorization'] =
+          'Bearer ${await _auth().tokenValido()}';
       handler.next(options);
     } on DioException catch (e) {
       handler.reject(e);

@@ -15,7 +15,8 @@ import '../repository/inspecao_repository.dart';
 
 /// Provider do [InspecaoRepository].
 /// Depende do banco de dados — aguarda a inicialização do Drift.
-final inspecaoRepositoryProvider = FutureProvider<InspecaoRepository>((ref) async {
+final inspecaoRepositoryProvider =
+    FutureProvider<InspecaoRepository>((ref) async {
   final db = await ref.watch(deFuloDatabaseProvider.future);
   return InspecaoRepository(db);
 });
@@ -26,15 +27,17 @@ final inspecaoRepositoryProvider = FutureProvider<InspecaoRepository>((ref) asyn
 
 /// Stream reativo de todas as inspeções do caderno.
 /// A UI se atualiza automaticamente quando um laudo é salvo ou sincronizado.
-final todasInspecoesProvider = StreamProvider<List<InspecoesCampoLocalData>>((ref) async* {
+final todasInspecoesProvider =
+    StreamProvider<List<InspecoesCampoLocalData>>((ref) async* {
   final repo = await ref.watch(inspecaoRepositoryProvider.future);
   yield* repo.watchTodasInspecoes();
 });
 
 /// Stream reativo de inspeções de um talhão específico.
 /// Parametrizado pelo ID do talhão.
-final inspecoesPorTalhaoProvider = StreamProvider.family<
-    List<InspecoesCampoLocalData>, int>((ref, talhaoId) async* {
+final inspecoesPorTalhaoProvider =
+    StreamProvider.family<List<InspecoesCampoLocalData>, int>(
+        (ref, talhaoId) async* {
   final repo = await ref.watch(inspecaoRepositoryProvider.future);
   yield* repo.watchInspecoesByTalhao(talhaoId);
 });
@@ -43,8 +46,8 @@ final inspecoesPorTalhaoProvider = StreamProvider.family<
 final inspecaoFormProvider = StateNotifierProvider.autoDispose<
     FormularioNotifier<InspecaoLocal>, EstadoDoFormulario>(
   (ref) => FormularioNotifier(
-    (item) async =>
-        (await ref.read(inspecaoRepositoryProvider.future)).salvarInspecao(item),
+    (item) async => (await ref.read(inspecaoRepositoryProvider.future))
+        .salvarInspecao(item),
     'Não foi possível salvar o laudo. Tente novamente.',
   ),
 );

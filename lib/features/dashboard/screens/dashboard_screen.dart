@@ -96,7 +96,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 const Text(
                   'Suas Fazendas',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textDark),
                 ),
                 TextButton(
                   onPressed: () {
@@ -118,7 +121,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 const Text(
                   'Eventos Recentes',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textDark),
                 ),
                 TextButton(
                   onPressed: () {
@@ -154,58 +160,72 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: InkWell(
         onTap: sincronizando ? null : () => sincronizarAgora(context, ref),
         child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: (sincronizado ? AppTheme.successGreen : AppTheme.accentAmber).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsets.all(16.0),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: (sincronizado
+                          ? AppTheme.successGreen
+                          : AppTheme.accentAmber)
+                      .withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  sincronizado ? Icons.cloud_done : Icons.cloud_upload_outlined,
+                  color: sincronizado
+                      ? AppTheme.successGreen
+                      : AppTheme.accentAmber,
+                ),
               ),
-              child: Icon(
-                sincronizado ? Icons.cloud_done : Icons.cloud_upload_outlined,
-                color: sincronizado ? AppTheme.successGreen : AppTheme.accentAmber,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Sincronização',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textDark,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Sincronização',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textDark,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  lastSyncAsync.when(
-                    data: (dt) => Text(
-                      expirou
-                          ? 'Sua sessão expirou. Toque para entrar de novo.'
-                          : sincronizando
-                          ? 'Sincronizando...'
-                          : sincronizado
-                          ? (dt != null ? 'Última sincronização: ${_formatDateTime(dt.toLocal())}' : 'Ainda não sincronizado')
-                          : '$pending ${pending == 1 ? 'alteração pendente' : 'alterações pendentes'}',
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+                    const SizedBox(height: 4),
+                    lastSyncAsync.when(
+                      data: (dt) => Text(
+                        expirou
+                            ? 'Sua sessão expirou. Toque para entrar de novo.'
+                            : sincronizando
+                                ? 'Sincronizando...'
+                                : sincronizado
+                                    ? (dt != null
+                                        ? 'Última sincronização: ${_formatDateTime(dt.toLocal())}'
+                                        : 'Ainda não sincronizado')
+                                    : '$pending ${pending == 1 ? 'alteração pendente' : 'alterações pendentes'}',
+                        style: const TextStyle(
+                            fontSize: 12, color: AppTheme.textLight),
+                      ),
+                      loading: () => const Text('Verificando...',
+                          style: TextStyle(
+                              fontSize: 12, color: AppTheme.textLight)),
+                      error: (_, __) => const Text(
+                          'Erro ao verificar sincronização',
+                          style: TextStyle(
+                              fontSize: 12, color: AppTheme.textLight)),
                     ),
-                    loading: () => const Text('Verificando...', style: TextStyle(fontSize: 12, color: AppTheme.textLight)),
-                    error: (_, __) => const Text('Erro ao verificar sincronização', style: TextStyle(fontSize: 12, color: AppTheme.textLight)),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Icon(
-              sincronizado ? Icons.check_circle : Icons.schedule,
-              color: sincronizado ? AppTheme.successGreen : AppTheme.accentAmber,
-            ),
-          ],
-        ),
+              Icon(
+                sincronizado ? Icons.check_circle : Icons.schedule,
+                color:
+                    sincronizado ? AppTheme.successGreen : AppTheme.accentAmber,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -333,7 +353,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => FazendaDetailScreen(fazendaId: fazenda.id!)),
+          MaterialPageRoute(
+              builder: (_) => FazendaDetailScreen(fazendaId: fazenda.id!)),
         );
       },
       child: Card(
@@ -485,8 +506,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: isSync
-                  ? AppTheme.successGreen.withOpacity(0.1)
-                  : AppTheme.accentAmber.withOpacity(0.1),
+                    ? AppTheme.successGreen.withOpacity(0.1)
+                    : AppTheme.accentAmber.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -494,9 +515,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSync
-                    ? AppTheme.successGreen
-                    : AppTheme.accentAmber,
+                  color: isSync ? AppTheme.successGreen : AppTheme.accentAmber,
                 ),
               ),
             ),
@@ -524,8 +543,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   String _getMonthName(int month) {
     const months = [
-      'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-      'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+      'janeiro',
+      'fevereiro',
+      'março',
+      'abril',
+      'maio',
+      'junho',
+      'julho',
+      'agosto',
+      'setembro',
+      'outubro',
+      'novembro',
+      'dezembro'
     ];
     return months[month - 1];
   }

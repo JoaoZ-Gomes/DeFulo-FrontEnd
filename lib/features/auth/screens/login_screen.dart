@@ -40,7 +40,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    if (_emailController.text.trim().isEmpty || _passwordController.text.isEmpty) {
+    if (_emailController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
       setState(() => _errorMessage = 'Preencha todos os campos');
       return;
     }
@@ -78,7 +79,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     if (Navigator.of(context).canPop())
                       TextButton.icon(
-                        onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                        onPressed: _isLoading
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back, size: 18),
                         label: const Text('Continuar sem sincronizar'),
                       ),
@@ -97,12 +100,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(fontSize: 14, color: AppTheme.textLight),
                     ),
                     const SizedBox(height: 28),
-
                     if (_errorMessage != null) ...[
                       _buildErrorBanner(),
                       const SizedBox(height: 20),
                     ],
-
                     _LoginField(
                       controller: _emailController,
                       label: 'Email',
@@ -123,62 +124,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       enabled: !_isLoading,
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
                           size: 20,
                           color: AppTheme.textLight,
                         ),
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword),
                       ),
                     ),
                     const SizedBox(height: 10),
-
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: _isLoading ? null : () => _showComingSoon('Recuperação de senha'),
+                        onPressed: _isLoading
+                            ? null
+                            : () => _showComingSoon('Recuperação de senha'),
                         style: TextButton.styleFrom(
                           foregroundColor: AppTheme.primaryGreen,
                           padding: EdgeInsets.zero,
                         ),
                         child: const Text(
                           'Esqueceu a senha?',
-                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                       ),
                     ),
                     const SizedBox(height: 24),
-
                     _GradientButton(
                       isLoading: _isLoading,
                       onPressed: _handleLogin,
                       label: 'Entrar',
                     ),
                     const SizedBox(height: 28),
-
                     Row(
                       children: [
-                        Expanded(child: Container(height: 1, color: AppTheme.dividerGrey)),
+                        Expanded(
+                            child: Container(
+                                height: 1, color: AppTheme.dividerGrey)),
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 16),
-                          child: Text('ou', style: TextStyle(color: AppTheme.textLight, fontSize: 12)),
+                          child: Text('ou',
+                              style: TextStyle(
+                                  color: AppTheme.textLight, fontSize: 12)),
                         ),
-                        Expanded(child: Container(height: 1, color: AppTheme.dividerGrey)),
+                        Expanded(
+                            child: Container(
+                                height: 1, color: AppTheme.dividerGrey)),
                       ],
                     ),
                     const SizedBox(height: 24),
-
                     Center(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text('Não tem conta? ', style: TextStyle(color: AppTheme.textLight)),
+                          const Text('Não tem conta? ',
+                              style: TextStyle(color: AppTheme.textLight)),
                           TextButton(
-                            onPressed: _isLoading ? null : () => _showComingSoon('Cadastro'),
+                            onPressed: _isLoading
+                                ? null
+                                : () => _showComingSoon('Cadastro'),
                             style: TextButton.styleFrom(
                               foregroundColor: AppTheme.primaryGreen,
                               padding: EdgeInsets.zero,
                             ),
-                            child: const Text('Registre-se', style: TextStyle(fontWeight: FontWeight.bold)),
+                            child: const Text('Registre-se',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -203,12 +216,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppTheme.alertRed, size: 20),
+          const Icon(Icons.error_outline_rounded,
+              color: AppTheme.alertRed, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               _errorMessage!,
-              style: const TextStyle(color: AppTheme.alertRed, fontSize: 12.5, fontWeight: FontWeight.w500),
+              style: const TextStyle(
+                  color: AppTheme.alertRed,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -321,7 +338,8 @@ class _LoginField extends StatelessWidget {
             child: Icon(icon, size: 19, color: iconColor),
           ),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        prefixIconConstraints:
+            const BoxConstraints(minWidth: 44, minHeight: 44),
         suffixIcon: suffixIcon,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -333,7 +351,8 @@ class _LoginField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppTheme.primaryGreen, width: 1.6),
+          borderSide:
+              const BorderSide(color: AppTheme.primaryGreen, width: 1.6),
         ),
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
       ),
@@ -385,7 +404,10 @@ class _GradientButton extends StatelessWidget {
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(Colors.white)),
                     )
                   : Text(
                       label,

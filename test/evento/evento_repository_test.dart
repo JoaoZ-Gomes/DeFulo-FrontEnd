@@ -32,9 +32,16 @@ void main() {
     db = DeFuloDatabase.paraTeste(NativeDatabase.memory());
     eventos = EventoRepository(db);
     final fazendaId = await FazendaRepository(db).salvar(FazendaLocal(
-        nome: 'Boa', areaTotal: 1, produtorId: 1, createdAt: quando, updatedAt: quando));
+        nome: 'Boa',
+        areaTotal: 1,
+        produtorId: 1,
+        createdAt: quando,
+        updatedAt: quando));
     talhaoId = await TalhaoRepository(db).salvar(TalhaoLocal(
-        fazendaId: fazendaId, nome: '01', createdAt: quando, updatedAt: quando));
+        fazendaId: fazendaId,
+        nome: '01',
+        createdAt: quando,
+        updatedAt: quando));
   });
   tearDown(() => db.close());
 

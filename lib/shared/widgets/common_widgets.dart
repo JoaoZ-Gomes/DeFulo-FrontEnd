@@ -79,11 +79,11 @@ class DeFuloTextInput extends StatelessWidget {
         hintText: hint,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
         suffixIcon: suffixIcon != null
-          ? GestureDetector(
-              onTap: onSuffixTap,
-              child: Icon(suffixIcon),
-            )
-          : null,
+            ? GestureDetector(
+                onTap: onSuffixTap,
+                child: Icon(suffixIcon),
+              )
+            : null,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: AppTheme.dividerGrey),

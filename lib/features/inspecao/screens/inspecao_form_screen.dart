@@ -64,7 +64,8 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
   Future<void> _escolherTalhao(List<TalhaoLocal> talhoes) async {
     if (talhoes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cadastre um talhão antes de fazer um laudo.')),
+        const SnackBar(
+            content: Text('Cadastre um talhão antes de fazer um laudo.')),
       );
       return;
     }
@@ -108,7 +109,8 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
         _nivelSelecionado != NivelInfestacao.ausente) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('⚠ Selecione ao menos uma praga para o nível informado.'),
+          content:
+              Text('⚠ Selecione ao menos uma praga para o nível informado.'),
           backgroundColor: AppTheme.accentAmber,
         ),
       );
@@ -252,7 +254,8 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                       children: [
                         const Text(
                           'Talhão selecionado',
-                          style: TextStyle(fontSize: 11, color: AppTheme.textLight),
+                          style: TextStyle(
+                              fontSize: 11, color: AppTheme.textLight),
                         ),
                         Text(
                           talhao == null
@@ -268,8 +271,10 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                     ),
                   ),
                   TextButton(
-                    onPressed: talhoes == null ? null : () => _escolherTalhao(talhoes),
-                    child: Text(talhao == null ? 'Escolher' : 'Trocar', style: const TextStyle(fontSize: 12)),
+                    onPressed:
+                        talhoes == null ? null : () => _escolherTalhao(talhoes),
+                    child: Text(talhao == null ? 'Escolher' : 'Trocar',
+                        style: const TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
@@ -536,9 +541,8 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                   : Colors.white,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: selecionado
-                    ? AppTheme.primaryGreen
-                    : AppTheme.dividerGrey,
+                color:
+                    selecionado ? AppTheme.primaryGreen : AppTheme.dividerGrey,
                 width: selecionado ? 2 : 1,
               ),
             ),
@@ -551,12 +555,10 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                   estagio.label,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: selecionado
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    color: selecionado
-                        ? AppTheme.primaryGreen
-                        : AppTheme.textDark,
+                    fontWeight:
+                        selecionado ? FontWeight.bold : FontWeight.normal,
+                    color:
+                        selecionado ? AppTheme.primaryGreen : AppTheme.textDark,
                   ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
@@ -593,8 +595,7 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
               nivel.label,
               style: TextStyle(
                 fontSize: 14,
-                fontWeight:
-                    selecionado ? FontWeight.bold : FontWeight.normal,
+                fontWeight: selecionado ? FontWeight.bold : FontWeight.normal,
                 color: selecionado ? Colors.white : cor,
               ),
             ),
@@ -636,9 +637,7 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
           checkmarkColor: Colors.white,
           backgroundColor: Colors.white,
           side: BorderSide(
-            color: selecionada
-                ? AppTheme.secondaryBrown
-                : AppTheme.dividerGrey,
+            color: selecionada ? AppTheme.secondaryBrown : AppTheme.dividerGrey,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         );

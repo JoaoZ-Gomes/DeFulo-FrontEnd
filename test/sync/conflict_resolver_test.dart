@@ -88,7 +88,7 @@ void main() {
           localVersion: 1,
           remoteVersion: 2,
           localUpdatedAt: '2026-05-29T15:00:00Z',
-          remoteUpdatedAt: '2026-05-29T14:00:00Z',  // Mesmo se local é mais novo
+          remoteUpdatedAt: '2026-05-29T14:00:00Z', // Mesmo se local é mais novo
           entityType: 'fazenda',
         );
 
@@ -114,7 +114,8 @@ void main() {
           localVersion: 1,
           remoteVersion: 2,
           localUpdatedAt: '2026-05-29T14:00:00Z',
-          remoteUpdatedAt: '2026-05-29T15:00:00Z',  // Mesmo se remoto é mais novo
+          remoteUpdatedAt:
+              '2026-05-29T15:00:00Z', // Mesmo se remoto é mais novo
           entityType: 'talhao',
         );
 
@@ -160,9 +161,9 @@ void main() {
         };
         final remoteData = {
           'nome': 'Talhão A',
-          'area': '16.0',  // Diferente
-          'cultura': 'Soja',  // Diferente
-          'status': 'ATIVA',  // Existe apenas no remoto
+          'area': '16.0', // Diferente
+          'cultura': 'Soja', // Diferente
+          'status': 'ATIVA', // Existe apenas no remoto
         };
 
         final conflicts = resolver.findConflictingFields(localData, remoteData);

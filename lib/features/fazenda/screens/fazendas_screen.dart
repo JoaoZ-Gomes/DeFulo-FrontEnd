@@ -83,7 +83,8 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
             return EmptyState(
               icon: Icons.location_city_outlined,
               title: 'Nenhuma fazenda cadastrada',
-              message: 'Cadastre sua primeira fazenda para começar a monitorar talhões e eventos.',
+              message:
+                  'Cadastre sua primeira fazenda para começar a monitorar talhões e eventos.',
               actionLabel: 'Nova Fazenda',
               onAction: () => _abrirNovaFazenda(context),
             );
@@ -125,12 +126,15 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
 
   void _abrirEdicao(BuildContext context, FazendaLocal fazenda) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => NovaFazendaScreen(fazendaExistente: fazenda)),
+      MaterialPageRoute(
+          builder: (_) => NovaFazendaScreen(fazendaExistente: fazenda)),
     );
   }
 
-  Future<void> _confirmarExclusao(BuildContext context, FazendaLocal fazenda) async {
-    if (!(ref.read(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false)) {
+  Future<void> _confirmarExclusao(
+      BuildContext context, FazendaLocal fazenda) async {
+    if (!(ref.read(authStateProvider).valueOrNull?.podeAlterarFazendas ??
+        false)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Seu perfil não pode excluir fazendas.')),
       );
@@ -308,7 +312,8 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (_) => TalhoesScreen(fazendaId: fazenda.id),
+                                builder: (_) =>
+                                    TalhoesScreen(fazendaId: fazenda.id),
                               ),
                             );
                           },

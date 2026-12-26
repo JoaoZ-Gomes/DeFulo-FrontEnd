@@ -45,8 +45,9 @@ void main() {
 
   test('o formulário pode abrir e salvar antes de o banco carregar', () async {
     final banco = Completer<DeFuloDatabase>();
-    final container = ProviderContainer(
-        overrides: [deFuloDatabaseProvider.overrideWith((ref) => banco.future)]);
+    final container = ProviderContainer(overrides: [
+      deFuloDatabaseProvider.overrideWith((ref) => banco.future)
+    ]);
     addTearDown(container.dispose);
     container.listen(fazendaFormProvider, (_, __) {});
 

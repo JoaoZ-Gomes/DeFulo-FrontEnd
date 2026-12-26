@@ -15,7 +15,9 @@ class NovoTalhaoScreen extends ConsumerStatefulWidget {
   final FazendaLocal fazenda;
   final TalhaoLocal? talhaoExistente;
 
-  const NovoTalhaoScreen({Key? key, required this.fazenda, this.talhaoExistente}) : super(key: key);
+  const NovoTalhaoScreen(
+      {Key? key, required this.fazenda, this.talhaoExistente})
+      : super(key: key);
 
   @override
   ConsumerState<NovoTalhaoScreen> createState() => _NovoTalhaoScreenState();
@@ -23,7 +25,8 @@ class NovoTalhaoScreen extends ConsumerStatefulWidget {
 
 class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final _nomeController = TextEditingController(text: widget.talhaoExistente?.nome);
+  late final _nomeController =
+      TextEditingController(text: widget.talhaoExistente?.nome);
   late final _areaController =
       TextEditingController(text: widget.talhaoExistente?.area?.toString());
   late final _culturaController =
@@ -49,7 +52,9 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
 
     if (_nomeController.text.trim().length > 10) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A identificação do talhão pode ter até 10 caracteres.')),
+        const SnackBar(
+            content:
+                Text('A identificação do talhão pode ter até 10 caracteres.')),
       );
       return;
     }
@@ -60,7 +65,9 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
       fazendaId: widget.fazenda.id!,
       nome: _nomeController.text.trim(),
       area: double.tryParse(_areaController.text.trim().replaceAll(',', '.')),
-      culturaAtual: _culturaController.text.trim().isEmpty ? null : _culturaController.text.trim(),
+      culturaAtual: _culturaController.text.trim().isEmpty
+          ? null
+          : _culturaController.text.trim(),
       status: widget.talhaoExistente?.status ?? 'ATIVO',
       umidadeSolo: widget.talhaoExistente?.umidadeSolo,
       temperatura: widget.talhaoExistente?.temperatura,
@@ -75,7 +82,10 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
 
     if (id != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_editando ? 'Talhão atualizado com sucesso!' : 'Talhão salvo com sucesso!')),
+        SnackBar(
+            content: Text(_editando
+                ? 'Talhão atualizado com sucesso!'
+                : 'Talhão salvo com sucesso!')),
       );
       Navigator.of(context).pop();
     } else {
@@ -115,7 +125,10 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
             children: [
               Text(
                 _editando ? 'Editar Talhão' : 'Cadastrar Talhão',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.primaryGreen),
               ),
               const SizedBox(height: 4),
               Text(
@@ -134,7 +147,8 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
                 label: 'Área (hectares)',
                 hint: 'Ex: 50.5',
                 controller: _areaController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 prefixIcon: Icons.straighten,
               ),
               const SizedBox(height: 16),
@@ -155,7 +169,11 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
                     minimumSize: const Size(0, 48),
                   ),
                   child: formState.isLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2))
                       : Text(_editando ? 'Salvar Alterações' : 'Salvar Talhão'),
                 ),
               ),

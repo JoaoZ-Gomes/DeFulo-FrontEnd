@@ -20,7 +20,8 @@ void prepararSqlite() {
         // tenta o próximo nome
       }
     }
-    throw StateError('Instale o SQLite para rodar os testes: ${Platform.version}');
+    throw StateError(
+        'Instale o SQLite para rodar os testes: ${Platform.version}');
   });
 }
 

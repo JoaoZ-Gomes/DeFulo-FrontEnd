@@ -37,13 +37,14 @@ enum EstagioFenologico {
 /// - MEDIO: atenção redobrada
 /// - ALTO/CRITICO: acionar controle imediato (nível de ação)
 enum NivelInfestacao {
-  ausente('Ausente', 0xFF4CAF50),    // Verde
-  baixo('Baixo', 0xFF8BC34A),        // Verde claro
-  medio('Médio', 0xFFFF9800),        // Âmbar
-  alto('Alto', 0xFFFF5722),          // Laranja forte
-  critico('Crítico', 0xFFC62828);    // Vermelho — NÍVEL DE AÇÃO
+  ausente('Ausente', 0xFF4CAF50), // Verde
+  baixo('Baixo', 0xFF8BC34A), // Verde claro
+  medio('Médio', 0xFFFF9800), // Âmbar
+  alto('Alto', 0xFFFF5722), // Laranja forte
+  critico('Crítico', 0xFFC62828); // Vermelho — NÍVEL DE AÇÃO
 
   final String label;
+
   /// Cor ARGB para o chip de nível na UI
   final int colorValue;
 
@@ -89,16 +90,16 @@ class PragasComuns {
 /// Contém a lógica de negócio agronômica e a serialização
 /// para o payload da [SyncQueue].
 class InspecaoLocal {
-  final int? id;                        // Null antes do primeiro save
-  final int? idRemote;                  // Null até sincronização
+  final int? id; // Null antes do primeiro save
+  final int? idRemote; // Null até sincronização
   final int fazendaId;
   final int talhaoId;
   final EstagioFenologico estagioFenologico;
   final NivelInfestacao nivelInfestacao;
-  final List<String> pragas;            // Lista de pragas detectadas
+  final List<String> pragas; // Lista de pragas detectadas
   final String? observacoesTecnicas;
   final String? recomendacaoManejo;
-  final String statusSync;              // 'PENDING' | 'SYNCED' | 'ERROR'
+  final String statusSync; // 'PENDING' | 'SYNCED' | 'ERROR'
   final String? latitude;
   final String? longitude;
   final String? fotoPathLocal;

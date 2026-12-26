@@ -24,7 +24,8 @@ final syncEngineProvider = FutureProvider<SyncEngine>((ref) async {
 
 /// Sincronização automática da pessoa conectada. Funciona enquanto alguém
 /// observa este provider (a tela principal).
-final sincronizacaoProvider = FutureProvider<BackgroundSyncService>((ref) async {
+final sincronizacaoProvider =
+    FutureProvider<BackgroundSyncService>((ref) async {
   final service = BackgroundSyncService(
     syncEngine: await ref.watch(syncEngineProvider.future),
     connectivityService: ref.watch(connectivityServiceProvider),

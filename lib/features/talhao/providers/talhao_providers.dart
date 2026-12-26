@@ -26,7 +26,8 @@ final todosTalhoesProvider = StreamProvider<List<TalhaoLocal>>((ref) async* {
 });
 
 /// Busca um talhão específico por id.
-final talhaoPorIdProvider = StreamProvider.family<TalhaoLocal?, int>((ref, id) async* {
+final talhaoPorIdProvider =
+    StreamProvider.family<TalhaoLocal?, int>((ref, id) async* {
   final repo = await ref.watch(talhaoRepositoryProvider.future);
   yield* repo.watchPorId(id);
 });

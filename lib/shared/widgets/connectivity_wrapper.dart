@@ -107,7 +107,8 @@ class _ConnectivityWrapperState extends ConsumerState<ConnectivityWrapper>
           position: Tween<Offset>(
             begin: const Offset(0, 1),
             end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+          ).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
           child: child,
         ),
         transitionDuration: const Duration(milliseconds: 320),
@@ -266,7 +267,8 @@ class _OfflineBannerOverlayState extends State<_OfflineBannerOverlay>
                 GestureDetector(
                   onTap: widget.onTapVerStatus,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppTheme.accentAmber.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(20),

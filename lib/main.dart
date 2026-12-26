@@ -13,10 +13,10 @@ import 'features/usuario/screens/perfil_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Inicializar outros serviços
   // await initializeServices();
-  
+
   runApp(
     const ProviderScope(
       child: DeFuloApp(),
@@ -55,13 +55,13 @@ class DeFuloApp extends ConsumerWidget {
       home: authState.when(
         loading: () => const _SplashScreen(),
         error: (err, stack) => _ErrorScreen(error: err.toString()),
-        data: (user) => user != null 
-          // Envolver com ConnectivityWrapper para monitorar conexão
-          ? ConnectivityWrapper(
-              key: ValueKey(user.id),
-              child: const MainTabScreen(),
-            )
-          : const LoginScreen(),
+        data: (user) => user != null
+            // Envolver com ConnectivityWrapper para monitorar conexão
+            ? ConnectivityWrapper(
+                key: ValueKey(user.id),
+                child: const MainTabScreen(),
+              )
+            : const LoginScreen(),
       ),
     );
   }

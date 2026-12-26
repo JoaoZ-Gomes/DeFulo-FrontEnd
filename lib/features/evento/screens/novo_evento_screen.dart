@@ -42,7 +42,11 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
   final List<Map<String, dynamic>> _tipos = [
     {'value': 'IRRIGACAO', 'label': '💧 Irrigação', 'color': Colors.blue},
     {'value': 'ADUBACAO', 'label': '🌿 Adubação', 'color': Colors.green},
-    {'value': 'PULVERIZACAO', 'label': '🚜 Pulverização', 'color': Colors.brown},
+    {
+      'value': 'PULVERIZACAO',
+      'label': '🚜 Pulverização',
+      'color': Colors.brown
+    },
     {'value': 'COLHEITA', 'label': '🌾 Colheita', 'color': Colors.amber},
     {'value': 'PLANTIO', 'label': '🌱 Plantio', 'color': Colors.green},
     {'value': 'CAPINA', 'label': '🍃 Capina', 'color': Colors.lightGreen},
@@ -56,7 +60,8 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
       _selectedTipo = evento.tipo;
       _descricaoController.text = evento.descricao ?? '';
       _responsavelController.text = evento.responsavel ?? '';
-      _quantidadeController.text = evento.dados?['quantidade']?.toString() ?? '';
+      _quantidadeController.text =
+          evento.dados?['quantidade']?.toString() ?? '';
     }
   }
 
@@ -71,7 +76,8 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
   Future<void> _submit() async {
     if (_descricaoController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor, adicione uma descrição para o evento.')),
+        const SnackBar(
+            content: Text('Por favor, adicione uma descrição para o evento.')),
       );
       return;
     }
@@ -88,7 +94,9 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
       tipo: _selectedTipo,
       dataEvento: widget.eventoExistente?.dataEvento ?? agora,
       descricao: _descricaoController.text.trim(),
-      responsavel: _responsavelController.text.trim().isEmpty ? null : _responsavelController.text.trim(),
+      responsavel: _responsavelController.text.trim().isEmpty
+          ? null
+          : _responsavelController.text.trim(),
       dados: quantidade.isEmpty ? null : {'quantidade': quantidade},
       status: widget.eventoExistente?.status ?? 'PENDENTE',
       createdAt: widget.eventoExistente?.createdAt ?? agora,
@@ -103,7 +111,10 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
 
     if (id != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_editando ? 'Evento atualizado com sucesso!' : 'Evento de manejo registrado com sucesso!')),
+        SnackBar(
+            content: Text(_editando
+                ? 'Evento atualizado com sucesso!'
+                : 'Evento de manejo registrado com sucesso!')),
       );
       Navigator.of(context).pop();
     } else {
@@ -212,7 +223,8 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: _loading ? null : () => Navigator.of(context).pop(),
+                    onPressed:
+                        _loading ? null : () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 48),
                       shape: RoundedRectangleBorder(
@@ -235,15 +247,17 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
                       ),
                     ),
                     child: _loading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : Text(_editando ? 'Salvar Alterações' : 'Salvar Evento'),
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : Text(
+                            _editando ? 'Salvar Alterações' : 'Salvar Evento'),
                   ),
                 ),
               ],

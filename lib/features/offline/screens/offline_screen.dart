@@ -116,30 +116,32 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
         actions: [
           // Badge de modo offline
           if (!(ref.watch(connectivityStatusProvider).valueOrNull ?? false))
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppTheme.accentAmber.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.accentAmber.withOpacity(0.5)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.wifi_off_rounded, size: 13, color: AppTheme.accentAmber),
-                SizedBox(width: 5),
-                Text(
-                  'OFFLINE',
-                  style: TextStyle(
-                    color: AppTheme.accentAmber,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppTheme.accentAmber.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(20),
+                border:
+                    Border.all(color: AppTheme.accentAmber.withOpacity(0.5)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.wifi_off_rounded,
+                      size: 13, color: AppTheme.accentAmber),
+                  SizedBox(width: 5),
+                  Text(
+                    'OFFLINE',
+                    style: TextStyle(
+                      color: AppTheme.accentAmber,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
         elevation: 0,
       ),
@@ -312,7 +314,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFB9E0B7), size: 16),
+            Icon(Icons.arrow_forward_ios_rounded,
+                color: Color(0xFFB9E0B7), size: 16),
           ],
         ),
       ),
@@ -358,12 +361,14 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
               decoration: BoxDecoration(
                 color: AppTheme.primaryGreen.withOpacity(0.07),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.2)),
+                border:
+                    Border.all(color: AppTheme.primaryGreen.withOpacity(0.2)),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.menu_book_rounded, size: 16, color: AppTheme.primaryGreen),
+                  Icon(Icons.menu_book_rounded,
+                      size: 16, color: AppTheme.primaryGreen),
                   SizedBox(width: 8),
                   Text(
                     'Ver Caderno de Campo',
@@ -374,7 +379,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
                     ),
                   ),
                   SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppTheme.primaryGreen),
+                  Icon(Icons.arrow_forward_ios_rounded,
+                      size: 12, color: AppTheme.primaryGreen),
                 ],
               ),
             ),
@@ -386,20 +392,24 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
 
   Widget _buildFazendasChip() {
     final async = ref.watch(localFazendasCountProvider);
-    return _countChipWidget(async, Icons.location_city_rounded, 'Fazendas', AppTheme.primaryGreen);
+    return _countChipWidget(
+        async, Icons.location_city_rounded, 'Fazendas', AppTheme.primaryGreen);
   }
 
   Widget _buildTalhoesChip() {
     final async = ref.watch(localTalhoesCountProvider);
-    return _countChipWidget(async, Icons.grass_rounded, 'Talhões', AppTheme.accentAmber);
+    return _countChipWidget(
+        async, Icons.grass_rounded, 'Talhões', AppTheme.accentAmber);
   }
 
   Widget _buildInspecoesChip() {
     final async = ref.watch(localInspecoesCountProvider);
-    return _countChipWidget(async, Icons.biotech_rounded, 'Laudos', AppTheme.secondaryBrown);
+    return _countChipWidget(
+        async, Icons.biotech_rounded, 'Laudos', AppTheme.secondaryBrown);
   }
 
-  Widget _countChipWidget(AsyncValue<int> async, IconData icon, String label, Color color) {
+  Widget _countChipWidget(
+      AsyncValue<int> async, IconData icon, String label, Color color) {
     final count = async.when(
       data: (n) => '$n',
       loading: () => '...',
@@ -486,13 +496,15 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
           lastSyncAsync.when(
             data: (dt) => Row(
               children: [
-                const Icon(Icons.access_time_rounded, size: 14, color: AppTheme.textLight),
+                const Icon(Icons.access_time_rounded,
+                    size: 14, color: AppTheme.textLight),
                 const SizedBox(width: 6),
                 Text(
                   dt != null
                       ? 'Última sync: ${_formatDateTime(dt.toLocal())}'
                       : 'Nunca sincronizado',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+                  style:
+                      const TextStyle(fontSize: 12, color: AppTheme.textLight),
                 ),
               ],
             ),
@@ -545,7 +557,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.check_circle_rounded, size: 18, color: AppTheme.successGreen),
+            Icon(Icons.check_circle_rounded,
+                size: 18, color: AppTheme.successGreen),
             SizedBox(width: 8),
             Text(
               'Tudo sincronizado',
@@ -570,7 +583,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_upload_rounded, size: 20, color: AppTheme.accentAmber),
+          const Icon(Icons.cloud_upload_rounded,
+              size: 20, color: AppTheme.accentAmber),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -629,7 +643,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.primaryGreen,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           elevation: 0,
         ),
       ),
@@ -651,7 +666,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lightbulb_outline_rounded, size: 20, color: AppTheme.primaryGreen),
+          Icon(Icons.lightbulb_outline_rounded,
+              size: 20, color: AppTheme.primaryGreen),
           SizedBox(width: 10),
           Expanded(
             child: Text(

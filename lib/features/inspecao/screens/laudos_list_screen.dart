@@ -40,7 +40,8 @@ class LaudosListScreen extends ConsumerWidget {
       backgroundColor: AppTheme.backgroundWhite,
       appBar: _buildAppBar(context),
       body: inspecoesAsync.when(
-        loading: () => const LoadingState(message: 'Carregando caderno de campo...'),
+        loading: () =>
+            const LoadingState(message: 'Carregando caderno de campo...'),
         error: (e, _) => ErrorState(
           message: 'Erro ao carregar laudos: $e',
           onRetry: () => ref.refresh(todasInspecoesProvider),
@@ -76,7 +77,8 @@ class LaudosListScreen extends ConsumerWidget {
           if (talhaoNome != null)
             Text(
               talhaoNome!,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
             ),
         ],
       ),
@@ -154,7 +156,8 @@ class LaudosListScreen extends ConsumerWidget {
               icon: Icons.cloud_upload,
               color: AppTheme.accentAmber,
               label: 'Aguardando envio',
-              descricao: 'Salvo localmente. Será enviado quando houver internet.',
+              descricao:
+                  'Salvo localmente. Será enviado quando houver internet.',
             ),
             const SizedBox(height: 12),
             _LegendaItem(
@@ -188,8 +191,10 @@ class _LaudoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nivelInfestacao = NivelInfestacao.fromString(inspecao.nivelInfestacao);
-    final estagioFenologico = EstagioFenologico.fromString(inspecao.estagioFenologico);
+    final nivelInfestacao =
+        NivelInfestacao.fromString(inspecao.nivelInfestacao);
+    final estagioFenologico =
+        EstagioFenologico.fromString(inspecao.estagioFenologico);
 
     // Decodifica pragas para exibir resumo
     List<String> pragas = [];
@@ -237,7 +242,8 @@ class _LaudoCard extends StatelessWidget {
               children: [
                 // Estágio fenológico
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryGreen.withOpacity(0.08),
                     borderRadius: BorderRadius.circular(20),
@@ -245,7 +251,8 @@ class _LaudoCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(estagioFenologico.emoji, style: const TextStyle(fontSize: 14)),
+                      Text(estagioFenologico.emoji,
+                          style: const TextStyle(fontSize: 14)),
                       const SizedBox(width: 6),
                       Text(
                         estagioFenologico.label,
@@ -262,7 +269,8 @@ class _LaudoCard extends StatelessWidget {
 
                 // Nível de infestação — cor semântica agronômica
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Color(nivelInfestacao.colorValue).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(20),
@@ -285,7 +293,8 @@ class _LaudoCard extends StatelessWidget {
             // ----------------------------------------------------------------
             Row(
               children: [
-                const Icon(Icons.bug_report, size: 16, color: AppTheme.textLight),
+                const Icon(Icons.bug_report,
+                    size: 16, color: AppTheme.textLight),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -322,14 +331,16 @@ class _LaudoCard extends StatelessWidget {
             // ----------------------------------------------------------------
             // RODAPÉ: GPS + Foto
             // ----------------------------------------------------------------
-            if (inspecao.latitude != null || inspecao.fotoPathLocal != null) ...[
+            if (inspecao.latitude != null ||
+                inspecao.fotoPathLocal != null) ...[
               const SizedBox(height: 10),
               const Divider(height: 1, color: AppTheme.dividerGrey),
               const SizedBox(height: 8),
               Row(
                 children: [
                   if (inspecao.latitude != null) ...[
-                    const Icon(Icons.gps_fixed, size: 14, color: AppTheme.primaryGreen),
+                    const Icon(Icons.gps_fixed,
+                        size: 14, color: AppTheme.primaryGreen),
                     const SizedBox(width: 4),
                     const Text(
                       'GPS capturado',
@@ -338,7 +349,8 @@ class _LaudoCard extends StatelessWidget {
                     const SizedBox(width: 12),
                   ],
                   if (inspecao.fotoPathLocal != null) ...[
-                    const Icon(Icons.photo_camera, size: 14, color: AppTheme.primaryGreen),
+                    const Icon(Icons.photo_camera,
+                        size: 14, color: AppTheme.primaryGreen),
                     const SizedBox(width: 4),
                     const Text(
                       'Foto anexada',
@@ -355,7 +367,8 @@ class _LaudoCard extends StatelessWidget {
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppTheme.alertRed.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(6),
@@ -365,7 +378,8 @@ class _LaudoCard extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.warning_amber, size: 14, color: AppTheme.alertRed),
+                    Icon(Icons.warning_amber,
+                        size: 14, color: AppTheme.alertRed),
                     SizedBox(width: 6),
                     Text(
                       'Nível de ação atingido — intervenção recomendada',

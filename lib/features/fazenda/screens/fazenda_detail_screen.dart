@@ -13,7 +13,8 @@ import 'nova_fazenda_screen.dart';
 class FazendaDetailScreen extends ConsumerWidget {
   final int fazendaId;
 
-  const FazendaDetailScreen({Key? key, required this.fazendaId}) : super(key: key);
+  const FazendaDetailScreen({Key? key, required this.fazendaId})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,11 +30,13 @@ class FazendaDetailScreen extends ConsumerWidget {
         actions: [
           if (fazendaAsync.valueOrNull != null)
             IconButton(
-              icon: const Icon(Icons.edit_outlined, color: AppTheme.primaryGreen),
+              icon:
+                  const Icon(Icons.edit_outlined, color: AppTheme.primaryGreen),
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => NovaFazendaScreen(fazendaExistente: fazendaAsync.value),
+                    builder: (_) =>
+                        NovaFazendaScreen(fazendaExistente: fazendaAsync.value),
                   ),
                 );
               },
@@ -66,15 +69,24 @@ class FazendaDetailScreen extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Produtor', style: TextStyle(color: AppTheme.textLight, fontSize: 12)),
-                              Text(fazenda.produtorNome ?? 'Não informado', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              const Text('Produtor',
+                                  style: TextStyle(
+                                      color: AppTheme.textLight, fontSize: 12)),
+                              Text(fazenda.produtorNome ?? 'Não informado',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
                             ],
                           ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text('Área Total', style: TextStyle(color: AppTheme.textLight, fontSize: 12)),
-                              Text('${fazenda.areaTotal?.toStringAsFixed(0) ?? 0} ha', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              const Text('Área Total',
+                                  style: TextStyle(
+                                      color: AppTheme.textLight, fontSize: 12)),
+                              Text(
+                                  '${fazenda.areaTotal?.toStringAsFixed(0) ?? 0} ha',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ],
@@ -83,7 +95,8 @@ class FazendaDetailScreen extends ConsumerWidget {
                       if (fazenda.localizacao != null)
                         Row(
                           children: [
-                            const Icon(Icons.location_on, size: 16, color: AppTheme.primaryGreen),
+                            const Icon(Icons.location_on,
+                                size: 16, color: AppTheme.primaryGreen),
                             const SizedBox(width: 4),
                             Text(fazenda.localizacao!),
                           ],
@@ -97,7 +110,10 @@ class FazendaDetailScreen extends ConsumerWidget {
                   children: [
                     const Text(
                       'Talhões da Fazenda',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textDark),
                     ),
                     TextButton.icon(
                       onPressed: () {
@@ -122,7 +138,8 @@ class FazendaDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTalhoesList(BuildContext context, WidgetRef ref, FazendaLocal fazenda) {
+  Widget _buildTalhoesList(
+      BuildContext context, WidgetRef ref, FazendaLocal fazenda) {
     final talhoesAsync = ref.watch(talhoesPorFazendaProvider(fazendaId));
 
     return talhoesAsync.when(
@@ -140,7 +157,8 @@ class FazendaDetailScreen extends ConsumerWidget {
             actionLabel: 'Novo Talhão',
             onAction: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: fazenda)),
+                MaterialPageRoute(
+                    builder: (_) => NovoTalhaoScreen(fazenda: fazenda)),
               );
             },
           );
@@ -164,7 +182,8 @@ class FazendaDetailScreen extends ConsumerWidget {
     return DeFuloCard(
       onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => TalhaoDetailScreen(talhaoId: talhao.id!)),
+          MaterialPageRoute(
+              builder: (_) => TalhaoDetailScreen(talhaoId: talhao.id!)),
         );
       },
       child: Row(
@@ -183,10 +202,12 @@ class FazendaDetailScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(talhao.nome, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(talhao.nome,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text(
                   '${talhao.area?.toStringAsFixed(1) ?? '0'} ha • ${talhao.culturaAtual ?? 'sem cultura'}',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+                  style:
+                      const TextStyle(fontSize: 12, color: AppTheme.textLight),
                 ),
               ],
             ),

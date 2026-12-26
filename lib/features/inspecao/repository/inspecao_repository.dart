@@ -50,22 +50,24 @@ class InspecaoRepository {
       // Acontece instantaneamente — não depende de rede
       // ------------------------------------------------------------------
       final inspecaoId = await _db.into(_db.inspecoesCampoLocal).insert(
-        InspecoesCampoLocalCompanion(
-          fazendaId: Value(inspecao.fazendaId),
-          talhaoId: Value(inspecao.talhaoId),
-          estagioFenologico: Value(inspecao.estagioFenologico.name.toUpperCase()),
-          nivelInfestacao: Value(inspecao.nivelInfestacao.name.toUpperCase()),
-          pragas: Value(jsonEncode(inspecao.pragas)),
-          observacoesTecnicas: Value(inspecao.observacoesTecnicas),
-          recomendacaoManejo: Value(inspecao.recomendacaoManejo),
-          statusSync: const Value('PENDING'),
-          latitude: Value(inspecao.latitude),
-          longitude: Value(inspecao.longitude),
-          fotoPathLocal: Value(inspecao.fotoPathLocal),
-          createdAt: Value(agora),
-          updatedAt: Value(agora),
-        ),
-      );
+            InspecoesCampoLocalCompanion(
+              fazendaId: Value(inspecao.fazendaId),
+              talhaoId: Value(inspecao.talhaoId),
+              estagioFenologico:
+                  Value(inspecao.estagioFenologico.name.toUpperCase()),
+              nivelInfestacao:
+                  Value(inspecao.nivelInfestacao.name.toUpperCase()),
+              pragas: Value(jsonEncode(inspecao.pragas)),
+              observacoesTecnicas: Value(inspecao.observacoesTecnicas),
+              recomendacaoManejo: Value(inspecao.recomendacaoManejo),
+              statusSync: const Value('PENDING'),
+              latitude: Value(inspecao.latitude),
+              longitude: Value(inspecao.longitude),
+              fotoPathLocal: Value(inspecao.fotoPathLocal),
+              createdAt: Value(agora),
+              updatedAt: Value(agora),
+            ),
+          );
 
       _logger.i('✅ [Inspeção] Laudo #$inspecaoId salvo no SQLite local');
 
@@ -87,17 +89,17 @@ class InspecaoRepository {
       final checksum = _calcularChecksum(payloadJson);
 
       await _db.into(_db.syncQueue).insert(
-        SyncQueueCompanion(
-          entityType: const Value('inspecao_fitossanitaria'),
-          entityIdLocal: Value(localId),
-          operation: const Value('CREATE'),
-          payload: Value(payloadJson),
-          status: const Value('PENDING'),
-          checksum: Value(checksum),
-          originDevice: Value(deviceId),
-          createdAt: Value(agora),
-        ),
-      );
+            SyncQueueCompanion(
+              entityType: const Value('inspecao_fitossanitaria'),
+              entityIdLocal: Value(localId),
+              operation: const Value('CREATE'),
+              payload: Value(payloadJson),
+              status: const Value('PENDING'),
+              checksum: Value(checksum),
+              originDevice: Value(deviceId),
+              createdAt: Value(agora),
+            ),
+          );
 
       _logger.i(
         '📤 [Inspeção] Enfileirado na SyncQueue '
@@ -139,7 +141,8 @@ class InspecaoRepository {
   /// Chamado pelo [SyncEngine] após push bem-sucedido ao servidor.
   /// Atualiza o status visual de nuvem na lista de laudos.
   Future<void> marcarComoSincronizado(int localId, int remoteId) async {
-    _logger.i('☁️ [Inspeção] Laudo #$localId sincronizado → remoteId: $remoteId');
+    _logger
+        .i('☁️ [Inspeção] Laudo #$localId sincronizado → remoteId: $remoteId');
     await _db.updateInspecaoSyncStatus(
       localId,
       'SYNCED',

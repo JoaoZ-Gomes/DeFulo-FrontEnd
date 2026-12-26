@@ -10,7 +10,8 @@ final pendingSyncCountProvider = StreamProvider<int>((ref) async* {
 });
 
 /// Alterações que o servidor recusou, com o motivo em `errorMessage`.
-final itensRecusadosProvider = StreamProvider<List<SyncQueueData>>((ref) async* {
+final itensRecusadosProvider =
+    StreamProvider<List<SyncQueueData>>((ref) async* {
   final db = await ref.watch(deFuloDatabaseProvider.future);
   yield* db.watchRecusados();
 });

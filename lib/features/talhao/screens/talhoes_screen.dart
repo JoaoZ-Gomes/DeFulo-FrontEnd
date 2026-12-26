@@ -36,7 +36,8 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
       ),
       body: talhoesAsync.when(
         loading: () => const LoadingState(message: 'Carregando talhões...'),
-        error: (e, _) => ErrorState(message: 'Não foi possível carregar os talhões.\n$e'),
+        error: (e, _) =>
+            ErrorState(message: 'Não foi possível carregar os talhões.\n$e'),
         data: (talhoes) {
           if (talhoes.isEmpty) {
             return EmptyState(
@@ -75,7 +76,8 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
 
   Future<void> _abrirNovoTalhao(BuildContext context) async {
     if (widget.fazendaId != null) {
-      final fazenda = await ref.read(fazendaPorIdProvider(widget.fazendaId!).future);
+      final fazenda =
+          await ref.read(fazendaPorIdProvider(widget.fazendaId!).future);
       if (fazenda != null && context.mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: fazenda)),
@@ -88,7 +90,8 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
     if (fazendas.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cadastre uma fazenda antes de criar um talhão.')),
+          const SnackBar(
+              content: Text('Cadastre uma fazenda antes de criar um talhão.')),
         );
       }
       return;
@@ -103,11 +106,13 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('Selecione a fazenda', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              child: Text('Selecione a fazenda',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ),
             ...fazendas.map(
               (f) => ListTile(
-                leading: const Icon(Icons.location_city, color: AppTheme.primaryGreen),
+                leading: const Icon(Icons.location_city,
+                    color: AppTheme.primaryGreen),
                 title: Text(f.nome),
                 subtitle: Text(f.localizacao ?? ''),
                 onTap: () => Navigator.of(context).pop(f),
@@ -120,18 +125,21 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
 
     if (selecionada != null && context.mounted) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => NovoTalhaoScreen(fazenda: selecionada)),
+        MaterialPageRoute(
+            builder: (_) => NovoTalhaoScreen(fazenda: selecionada)),
       );
     }
   }
 
   Widget _buildTalhaoCard(BuildContext context, TalhaoLocal talhao) {
-    final umidadeCritica = talhao.umidadeSolo != null && talhao.umidadeSolo! < 25;
+    final umidadeCritica =
+        talhao.umidadeSolo != null && talhao.umidadeSolo! < 25;
 
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => TalhaoDetailScreen(talhaoId: talhao.id!)),
+          MaterialPageRoute(
+              builder: (_) => TalhaoDetailScreen(talhaoId: talhao.id!)),
         );
       },
       child: DeFuloCard(
@@ -152,7 +160,8 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
                 ),
                 StatusBadge(
                   label: _getStatusLabel(talhao.status),
-                  backgroundColor: _getStatusColor(talhao.status).withOpacity(0.1),
+                  backgroundColor:
+                      _getStatusColor(talhao.status).withOpacity(0.1),
                   textColor: _getStatusColor(talhao.status),
                 ),
               ],
@@ -186,13 +195,13 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: umidadeCritica
-                  ? AppTheme.alertRed.withOpacity(0.05)
-                  : AppTheme.backgroundWhite,
+                    ? AppTheme.alertRed.withOpacity(0.05)
+                    : AppTheme.backgroundWhite,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: umidadeCritica
-                    ? AppTheme.alertRed.withOpacity(0.2)
-                    : AppTheme.dividerGrey,
+                      ? AppTheme.alertRed.withOpacity(0.2)
+                      : AppTheme.dividerGrey,
                 ),
               ),
               child: Row(
@@ -213,11 +222,11 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
                           children: [
                             Icon(
                               umidadeCritica
-                                ? Icons.warning_outlined
-                                : Icons.water_drop_outlined,
+                                  ? Icons.warning_outlined
+                                  : Icons.water_drop_outlined,
                               color: umidadeCritica
-                                ? AppTheme.alertRed
-                                : AppTheme.successGreen,
+                                  ? AppTheme.alertRed
+                                  : AppTheme.successGreen,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
@@ -227,8 +236,8 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: umidadeCritica
-                                  ? AppTheme.alertRed
-                                  : AppTheme.textDark,
+                                    ? AppTheme.alertRed
+                                    : AppTheme.textDark,
                               ),
                             ),
                           ],
@@ -281,7 +290,8 @@ class _TalhoesScreenState extends ConsumerState<TalhoesScreen> {
               child: ElevatedButton(
                 onPressed: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
+                    MaterialPageRoute(
+                        builder: (_) => NovoEventoScreen(talhao: talhao)),
                   );
                 },
                 child: const Text('Registrar Evento'),

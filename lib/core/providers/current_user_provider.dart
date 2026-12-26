@@ -20,7 +20,11 @@ final currentUsuarioLocalIdProvider = FutureProvider<int?>((ref) async {
   final db = await ref.watch(deFuloDatabaseProvider.future);
   return registrarUsuarioLocal(
     db,
-    Usuario(id: dados.id, nome: dados.nome, email: dados.email, perfil: dados.perfil),
+    Usuario(
+        id: dados.id,
+        nome: dados.nome,
+        email: dados.email,
+        perfil: dados.perfil),
   );
 });
 
@@ -41,7 +45,8 @@ Future<int> registrarUsuarioLocal(DeFuloDatabase db, Usuario usuario) {
       await db.vincularIds('USUARIO', idLocal, usuario.id);
       return idLocal;
     }
-    await (db.update(db.usuariosLocal)..where((t) => t.id.equals(idLocal!))).write(
+    await (db.update(db.usuariosLocal)..where((t) => t.id.equals(idLocal!)))
+        .write(
       UsuariosLocalCompanion(
         email: Value(usuario.email),
         nome: Value(usuario.nome),

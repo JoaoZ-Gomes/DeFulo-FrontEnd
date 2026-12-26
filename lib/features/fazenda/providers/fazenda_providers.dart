@@ -8,7 +8,8 @@ import '../model/fazenda_repository.dart';
 // ============================================================================
 
 /// Provider do [FazendaRepository]. Depende do banco — aguarda o Drift.
-final fazendaRepositoryProvider = FutureProvider<FazendaRepository>((ref) async {
+final fazendaRepositoryProvider =
+    FutureProvider<FazendaRepository>((ref) async {
   final db = await ref.watch(deFuloDatabaseProvider.future);
   return FazendaRepository(db);
 });

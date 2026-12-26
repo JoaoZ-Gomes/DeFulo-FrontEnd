@@ -18,6 +18,7 @@ class FazendaLocal {
   final double? longitude;
   final double? areaTotal;
   final int produtorId;
+
   /// Nome do produtor — denormalizado via join com `usuarios_local` apenas
   /// para exibição na UI (não é persistido nesta tabela).
   final String? produtorNome;
@@ -230,7 +231,8 @@ class FazendaRepository {
         throw const ExclusaoRecusada(
             'Esta fazenda ainda tem talhões. Exclua os talhões primeiro.');
       }
-      await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id))).go();
+      await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id)))
+          .go();
 
       final payloadJson = jsonEncode({'id': id});
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
@@ -250,4 +252,3 @@ class FazendaRepository {
     });
   }
 }
-

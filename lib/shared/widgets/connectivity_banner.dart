@@ -5,11 +5,11 @@ import 'package:defulo/core/connectivity/connectivity_providers.dart';
 import 'package:defulo/features/offline/screens/offline_screen.dart';
 
 /// Widget compacto que exibe o status de conectividade.
-/// 
+///
 /// Pode ser usado como:
 /// - Um item no `actions` da AppBar
 /// - Um widget no topo de qualquer tela
-/// 
+///
 /// Exemplo de uso na AppBar:
 /// ```dart
 /// AppBar(

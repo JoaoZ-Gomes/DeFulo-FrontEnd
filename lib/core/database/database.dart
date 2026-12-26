@@ -36,52 +36,53 @@ class DeFuloDatabase extends _$DeFuloDatabase {
   }
 
   @override
-  int get schemaVersion => 3; // v3: Fazenda/Talhão/Evento/Usuário viram entidades reais
+  int get schemaVersion =>
+      3; // v3: Fazenda/Talhão/Evento/Usuário viram entidades reais
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (Migrator m) async {
-      // Executar migração inicial
-      await m.createAll();
+        onCreate: (Migrator m) async {
+          // Executar migração inicial
+          await m.createAll();
 
-      // Inicializar metadados de sync
-      await into(syncMetadata).insert(
-        SyncMetadataCompanion(
-          key: const Value('last_sync_timestamp'),
-          value: const Value('1970-01-01T00:00:00Z'),
-          updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
-        ),
+          // Inicializar metadados de sync
+          await into(syncMetadata).insert(
+            SyncMetadataCompanion(
+              key: const Value('last_sync_timestamp'),
+              value: const Value('1970-01-01T00:00:00Z'),
+              updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+            ),
+          );
+          await into(syncMetadata).insert(
+            SyncMetadataCompanion(
+              key: const Value('device_id'),
+              value: Value(_generateDeviceId()),
+              updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+            ),
+          );
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          // v1 → v2: Módulo de Inspeção Fitossanitária
+          // Dispositivos já instalados recebem a nova tabela de forma segura.
+          if (from < 2) {
+            await m.createTable(inspecoesCampoLocal);
+          }
+          // v2 → v3: Fazenda/Talhão/Evento/Usuário passam a ser gravados de
+          // verdade (antes só existiam como mock na UI). O app ainda não tinha
+          // sido lançado com dados reais nessas tabelas, então recriamos com o
+          // novo formato de colunas em vez de escrever uma migração de dados.
+          if (from < 3) {
+            await m.deleteTable(usuariosLocal.actualTableName);
+            await m.deleteTable(fazendasLocal.actualTableName);
+            await m.deleteTable(talhoesLocal.actualTableName);
+            await m.deleteTable(eventosManejosLocal.actualTableName);
+            await m.createTable(usuariosLocal);
+            await m.createTable(fazendasLocal);
+            await m.createTable(talhoesLocal);
+            await m.createTable(eventosManejosLocal);
+          }
+        },
       );
-      await into(syncMetadata).insert(
-        SyncMetadataCompanion(
-          key: const Value('device_id'),
-          value: Value(_generateDeviceId()),
-          updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
-        ),
-      );
-    },
-    onUpgrade: (Migrator m, int from, int to) async {
-      // v1 → v2: Módulo de Inspeção Fitossanitária
-      // Dispositivos já instalados recebem a nova tabela de forma segura.
-      if (from < 2) {
-        await m.createTable(inspecoesCampoLocal);
-      }
-      // v2 → v3: Fazenda/Talhão/Evento/Usuário passam a ser gravados de
-      // verdade (antes só existiam como mock na UI). O app ainda não tinha
-      // sido lançado com dados reais nessas tabelas, então recriamos com o
-      // novo formato de colunas em vez de escrever uma migração de dados.
-      if (from < 3) {
-        await m.deleteTable(usuariosLocal.actualTableName);
-        await m.deleteTable(fazendasLocal.actualTableName);
-        await m.deleteTable(talhoesLocal.actualTableName);
-        await m.deleteTable(eventosManejosLocal.actualTableName);
-        await m.createTable(usuariosLocal);
-        await m.createTable(fazendasLocal);
-        await m.createTable(talhoesLocal);
-        await m.createTable(eventosManejosLocal);
-      }
-    },
-  );
 
   // =========================================================================
   // QUERIES AUXILIARES
@@ -247,8 +248,7 @@ class DeFuloDatabase extends _$DeFuloDatabase {
 
   /// Limpar fila de sync concluída
   Future<void> clearSuccessfulItems() async {
-    await (delete(syncQueue)
-          ..where((tbl) => tbl.status.equals('SUCCESS')))
+    await (delete(syncQueue)..where((tbl) => tbl.status.equals('SUCCESS')))
         .go();
   }
 
@@ -263,9 +263,9 @@ class DeFuloDatabase extends _$DeFuloDatabase {
           ..where((tbl) => tbl.talhaoId.equals(talhaoId))
           ..orderBy([
             (tbl) => OrderingTerm(
-              expression: tbl.createdAt,
-              mode: OrderingMode.desc,
-            ),
+                  expression: tbl.createdAt,
+                  mode: OrderingMode.desc,
+                ),
           ]))
         .watch();
   }
@@ -275,9 +275,9 @@ class DeFuloDatabase extends _$DeFuloDatabase {
     return (select(inspecoesCampoLocal)
           ..orderBy([
             (tbl) => OrderingTerm(
-              expression: tbl.createdAt,
-              mode: OrderingMode.desc,
-            ),
+                  expression: tbl.createdAt,
+                  mode: OrderingMode.desc,
+                ),
           ]))
         .watch();
   }
@@ -289,8 +289,7 @@ class DeFuloDatabase extends _$DeFuloDatabase {
     String status, {
     int? idRemote,
   }) {
-    return (update(inspecoesCampoLocal)
-          ..where((tbl) => tbl.id.equals(localId)))
+    return (update(inspecoesCampoLocal)..where((tbl) => tbl.id.equals(localId)))
         .write(
       InspecoesCampoLocalCompanion(
         statusSync: Value(status),

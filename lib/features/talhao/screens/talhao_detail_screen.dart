@@ -15,7 +15,8 @@ import '../../fazenda/providers/fazenda_providers.dart';
 class TalhaoDetailScreen extends ConsumerWidget {
   final int talhaoId;
 
-  const TalhaoDetailScreen({Key? key, required this.talhaoId}) : super(key: key);
+  const TalhaoDetailScreen({Key? key, required this.talhaoId})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,7 +34,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
         actions: [
           if (talhaoAsync.valueOrNull != null)
             IconButton(
-              icon: const Icon(Icons.edit_outlined, color: AppTheme.primaryGreen),
+              icon:
+                  const Icon(Icons.edit_outlined, color: AppTheme.primaryGreen),
               onPressed: () async {
                 final fazenda = await ref.read(
                   fazendaPorIdProvider(talhaoAsync.value!.fazendaId).future,
@@ -51,7 +53,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
               },
             ),
           if (talhaoAsync.valueOrNull != null &&
-              (ref.watch(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false))
+              (ref.watch(authStateProvider).valueOrNull?.podeAlterarFazendas ??
+                  false))
             IconButton(
               tooltip: 'Excluir talhão',
               icon: const Icon(Icons.delete_outline, color: AppTheme.alertRed),
@@ -78,8 +81,10 @@ class TalhaoDetailScreen extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _buildStat('Área', '${talhao.area?.toStringAsFixed(1) ?? 0} ha'),
-                          _buildStat('Cultura', talhao.culturaAtual ?? 'Nenhuma'),
+                          _buildStat('Área',
+                              '${talhao.area?.toStringAsFixed(1) ?? 0} ha'),
+                          _buildStat(
+                              'Cultura', talhao.culturaAtual ?? 'Nenhuma'),
                           _buildStat('Status', talhao.status ?? 'ATIVO'),
                         ],
                       ),
@@ -89,8 +94,12 @@ class TalhaoDetailScreen extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Umidade do Solo', style: TextStyle(fontWeight: FontWeight.bold)),
-                          Text('${talhao.umidadeSolo ?? 0}%', style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold)),
+                          const Text('Umidade do Solo',
+                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          Text('${talhao.umidadeSolo ?? 0}%',
+                              style: const TextStyle(
+                                  color: AppTheme.primaryGreen,
+                                  fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ],
@@ -102,12 +111,16 @@ class TalhaoDetailScreen extends ConsumerWidget {
                   children: [
                     const Text(
                       'Histórico de Eventos',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textDark),
                     ),
                     TextButton.icon(
                       onPressed: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
+                          MaterialPageRoute(
+                              builder: (_) => NovoEventoScreen(talhao: talhao)),
                         );
                       },
                       icon: const Icon(Icons.add, size: 18),
@@ -125,7 +138,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildEventosList(BuildContext context, WidgetRef ref, TalhaoLocal talhao) {
+  Widget _buildEventosList(
+      BuildContext context, WidgetRef ref, TalhaoLocal talhao) {
     final eventosAsync = ref.watch(eventosPorTalhaoProvider(talhaoId));
 
     return eventosAsync.when(
@@ -143,7 +157,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
             actionLabel: 'Adicionar Evento',
             onAction: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => NovoEventoScreen(talhao: talhao)),
+                MaterialPageRoute(
+                    builder: (_) => NovoEventoScreen(talhao: talhao)),
               );
             },
           );
@@ -185,7 +200,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
 
   Future<void> _excluirTalhao(
       BuildContext context, WidgetRef ref, TalhaoLocal talhao) async {
-    if (!await _confirmar(context, 'Excluir o talhão "${talhao.nome}"?')) return;
+    if (!await _confirmar(context, 'Excluir o talhão "${talhao.nome}"?'))
+      return;
     final repo = await ref.read(talhaoRepositoryProvider.future);
     try {
       await repo.deletar(talhao.id!);
@@ -205,7 +221,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
     await repo.deletar(evento.id!);
   }
 
-  Widget _buildEventoTile(BuildContext context, WidgetRef ref, EventoLocal evento) {
+  Widget _buildEventoTile(
+      BuildContext context, WidgetRef ref, EventoLocal evento) {
     final isExecutado = evento.status == 'EXECUTADO';
     return DeFuloCard(
       child: Row(
@@ -217,29 +234,36 @@ class TalhaoDetailScreen extends ConsumerWidget {
               color: AppTheme.primaryGreen.withOpacity(0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.event, color: AppTheme.primaryGreen, size: 18),
+            child:
+                const Icon(Icons.event, color: AppTheme.primaryGreen, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(evento.tipo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(evento.tipo,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text(
                   '${evento.dataEvento.day}/${evento.dataEvento.month}/${evento.dataEvento.year}',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+                  style:
+                      const TextStyle(fontSize: 12, color: AppTheme.textLight),
                 ),
               ],
             ),
           ),
           StatusBadge(
             label: isExecutado ? 'Executado' : 'Pendente',
-            backgroundColor: (isExecutado ? AppTheme.successGreen : AppTheme.accentAmber).withOpacity(0.1),
-            textColor: isExecutado ? AppTheme.successGreen : AppTheme.accentAmber,
+            backgroundColor:
+                (isExecutado ? AppTheme.successGreen : AppTheme.accentAmber)
+                    .withOpacity(0.1),
+            textColor:
+                isExecutado ? AppTheme.successGreen : AppTheme.accentAmber,
           ),
           IconButton(
             tooltip: 'Excluir evento',
-            icon: const Icon(Icons.delete_outline, size: 20, color: AppTheme.textLight),
+            icon: const Icon(Icons.delete_outline,
+                size: 20, color: AppTheme.textLight),
             onPressed: () => _excluirEvento(context, ref, evento),
           ),
         ],
@@ -251,8 +275,10 @@ class TalhaoDetailScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: AppTheme.textLight, fontSize: 12)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        Text(label,
+            style: const TextStyle(color: AppTheme.textLight, fontSize: 12)),
+        Text(value,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
       ],
     );
   }
