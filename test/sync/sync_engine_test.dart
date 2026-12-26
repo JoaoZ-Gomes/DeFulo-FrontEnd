@@ -12,6 +12,7 @@ import 'package:defulo/core/sync/engine/sync_engine.dart';
 import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
 import 'package:defulo/features/inspecao/model/inspecao_model.dart';
+import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/repository/inspecao_repository.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:dio/dio.dart';
@@ -278,6 +279,14 @@ void main() {
         'longitude': '-41.8',
         'fotoUrl': '/api/files/inspecoes/x.jpg',
         'responsavelNome': 'Ana',
+        'amostragens': [
+          {
+            'praga': 'Trips',
+            'unidade': 'por folha',
+            'contagens': [1, 2.5],
+            'nivelDeControle': 2,
+          }
+        ],
         'responsavelCrea': 'BA-1',
       }),
     ];
@@ -291,6 +300,7 @@ void main() {
     expect(laudo.fotoPathLocal, foto.path);
     expect(laudo.fotoUrl, '/api/files/inspecoes/x.jpg');
     expect(laudo.responsavelCrea, 'BA-1');
+    expect(laudo.contagens.single.media, 1.75);
   });
 
   test('não faz pull quando o envio falhou por falta de rede', () async {

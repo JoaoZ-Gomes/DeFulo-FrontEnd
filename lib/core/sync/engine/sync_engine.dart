@@ -785,6 +785,11 @@ class SyncEngine {
           latitude: Value.absentIfNull(d['latitude'] as String?),
           longitude: Value.absentIfNull(d['longitude'] as String?),
           fotoUrl: Value.absentIfNull(d['fotoUrl'] as String?),
+          amostragens: switch (d['amostragens']) {
+            final List<dynamic> lista when lista.isNotEmpty =>
+              Value(jsonEncode(lista)),
+            _ => const Value.absent(),
+          },
           responsavelNome: Value.absentIfNull(d['responsavelNome'] as String?),
           responsavelCrea: Value(d['responsavelCrea'] as String?),
           statusSync: const Value('SYNCED'),

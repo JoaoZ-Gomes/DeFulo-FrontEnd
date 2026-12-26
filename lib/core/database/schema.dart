@@ -133,6 +133,9 @@ class InspecoesCampoLocal extends Table {
   /// Caminho da foto na API; preenchido quando o laudo volta do servidor.
   TextColumn get fotoUrl => text().nullable()();
 
+  /// Contagens por praga, em JSON; null se não houve amostragem.
+  TextColumn get amostragens => text().nullable()();
+
   /// Engenheiro que assina o laudo, como o servidor informou.
   TextColumn get responsavelNome => text().nullable()();
   TextColumn get responsavelCrea => text().nullable()();

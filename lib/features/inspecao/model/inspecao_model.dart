@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:defulo/features/inspecao/model/amostragem.dart';
+
 // ============================================================================
 // ENUMS AGRONÔMICOS — Inspeção Fitossanitária
 // ============================================================================
@@ -101,6 +103,7 @@ class InspecaoLocal {
   final EstagioFenologico estagioFenologico;
   final NivelInfestacao nivelInfestacao;
   final List<String> pragas; // Lista de pragas detectadas
+  final List<Amostragem> amostragens;
   final String? observacoesTecnicas;
   final String? recomendacaoManejo;
   final String statusSync; // 'PENDING' | 'SYNCED' | 'ERROR'
@@ -118,6 +121,7 @@ class InspecaoLocal {
     required this.estagioFenologico,
     required this.nivelInfestacao,
     this.pragas = const [],
+    this.amostragens = const [],
     this.observacoesTecnicas,
     this.recomendacaoManejo,
     this.statusSync = 'PENDING',
@@ -149,6 +153,7 @@ class InspecaoLocal {
       'estagioFenologico': estagioFenologico.name.toUpperCase(),
       'nivelInfestacao': nivelInfestacao.name.toUpperCase(),
       'pragas': pragas,
+      'amostragens': [for (final a in amostragens) a.toJson()],
       'observacoesTecnicas': observacoesTecnicas,
       'recomendacaoManejo': recomendacaoManejo,
       'latitude': latitude,

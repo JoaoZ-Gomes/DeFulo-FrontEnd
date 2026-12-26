@@ -7,6 +7,7 @@ import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
 import 'package:defulo/features/inspecao/model/fotos_do_laudo.dart';
 import 'package:defulo/features/inspecao/model/inspecao_model.dart';
 import 'package:defulo/features/inspecao/providers/inspecao_providers.dart';
+import 'package:defulo/features/inspecao/widgets/campos_da_amostragem.dart';
 import 'package:defulo/features/inspecao/widgets/escolha_de_nivel.dart';
 import 'package:defulo/features/inspecao/widgets/escolha_de_pragas.dart';
 import 'package:defulo/features/inspecao/widgets/foto_da_inspecao.dart';
@@ -44,6 +45,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
   final _observacoesController = TextEditingController();
   final _prescricaoController = TextEditingController();
   final Set<String> _pragas = {};
+
+  /// Contagens abertas, por praga.
+  final _amostragens = <String, AmostragemController>{};
   EstagioFenologico _estagio = EstagioFenologico.vegetativo;
   NivelInfestacao _nivel = NivelInfestacao.ausente;
 
@@ -102,6 +106,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
   void dispose() {
     _observacoesController.dispose();
     _prescricaoController.dispose();
+    for (final amostragem in _amostragens.values) {
+      amostragem.dispose();
+    }
     super.dispose();
   }
 
@@ -142,7 +149,18 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
     return texto.isEmpty ? null : texto;
   }
 
+  void _removerAmostragem(final String praga) {
+    final amostragem = _amostragens.remove(praga);
+    if (amostragem == null) return;
+    // Os campos ainda usam os textos até a tela se redesenhar.
+    WidgetsBinding.instance.addPostFrameCallback((_) => amostragem.dispose());
+  }
+
   Future<void> _salvar() async {
+    if (!_formKey.currentState!.validate()) {
+      mostrarAviso(context, 'Complete ou remova a contagem de pragas.');
+      return;
+    }
     final talhao = _talhao(ref.read(todosTalhoesProvider).valueOrNull);
     if (talhao == null) {
       mostrarAviso(context, 'Selecione o talhão inspecionado.');
@@ -162,6 +180,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
             estagioFenologico: _estagio,
             nivelInfestacao: _nivel,
             pragas: _pragas.toList(),
+            amostragens: [
+              for (final amostragem in _amostragens.values) amostragem.valor!,
+            ],
             observacoesTecnicas: _textoOuNull(_observacoesController),
             recomendacaoManejo: _textoOuNull(_prescricaoController),
             // Seis casas dão precisão de centímetros, mais que a do GPS.
@@ -255,12 +276,50 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
           titulo: 'Pragas / Doenças Detectadas',
           child: EscolhaDePragas(
             selecionadas: _pragas,
-            aoMudar: (praga, {required marcada}) => setState(
-                () => marcada ? _pragas.add(praga) : _pragas.remove(praga)),
+            aoMudar: (praga, {required marcada}) => setState(() {
+              if (marcada) {
+                _pragas.add(praga);
+              } else {
+                _pragas.remove(praga);
+                _removerAmostragem(praga);
+              }
+            }),
           ),
         ),
         SecaoDoLaudo(
           numero: 5,
+          titulo: 'Amostragem (opcional)',
+          explicacao: _pragas.isEmpty
+              ? 'Selecione uma praga acima para registrar a contagem.'
+              : 'Conte por ponto e informe o nível de controle. O app calcula '
+                  'a média.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final praga in _pragas)
+                Padding(
+                  key: ValueKey(praga),
+                  padding: const EdgeInsets.only(bottom: AppEspacos.xs),
+                  child: switch (_amostragens[praga]) {
+                    null => OutlinedButton.icon(
+                        onPressed: () => setState(() =>
+                            _amostragens[praga] = AmostragemController(praga)),
+                        icon: const Icon(Icons.pin_outlined),
+                        label:
+                            Text('Contar ${PragasComuns.nomePopular(praga)}'),
+                      ),
+                    final amostragem => CamposDaAmostragem(
+                        controller: amostragem,
+                        aoRemover: () =>
+                            setState(() => _removerAmostragem(praga)),
+                      ),
+                  },
+                ),
+            ],
+          ),
+        ),
+        SecaoDoLaudo(
+          numero: 6,
           titulo: 'Foto (opcional)',
           child: FotoDaInspecao(
             foto: _foto,
@@ -269,7 +328,7 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
           ),
         ),
         SecaoDoLaudo(
-          numero: 6,
+          numero: 7,
           titulo: 'Observações Técnicas',
           child: DeFuloTextInput(
             label: 'Observações (opcional)',
@@ -280,7 +339,7 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
           ),
         ),
         SecaoDoLaudo(
-          numero: 7,
+          numero: 8,
           titulo: 'Prescrição de Manejo',
           explicacao: 'Não substitui o receituário agronômico.',
           child: DeFuloTextInput(

@@ -13,6 +13,7 @@ import 'package:defulo/core/services/sessao.dart';
 import 'package:defulo/core/theme/app_theme.dart';
 import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
 import 'package:defulo/features/inspecao/model/fotos_do_laudo.dart';
+import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
 import 'package:defulo/features/inspecao/screens/laudo_screen.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
@@ -151,6 +152,10 @@ void main() {
         responsavelCrea: Value(crea),
         fotoPathLocal: Value(fotoLocal),
         fotoUrl: Value(fotoUrl),
+        amostragens:
+            const Value('[{"praga":"Ferrugem Asiática (Phakopsora pachyrhizi)",'
+                '"unidade":"pústulas por folha","contagens":[0,3,4.5],'
+                '"nivelDeControle":2}]'),
         createdAt: '2026-12-20T12:00:00Z',
         updatedAt: '2026-12-20T12:00:00Z',
       );
@@ -172,6 +177,66 @@ void main() {
     expect(salvo.fotoPathLocal, foto.path);
     final fila = (await db.select(db.syncQueue).get()).last;
     expect((jsonDecode(fila.payload) as Map)['fotoPathLocal'], foto.path);
+    await fechar(tester);
+  });
+
+  testWidgets('conta a praga por ponto e compara com o nível informado',
+      (tester) async {
+    await abrir(tester, const InspecaoFormScreen(talhaoId: 1));
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> preencher(String campo, String valor) async {
+      await tester.enterText(find.widgetWithText(TextFormField, campo), valor);
+      await tester.pumpAndSettle();
+    }
+
+    await tocar(find.textContaining('Trips'));
+    await tocar(find.text('Contar Trips'));
+    await tocar(find.text('Salvar Laudo'));
+    expect(
+        find.text('Complete ou remova a contagem de pragas.'), findsOneWidget);
+    expect(await db.select(db.inspecoesCampoLocal).get(), isEmpty);
+
+    await preencher('O que você contou', 'insetos por folha');
+    await preencher('Nível de controle', '2');
+    await preencher('Ponto 1', '0');
+    expect(find.textContaining('não atingido'), findsOneWidget);
+    await tocar(find.text('Adicionar ponto'));
+    await preencher('Ponto 2', '4,5');
+    expect(
+        find.text('Média de 2,25 insetos por folha em 2 pontos. '
+            'Nível de controle: 2, atingido.'),
+        findsOneWidget);
+
+    await tocar(find.text('Salvar Laudo'));
+    final salvo = (await db.select(db.inspecoesCampoLocal).get()).single;
+    expect(salvo.contagens.single.contagens, [0, 4.5]);
+    // O grau de infestação continua sendo o que o engenheiro escolheu.
+    expect(salvo.nivelInfestacao, 'AUSENTE');
+    final fila = (await db.select(db.syncQueue).get()).last;
+    final enviado = (jsonDecode(fila.payload) as Map)['amostragens'] as List;
+    expect((enviado.single as Map)['nivelDeControle'], 2);
+    await fechar(tester);
+  });
+
+  testWidgets('desmarcar a praga descarta a contagem dela', (tester) async {
+    await abrir(tester, const InspecaoFormScreen(talhaoId: 1));
+    final praga = find.textContaining('Trips');
+    await tester.tap(praga);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contar Trips'));
+    await tester.pumpAndSettle();
+    await tester.tap(praga.first);
+    await tester.pumpAndSettle();
+    expect(find.text('Ponto 1'), findsNothing);
+    await tester.tap(find.text('Salvar Laudo'));
+    await tester.pumpAndSettle();
+    final salvo = (await db.select(db.inspecoesCampoLocal).get()).single;
+    expect(salvo.amostragens, isNull);
     await fechar(tester);
   });
 

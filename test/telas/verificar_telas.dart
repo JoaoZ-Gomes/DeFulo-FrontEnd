@@ -200,6 +200,10 @@ Future<void> _semear(final DeFuloDatabase db) async {
   await db.update(db.inspecoesCampoLocal).write(
         const InspecoesCampoLocalCompanion(
           idRemote: Value(31),
+          amostragens:
+              Value('[{"praga":"Ferrugem Asiática (Phakopsora pachyrhizi)",'
+                  '"unidade":"pústulas por folha","contagens":[0,3,4.5],'
+                  '"nivelDeControle":2}]'),
           responsavelNome: Value('Maria Aparecida dos Santos Oliveira'),
           responsavelCrea: Value('BA-12345/D'),
         ),
