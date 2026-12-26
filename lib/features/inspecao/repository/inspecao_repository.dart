@@ -1,10 +1,11 @@
-import 'package:crypto/crypto.dart';
 import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/features/inspecao/model/inspecao_model.dart';
 import 'package:drift/drift.dart';
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/database/database.dart';
-import '../model/inspecao_model.dart';
 
 // ============================================================================
 // REPOSITORY — Inspeção Fitossanitária (Local-First)

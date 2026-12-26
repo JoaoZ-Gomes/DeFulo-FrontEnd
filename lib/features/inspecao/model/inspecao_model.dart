@@ -37,18 +37,18 @@ enum EstagioFenologico {
 /// - MEDIO: atenção redobrada
 /// - ALTO/CRITICO: acionar controle imediato (nível de ação)
 enum NivelInfestacao {
-  ausente('Ausente', 0xFF4CAF50), // Verde
-  baixo('Baixo', 0xFF8BC34A), // Verde claro
-  medio('Médio', 0xFFFF9800), // Âmbar
-  alto('Alto', 0xFFFF5722), // Laranja forte
-  critico('Crítico', 0xFFC62828); // Vermelho — NÍVEL DE AÇÃO
+  ausente('Ausente'),
+  baixo('Baixo'),
+  medio('Médio'),
+  alto('Alto'),
+  critico('Crítico');
 
   final String label;
 
-  /// Cor ARGB para o chip de nível na UI
-  final int colorValue;
+  const NivelInfestacao(this.label);
 
-  const NivelInfestacao(this.label, this.colorValue);
+  /// Níveis em que o controle deve ser imediato.
+  bool get exigeAcao => this == alto || this == critico;
 
   static NivelInfestacao fromString(String value) {
     return NivelInfestacao.values.firstWhere(
@@ -61,6 +61,10 @@ enum NivelInfestacao {
 /// Pragas e doenças comuns em culturas agrícolas brasileiras.
 /// Lista curada para seleção rápida no campo — sem teclado quando possível.
 class PragasComuns {
+  /// Nome popular, sem o científico entre parênteses.
+  static String nomePopular(final String praga) =>
+      praga.split('(').first.trim();
+
   static const List<String> lista = [
     'Ferrugem Asiática (Phakopsora pachyrhizi)',
     'Lagarta-do-Cartucho (Spodoptera frugiperda)',

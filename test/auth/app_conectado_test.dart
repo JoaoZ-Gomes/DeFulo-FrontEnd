@@ -1,3 +1,4 @@
+import 'package:defulo/app.dart';
 import 'package:defulo/core/connectivity/connectivity_providers.dart';
 import 'package:defulo/core/database/database.dart';
 import 'package:defulo/core/providers/database_provider.dart';
@@ -5,8 +6,8 @@ import 'package:defulo/core/services/api_client.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/services/sessao.dart';
 import 'package:defulo/features/auth/screens/login_screen.dart';
+import 'package:defulo/features/inicio/screens/main_tab_screen.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
-import 'package:defulo/main.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';

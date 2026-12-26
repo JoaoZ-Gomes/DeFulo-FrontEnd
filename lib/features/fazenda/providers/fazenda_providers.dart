@@ -1,7 +1,7 @@
+import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
+import 'package:defulo/shared/formulario/formulario_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/providers/database_provider.dart';
-import '../../../shared/formulario/formulario_notifier.dart';
-import '../model/fazenda_repository.dart';
 
 // ============================================================================
 // PROVIDERS — Fazenda

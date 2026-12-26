@@ -1,21 +1,21 @@
+import 'package:defulo/core/providers/current_user_provider.dart';
+import 'package:defulo/core/services/auth_service.dart';
+import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
+import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
+import 'package:defulo/shared/dialogos.dart';
+import 'package:defulo/shared/formatos.dart';
+import 'package:defulo/shared/validadores.dart';
+import 'package:defulo/shared/widgets/defulo_text_input.dart';
+import 'package:defulo/shared/widgets/formulario_padrao.dart';
+import 'package:defulo/shared/widgets/sem_permissao.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/providers/current_user_provider.dart';
-import '../../../core/services/auth_service.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/common_widgets.dart';
-import '../../../shared/widgets/sem_permissao.dart';
-import '../model/fazenda_repository.dart';
-import '../providers/fazenda_providers.dart';
 
-/// Tela de cadastro/edição de fazenda.
-///
-/// Se [fazendaExistente] for informado, o formulário abre em modo de edição
-/// (pré-preenchido) e salva como UPDATE em vez de criar um novo registro.
+/// Cadastro de fazenda ou, com [fazendaExistente], edição.
 class NovaFazendaScreen extends ConsumerStatefulWidget {
   final FazendaLocal? fazendaExistente;
 
-  const NovaFazendaScreen({Key? key, this.fazendaExistente}) : super(key: key);
+  const NovaFazendaScreen({super.key, this.fazendaExistente});
 
   @override
   ConsumerState<NovaFazendaScreen> createState() => _NovaFazendaScreenState();
@@ -28,7 +28,7 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
   late final _localController =
       TextEditingController(text: widget.fazendaExistente?.localizacao);
   late final _areaController = TextEditingController(
-    text: widget.fazendaExistente?.areaTotal?.toString(),
+    text: Formatos.numeroParaCampo(widget.fazendaExistente?.areaTotal),
   );
 
   bool get _editando => widget.fazendaExistente != null;
@@ -41,56 +41,40 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _salvar() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final produtorId = widget.fazendaExistente?.produtorId ??
+    final existente = widget.fazendaExistente;
+    final produtorId = existente?.produtorId ??
         await ref.read(currentUsuarioLocalIdProvider.future);
-
+    if (!mounted) return;
     if (produtorId == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível identificar o produtor logado.'),
-          ),
-        );
-      }
+      mostrarAviso(context, 'Não foi possível identificar o produtor logado.');
       return;
     }
 
     final agora = DateTime.now();
-    final fazenda = FazendaLocal(
-      id: widget.fazendaExistente?.id,
-      nome: _nomeController.text.trim(),
-      localizacao: _localController.text.trim().isEmpty
-          ? null
-          : _localController.text.trim(),
-      areaTotal:
-          double.tryParse(_areaController.text.trim().replaceAll(',', '.')),
-      produtorId: produtorId,
-      createdAt: widget.fazendaExistente?.createdAt ?? agora,
-      updatedAt: agora,
-    );
-
-    final notifier = ref.read(fazendaFormProvider.notifier);
-    final id = await notifier.salvar(fazenda);
+    final local = _localController.text.trim();
+    final id = await ref.read(fazendaFormProvider.notifier).salvar(
+          FazendaLocal(
+            id: existente?.id,
+            nome: _nomeController.text.trim(),
+            localizacao: local.isEmpty ? null : local,
+            areaTotal: Formatos.lerNumero(_areaController.text),
+            produtorId: produtorId,
+            createdAt: existente?.createdAt ?? agora,
+            updatedAt: agora,
+          ),
+        );
 
     if (!mounted) return;
-
-    final state = ref.read(fazendaFormProvider);
-    if (id != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(_editando
-                ? 'Fazenda atualizada com sucesso!'
-                : 'Fazenda cadastrada com sucesso!')),
-      );
-      Navigator.of(context).pop();
-    } else if (state.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage!)),
-      );
+    if (id == null) {
+      mostrarAviso(context, ref.read(fazendaFormProvider).errorMessage!);
+      return;
     }
+    mostrarAviso(
+        context, _editando ? 'Fazenda atualizada.' : 'Fazenda cadastrada.');
+    Navigator.of(context).pop();
   }
 
   @override
@@ -108,89 +92,38 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
       );
     }
 
-    final formState = ref.watch(fazendaFormProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_editando ? 'Editar Fazenda' : 'Nova Fazenda'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.primaryGreen),
-          onPressed: () => Navigator.of(context).pop(),
+    return FormularioPadrao(
+      titulo: _editando ? 'Editar Fazenda' : 'Nova Fazenda',
+      formKey: _formKey,
+      rotuloDeSalvar: _editando ? 'Salvar Alterações' : 'Salvar Fazenda',
+      salvando: ref.watch(fazendaFormProvider).isLoading,
+      aoSalvar: _salvar,
+      campos: [
+        DeFuloTextInput(
+          label: 'Nome da fazenda',
+          hint: 'Ex.: Fazenda Boa Vista',
+          controller: _nomeController,
+          prefixIcon: Icons.agriculture_outlined,
+          maxLength: 100,
+          validator: Validadores.minimo(
+              2, 'Informe o nome da fazenda, com pelo menos 2 letras.'),
         ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _editando
-                    ? 'Editar Dados da Fazenda'
-                    : 'Cadastrar Nova Fazenda',
-                style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryGreen),
-              ),
-              const SizedBox(height: 24),
-              DeFuloTextInput(
-                label: 'Nome da Fazenda',
-                hint: 'Ex: Fazenda Boa Vista',
-                controller: _nomeController,
-                prefixIcon: Icons.agriculture_outlined,
-              ),
-              const SizedBox(height: 16),
-              DeFuloTextInput(
-                label: 'Localização',
-                hint: 'Ex: Ribeirão Preto, SP',
-                controller: _localController,
-                prefixIcon: Icons.location_on_outlined,
-              ),
-              const SizedBox(height: 16),
-              DeFuloTextInput(
-                label: 'Área Total (hectares)',
-                hint: 'Ex: 150',
-                controller: _areaController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                prefixIcon: Icons.straighten_outlined,
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: formState.isLoading ? null : _submitValidating,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryGreen,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                  ),
-                  child: formState.isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
-                      : Text(
-                          _editando ? 'Salvar Alterações' : 'Salvar Fazenda'),
-                ),
-              ),
-            ],
-          ),
+        DeFuloTextInput(
+          label: 'Localização (opcional)',
+          hint: 'Ex.: Ribeirão Preto, SP',
+          controller: _localController,
+          prefixIcon: Icons.location_on_outlined,
         ),
-      ),
+        DeFuloTextInput(
+          label: 'Área total (hectares)',
+          hint: 'Ex.: 150',
+          controller: _areaController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.done,
+          prefixIcon: Icons.straighten_outlined,
+          validator: Validadores.area(),
+        ),
+      ],
     );
-  }
-
-  void _submitValidating() {
-    if (_nomeController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informe o nome da fazenda.')),
-      );
-      return;
-    }
-    _submit();
   }
 }

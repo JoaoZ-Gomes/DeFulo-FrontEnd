@@ -1,9 +1,10 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/repository/exclusao_recusada.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/database/database.dart';
-import '../../../core/repository/exclusao_recusada.dart';
 
 // ============================================================================
 // MODELO DE DOMÍNIO — TalhaoLocal

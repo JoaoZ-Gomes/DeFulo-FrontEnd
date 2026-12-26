@@ -1,6 +1,6 @@
+import 'package:defulo/app.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/features/auth/screens/login_screen.dart';
-import 'package:defulo/main.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -1,10 +1,9 @@
+import 'package:defulo/core/services/auth_service.dart';
+import 'package:defulo/core/sync/engine/sync_engine.dart';
+import 'package:defulo/core/sync/sync_providers.dart';
+import 'package:defulo/features/auth/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../core/services/auth_service.dart';
-import '../core/sync/engine/sync_engine.dart';
-import '../core/sync/sync_providers.dart';
-import '../features/auth/screens/login_screen.dart';
 
 /// Sincroniza a pedido da pessoa e avisa como terminou. Se a sessão expirou,
 /// abre o login.

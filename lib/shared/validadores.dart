@@ -1,0 +1,20 @@
+import 'package:defulo/shared/formatos.dart';
+
+typedef Validador = String? Function(String?);
+
+/// Validações dos campos, com os mesmos limites do servidor: o que passa aqui
+/// não é recusado na sincronização.
+abstract final class Validadores {
+  static Validador obrigatorio(final String mensagem) =>
+      (final valor) => (valor ?? '').trim().isEmpty ? mensagem : null;
+
+  static Validador minimo(final int letras, final String mensagem) =>
+      (final valor) => (valor ?? '').trim().length < letras ? mensagem : null;
+
+  static Validador area() => (final valor) {
+        if ((valor ?? '').trim().isEmpty) return 'Informe a área em hectares.';
+        final area = Formatos.lerNumero(valor!);
+        if (area == null) return 'Use só números. Ex.: 50,5';
+        return area <= 0 ? 'A área deve ser maior que zero.' : null;
+      };
+}

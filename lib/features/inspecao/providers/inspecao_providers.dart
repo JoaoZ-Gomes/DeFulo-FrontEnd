@@ -1,9 +1,9 @@
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/features/inspecao/model/inspecao_model.dart';
+import 'package:defulo/features/inspecao/repository/inspecao_repository.dart';
+import 'package:defulo/shared/formulario/formulario_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/database/database.dart';
-import '../../../core/providers/database_provider.dart';
-import '../../../shared/formulario/formulario_notifier.dart';
-import '../model/inspecao_model.dart';
-import '../repository/inspecao_repository.dart';
 
 // ============================================================================
 // PROVIDERS — Inspeção Fitossanitária
