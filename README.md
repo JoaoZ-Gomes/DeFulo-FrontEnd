@@ -14,6 +14,10 @@ flutter run --dart-define-from-file=.env
 |---|---|
 | `API_BASE_URL` | Endereço do backend. Padrão: `http://localhost:8080` |
 
+O login usa contas do backend. O cadastro pelo app ainda não existe: crie a conta
+pela API (`POST /api/produtores`) ou use as de teste do perfil `dev` do backend.
+No Linux, compilar o app exige `libsecret-1-dev`, usado para guardar a sessão.
+
 Para produção, use um arquivo separado: `flutter build appbundle --dart-define-from-file=.env.prod`.
 A versão de release ainda é assinada com a chave de debug (`android/app/build.gradle.kts`);
 configure a chave definitiva antes de publicar na loja.
