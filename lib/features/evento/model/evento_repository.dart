@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:defulo/core/database/database.dart';
+import 'package:defulo/features/evento/model/aplicacao.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -40,6 +41,14 @@ class EventoLocal {
   /// Quantidade como a pessoa escreveu (ex.: "20mm").
   String? get quantidade => dados?['quantidade']?.toString();
 
+  /// Produtos aplicados; só em pulverização, e null nas antigas.
+  Aplicacao? get aplicacao {
+    final json = dados?['aplicacao'];
+    return tipo == 'PULVERIZACAO' && json is Map<String, dynamic>
+        ? Aplicacao.fromJson(json)
+        : null;
+  }
+
   bool get executado => status == 'EXECUTADO';
 
   factory EventoLocal.fromRow(EventosManejosLocalData row) => EventoLocal(
@@ -76,6 +85,14 @@ class EventoRepository {
           ..orderBy([(tbl) => OrderingTerm.desc(tbl.dataEvento)]))
         .watch()
         .map((rows) => rows.map(EventoLocal.fromRow).toList());
+  }
+
+  /// Eventos de um talhão neste momento.
+  Future<List<EventoLocal>> listarPorTalhao(int talhaoId) async {
+    final linhas = await (_db.select(_db.eventosManejosLocal)
+          ..where((tbl) => tbl.talhaoId.equals(talhaoId)))
+        .get();
+    return linhas.map(EventoLocal.fromRow).toList();
   }
 
   /// Stream reativo com todos os eventos (todas as fazendas/talhões).
@@ -125,6 +142,7 @@ class EventoRepository {
           'status': evento.status,
           'responsavel': evento.responsavel,
           'quantidadeInformada': evento.quantidade,
+          'aplicacao': evento.aplicacao?.toJson(),
           'createdAt': agora,
         };
       } else {
@@ -155,6 +173,7 @@ class EventoRepository {
           // Vazio apaga no servidor; nulo seria ignorado.
           'responsavel': evento.responsavel ?? '',
           'quantidadeInformada': evento.quantidade ?? '',
+          'aplicacao': evento.aplicacao?.toJson(),
           'updatedAt': agora,
         };
       }
@@ -180,7 +199,9 @@ class EventoRepository {
   }
 
   /// Marca um evento como executado e enfileira UPDATE para sync.
-  Future<void> marcarComoExecutado(int id) async {
+  /// [em] troca a data planejada pelo dia em que ele foi feito.
+  Future<void> marcarComoExecutado(int id, {DateTime? em}) async {
+    final data = em?.toUtc().toIso8601String();
     final agora = DateTime.now().toUtc().toIso8601String();
     final localUuid = _uuid.v4();
     final deviceId = await _db.getDeviceId();
@@ -191,12 +212,17 @@ class EventoRepository {
           .write(
         EventosManejosLocalCompanion(
           status: const Value('EXECUTADO'),
+          dataEvento: Value.absentIfNull(data),
           updatedAt: Value(agora),
         ),
       );
 
-      final payloadJson =
-          jsonEncode({'id': id, 'status': 'EXECUTADO', 'updatedAt': agora});
+      final payloadJson = jsonEncode({
+        'id': id,
+        'status': 'EXECUTADO',
+        if (data != null) 'data': data,
+        'updatedAt': agora,
+      });
       final checksum = sha256.convert(utf8.encode(payloadJson)).toString();
 
       await _db.into(_db.syncQueue).insert(

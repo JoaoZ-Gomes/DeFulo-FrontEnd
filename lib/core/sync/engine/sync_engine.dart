@@ -742,7 +742,7 @@ class SyncEngine {
             '' => const Value(null),
             final nome => Value(nome),
           },
-          dados: Value.absentIfNull(_quantidadeDoEvento(d)),
+          dados: Value.absentIfNull(_dadosDoEvento(d)),
           updatedAt: Value(agora),
         );
         if (id == null) {
@@ -786,12 +786,18 @@ class SyncEngine {
     return null;
   }
 
-  /// Quantidade no formato da coluna `dados`, ou null se o servidor não a tem.
-  static String? _quantidadeDoEvento(Map<String, dynamic> d) {
+  /// Quantidade e aplicação no formato da coluna `dados`, ou null se o servidor
+  /// não as tem.
+  static String? _dadosDoEvento(Map<String, dynamic> d) {
     final partes = [d['quantidadeValor'], d['quantidadeUnidade']].nonNulls;
     final quantidade =
         d['quantidadeInformada'] ?? (partes.isEmpty ? null : partes.join(' '));
-    return quantidade == null ? null : jsonEncode({'quantidade': quantidade});
+    final aplicacao = d['aplicacao'];
+    if (quantidade == null && aplicacao == null) return null;
+    return jsonEncode({
+      if (quantidade != null) 'quantidade': quantidade,
+      if (aplicacao != null) 'aplicacao': aplicacao,
+    });
   }
 
   /// Id local do produtor, registrando-o se ainda não existe neste aparelho.

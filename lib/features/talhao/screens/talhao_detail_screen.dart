@@ -5,6 +5,7 @@ import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/features/talhao/screens/novo_talhao_screen.dart';
+import 'package:defulo/features/talhao/widgets/aviso_de_carencia.dart';
 import 'package:defulo/features/talhao/widgets/dados_do_talhao.dart';
 import 'package:defulo/features/talhao/widgets/eventos_do_talhao.dart';
 import 'package:defulo/features/talhao/widgets/talhao_status_badge.dart';
@@ -112,6 +113,7 @@ class TalhaoDetailScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      AvisoDeCarencia(talhaoId: talhao.id!),
                       const SizedBox(height: AppEspacos.lg),
                       EventosDoTalhao(talhao: talhao),
                     ],

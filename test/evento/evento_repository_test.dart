@@ -67,6 +67,19 @@ void main() {
     }
   });
 
+  test('marcar executado pode trocar a data planejada', () async {
+    final id = await eventos.salvar(evento());
+    final feito = DateTime(2026, 12, 22, 7);
+    await eventos.marcarComoExecutado(id, em: feito);
+
+    final salvo = (await eventos.watchTodos().first).single;
+    expect(salvo.executado, isTrue);
+    expect(salvo.dataEvento, feito);
+    final enviado = jsonDecode((await db.getPendingItems()).last.payload)
+        as Map<String, dynamic>;
+    expect(enviado['data'], feito.toUtc().toIso8601String());
+  });
+
   test('apagar responsável e quantidade manda vazio, que apaga no servidor',
       () async {
     final id = await eventos.salvar(evento());

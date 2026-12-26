@@ -22,6 +22,23 @@ abstract final class Validadores {
       ? 'A senha precisa ter pelo menos 6 caracteres.'
       : null;
 
+  static Validador positivo({required final bool obrigatorio}) =>
+      (final valor) {
+        if ((valor ?? '').trim().isEmpty) {
+          return obrigatorio ? 'Informe o valor.' : null;
+        }
+        final numero = Formatos.lerNumero(valor!);
+        if (numero == null) return 'Use só números. Ex.: 0,5';
+        return numero <= 0 ? 'Deve ser maior que zero.' : null;
+      };
+
+  static Validador carencia() => (final valor) {
+        final dias = int.tryParse((valor ?? '').trim());
+        return dias == null || dias < 0 || dias > 365
+            ? 'Informe de 0 a 365 dias.'
+            : null;
+      };
+
   static Validador area() => (final valor) {
         if ((valor ?? '').trim().isEmpty) return 'Informe a área em hectares.';
         final area = Formatos.lerNumero(valor!);
