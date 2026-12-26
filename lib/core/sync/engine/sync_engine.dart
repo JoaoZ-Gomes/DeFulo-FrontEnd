@@ -105,22 +105,18 @@ class SyncEngine {
 
       // BUSCAR ITENS PENDENTES
       final pendingItems = await _db.getPendingItems();
-      if (pendingItems.isEmpty) {
-        _logger.i('✅ Nenhum item pendente para sincronizar');
-        await _finalizeSyncLog(syncLogId, 'DONE', 0, 0, 0, 0);
-        _emitState(SyncEngineState.idle);
-        return;
-      }
-
       _logger.i('📋 ${pendingItems.length} itens pendentes encontrados');
 
       // PROCESSAR CADA ITEM
       int successCount = 0;
       int conflictCount = 0;
       int errorCount = 0;
+      bool semRede = false;
+      final descartados = <int>{};
 
       for (int i = 0; i < pendingItems.length; i++) {
         final item = pendingItems[i];
+        if (descartados.contains(item.id)) continue;
         _emitProgress(
           current: i + 1,
           total: pendingItems.length,
@@ -139,13 +135,9 @@ class SyncEngine {
             await _updateItemChecksum(item.id);
           }
 
-          // V6: VERIFICAR DUPLICATA (IDEMPOTÊNCIA)
-          final isDuplicate = await _checkForDuplicate(item);
-          if (isDuplicate) {
-            _logger.i(
-              '✅ [V6] Item ${item.localId} já sincronizado - '
-              'Marcando como SUCCESS',
-            );
+          final envio = await _prepararEnvio(item, pendingItems, descartados);
+          if (envio == null) {
+            _logger.i('✅ ${item.localId} nunca chegou ao servidor - nada a excluir');
             await _db.updateSyncQueueStatus(item.id, 'SUCCESS');
             successCount++;
             continue;
@@ -163,7 +155,7 @@ class SyncEngine {
           }
 
           // EXECUTAR OPERAÇÃO NO SERVIDOR
-          final result = await _executeRemoteOperation(item);
+          final result = await _executeRemoteOperation(item, envio);
 
           if (result.success) {
             // V8: VERIFICAÇÃO DE RESPOSTA HTTP BEM-SUCEDIDA
@@ -172,11 +164,10 @@ class SyncEngine {
             
             // Atualizar ID remoto se for CREATE
             if (item.operation == 'CREATE' && result.remoteId != null) {
-              await _updateIdMapping(
-                item.localId,
-                result.remoteId!,
-                item.entityType,
-              );
+              final idLocal = _parseJsonPayload(item.payload)['localDbId'] as int?;
+              if (idLocal != null) {
+                await _db.vincularIds(_tipo(item), idLocal, result.remoteId!);
+              }
 
               // Para inspeção fitossanitária, atualizar a tabela de inspeções local
               if (item.entityType == 'inspecao_fitossanitaria') {
@@ -197,6 +188,7 @@ class SyncEngine {
           } else {
             // Tratamento de erros específicos (V8)
             await _handleRemoteOperationError(item, result);
+            semRede = semRede || result.isNetworkError;
             errorCount++;
           }
         } catch (e) {
@@ -221,8 +213,12 @@ class SyncEngine {
       }
 
       // PULL REMOTO (após push bem-sucedido)
-      _logger.i('📥 Iniciando pull de dados atualizados do servidor');
-      await _performPullSync();
+      // Sem rede não dá para saber se o servidor recebeu o item; baixar agora
+      // poderia duplicar um registro que acabou de ser criado lá.
+      if (!semRede) {
+        _logger.i('📥 Iniciando pull de dados atualizados do servidor');
+        await _performPullSync();
+      }
 
       // FINALIZAR LOG
       await _finalizeSyncLog(
@@ -269,24 +265,71 @@ class SyncEngine {
     return item.checksum == calculated;
   }
 
-  /// V6: VERIFICAR DUPLICATA (IDEMPOTÊNCIA)
-  Future<bool> _checkForDuplicate(SyncQueueData item) async {
-    try {
-      // Verificar se já existe no servidor com mesmo origin_device + entity_id_local
-      final response = await _dio.get(
-        '$_baseUrl/api/sync/status/${item.originDevice}',
-        options: Options(receiveTimeout: const Duration(seconds: 3)),
-      );
+  /// Tipo da entidade como o servidor conhece.
+  String _tipo(SyncQueueData item) => item.entityType.toUpperCase();
 
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        // Se sync foi bem-sucedido antes, já existe no servidor
-        return data['lastSyncStatus'] == 'DONE';
+  /// Monta o payload trocando os ids locais (SQLite) pelos ids do servidor.
+  ///
+  /// Devolve null quando não há o que enviar: exclusão de um registro que nunca
+  /// chegou ao servidor. Lança [StateError] se falta enviar o registro pai.
+  Future<Map<String, dynamic>?> _prepararEnvio(
+    SyncQueueData item,
+    List<SyncQueueData> fila,
+    Set<int> descartados,
+  ) async {
+    final tipo = _tipo(item);
+    final payload = _parseJsonPayload(item.payload);
+
+    if (item.operation != 'CREATE') {
+      final idLocal = payload['id'] as int;
+      final idRemoto = await _db.idRemotoDe(tipo, idLocal);
+      if (idRemoto == null && item.operation == 'DELETE') {
+        await _descartarPendentes(tipo, idLocal, fila, descartados);
+        return null;
       }
-      return false;
-    } catch (e) {
-      _logger.d('Não conseguiu verificar duplicata: $e');
-      return false;
+      if (idRemoto == null) {
+        throw StateError('O cadastro deste registro ainda não foi enviado.');
+      }
+      payload['id'] = idRemoto;
+    }
+
+    const pais = {
+      'fazendaId': 'FAZENDA',
+      'talhaoId': 'TALHAO',
+      'produtorId': 'USUARIO',
+    };
+    for (final MapEntry(key: campo, value: tipoPai) in pais.entries) {
+      final idPai = payload[campo] as int?;
+      if (idPai == null) continue;
+      final idRemoto = await _db.idRemotoDe(tipoPai, idPai);
+      if (idRemoto == null) {
+        throw StateError('$tipoPai deste registro ainda não foi enviado.');
+      }
+      payload[campo] = idRemoto;
+    }
+
+    // No servidor, pulverização é o tipo APLICACAO.
+    if (tipo == 'EVENTO' && payload['tipo'] == 'PULVERIZACAO') {
+      payload['tipo'] = 'APLICACAO';
+    }
+    return payload;
+  }
+
+  /// O registro foi excluído antes de ser aceito: criação e edições pendentes
+  /// não podem mais ser enviadas, ou ele reapareceria no servidor.
+  Future<void> _descartarPendentes(
+    String tipo,
+    int idLocal,
+    List<SyncQueueData> fila,
+    Set<int> descartados,
+  ) async {
+    for (final outro in fila) {
+      if (_tipo(outro) != tipo) continue;
+      final payload = _parseJsonPayload(outro.payload);
+      if ((payload['localDbId'] ?? payload['id']) == idLocal) {
+        descartados.add(outro.id);
+        await _db.updateSyncQueueStatus(outro.id, 'SUCCESS');
+      }
     }
   }
 
@@ -319,21 +362,20 @@ class SyncEngine {
   /// EXECUTAR OPERAÇÃO NO SERVIDOR
   Future<RemoteOperationResult> _executeRemoteOperation(
     SyncQueueData item,
+    Map<String, dynamic> payload,
   ) async {
-    final payload = _parseJsonPayload(item.payload);
-
     try {
-      // 1. Tentar envio via endpoint unificado /api/sync/push
       final pushRequest = {
         'deviceId': item.originDevice,
         'items': [
           {
             'localId': item.entityIdLocal,
-            'entityType': item.entityType.toUpperCase(),
+            'entityType': _tipo(item),
             'operation': item.operation.toUpperCase(),
             'payload': payload,
-            'version': item.localVersion,
-            'checksum': item.checksum,
+            'localVersion': item.localVersion,
+            'checksum':
+                sha256.convert(utf8.encode(jsonEncode(payload))).toString(),
           }
         ]
       };
@@ -346,8 +388,8 @@ class SyncEngine {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = response.data;
-        if (data is Map<String, dynamic> && data['results'] is List) {
-          final results = data['results'] as List;
+        if (data is Map<String, dynamic> && data['items'] is List) {
+          final results = data['items'] as List;
           if (results.isNotEmpty) {
             final firstResult = results[0] as Map<String, dynamic>;
             final status = firstResult['status'] as String?;
@@ -371,7 +413,12 @@ class SyncEngine {
             }
           }
         }
-        return RemoteOperationResult(success: true);
+        // Resposta fora do formato esperado não garante que o item foi salvo.
+        return RemoteOperationResult(
+          success: false,
+          statusCode: 400,
+          errorMessage: 'Resposta inesperada do servidor',
+        );
       }
 
       return RemoteOperationResult(
@@ -380,86 +427,17 @@ class SyncEngine {
         errorMessage: 'Erro ${response.statusCode}',
       );
     } on DioException catch (e) {
-      if (e.response?.statusCode == 404) {
-        return _executeLegacyRemoteOperation(item, payload);
-      }
       return RemoteOperationResult(
         success: false,
         statusCode: e.response?.statusCode,
         errorMessage: e.message,
-        isNetworkError: e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.connectionError,
+        isNetworkError: e.response == null,
       );
     } catch (e) {
       return RemoteOperationResult(
         success: false,
         errorMessage: e.toString(),
       );
-    }
-  }
-
-  /// Fallback para endpoints REST legados
-  Future<RemoteOperationResult> _executeLegacyRemoteOperation(
-    SyncQueueData item,
-    Map<String, dynamic> payload,
-  ) async {
-    final endpoint = _getEndpointForOperation(item.entityType, item.operation);
-    try {
-      Response? response;
-      switch (item.operation) {
-        case 'CREATE':
-          dynamic requestData = item.entityType == 'inspecao_fitossanitaria' ? [payload] : payload;
-          response = await _dio.post(
-            endpoint,
-            data: requestData,
-            options: Options(
-              receiveTimeout: const Duration(seconds: 10),
-              headers: item.entityType == 'inspecao_fitossanitaria'
-                  ? {'X-Device-ID': item.originDevice}
-                  : null,
-            ),
-          );
-          if (response.statusCode == 200 || response.statusCode == 201) {
-            int? remoteId;
-            final responseData = response.data;
-            if (item.entityType == 'inspecao_fitossanitaria' && responseData is List && responseData.isNotEmpty) {
-              remoteId = responseData[0]['remoteId'] as int?;
-            } else if (responseData is Map<String, dynamic>) {
-              remoteId = responseData['id'] as int?;
-            }
-            return RemoteOperationResult(success: true, remoteId: remoteId);
-          }
-          break;
-        case 'UPDATE':
-          final remoteId = item.entityIdRemote;
-          response = await _dio.put(
-            '$endpoint/$remoteId',
-            data: payload,
-            options: Options(receiveTimeout: const Duration(seconds: 10)),
-          );
-          if (response.statusCode == 200) return RemoteOperationResult(success: true);
-          break;
-        case 'DELETE':
-          final remoteId = item.entityIdRemote;
-          response = await _dio.delete(
-            '$endpoint/$remoteId',
-            options: Options(receiveTimeout: const Duration(seconds: 10)),
-          );
-          if (response.statusCode == 204 || response.statusCode == 200) return RemoteOperationResult(success: true);
-          break;
-      }
-      if (response == null) {
-        return RemoteOperationResult(
-          success: false,
-          errorMessage: 'Operação não suportada ou não executada: ${item.operation}',
-        );
-      }
-      return RemoteOperationResult(
-        success: false,
-        statusCode: response.statusCode,
-        errorMessage: 'Erro ${response.statusCode}',
-      );
-    } catch (e) {
-      return RemoteOperationResult(success: false, errorMessage: e.toString());
     }
   }
 
@@ -483,11 +461,6 @@ class SyncEngine {
       case 401:
         _logger.w('❌ [V8] 401 Unauthorized - Token expirado');
         // TODO: Tentar refresh de token e retentar
-        break;
-
-      case 404:
-        _logger.i('✅ [V8] 404 Not Found - Recurso deletado no servidor');
-        await _db.updateSyncQueueStatus(item.id, 'SUCCESS');
         break;
 
       case 409:
@@ -517,7 +490,12 @@ class SyncEngine {
           _logger.w('❌ [V8] Erro de rede - Agendando retry');
           await _scheduleRetry(item);
         } else {
-          _logger.e('❌ [V8] Erro desconhecido: ${result.errorMessage}');
+          _logger.e('❌ [V8] Item recusado: ${result.errorMessage}');
+          await _db.updateSyncQueueStatus(
+            item.id,
+            'ERROR',
+            errorMessage: result.errorMessage,
+          );
         }
     }
   }
@@ -580,124 +558,136 @@ class SyncEngine {
     }
   }
 
-  /// Processar cada item recebido do pull remoto e atualizar tabelas Drift
+  /// Processar cada item recebido do pull remoto e atualizar tabelas Drift.
+  ///
+  /// A linha local é achada pelo vínculo de ids. Numa atualização, os campos que
+  /// o servidor não conhece (localização, status, umidade...) ficam como estão.
   Future<void> _processPulledItem(Map<String, dynamic> item) async {
-    final entityType = (item['entityType'] as String? ?? '').toUpperCase();
-    final operation = (item['operation'] as String? ?? '').toUpperCase();
-    final itemData = item['data'] as Map<String, dynamic>? ?? {};
-    final agora = DateTime.now().toUtc().toIso8601String();
+    final recebido = (item['entityType'] as String? ?? '').toUpperCase();
+    final tipo =
+        recebido == 'INSPECAO' ? 'INSPECAO_FITOSSANITARIA' : recebido;
+    final dados = item['data'] as Map<String, dynamic>? ?? {};
+    final idRemoto = dados['id'] as int?;
+    if (idRemoto == null) return;
 
     try {
-      switch (entityType) {
-        case 'FAZENDA':
-          final remoteId = itemData['id'] as int?;
-          if (remoteId == null) return;
-          if (operation == 'DELETE') {
-            await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(remoteId))).go();
-          } else {
-            await _db.into(_db.fazendasLocal).insertOnConflictUpdate(
-              FazendasLocalCompanion(
-                id: Value(remoteId),
-                nome: Value(itemData['nome'] as String? ?? 'Fazenda'),
-                localizacao: Value(itemData['localizacao'] as String?),
-                latitude: Value((itemData['latitude'] as num?)?.toDouble()),
-                longitude: Value((itemData['longitude'] as num?)?.toDouble()),
-                areaTotal: Value((itemData['areaTotal'] as num?)?.toDouble()),
-                produtorId: Value(itemData['produtorId'] as int? ?? 1),
-                createdAt: Value(itemData['createdAt'] as String? ?? agora),
-                updatedAt: Value(itemData['updatedAt'] as String? ?? agora),
-              ),
-            );
-          }
-          break;
-
-        case 'TALHAO':
-          final remoteId = itemData['id'] as int?;
-          if (remoteId == null) return;
-          if (operation == 'DELETE') {
-            await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(remoteId))).go();
-          } else {
-            await _db.into(_db.talhoesLocal).insertOnConflictUpdate(
-              TalhoesLocalCompanion(
-                id: Value(remoteId),
-                fazendaId: Value(itemData['fazendaId'] as int? ?? 1),
-                nome: Value(itemData['numero'] as String? ?? itemData['nome'] as String? ?? 'Talhão'),
-                area: Value((itemData['area'] as num?)?.toDouble()),
-                culturaAtual: Value(itemData['cultura'] as String? ?? itemData['culturaAtual'] as String?),
-                status: Value(itemData['status'] as String? ?? 'ATIVO'),
-                createdAt: Value(itemData['createdAt'] as String? ?? agora),
-                updatedAt: Value(itemData['updatedAt'] as String? ?? agora),
-              ),
-            );
-          }
-          break;
-
-        case 'EVENTO':
-          final remoteId = itemData['id'] as int?;
-          if (remoteId == null) return;
-          if (operation == 'DELETE') {
-            await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(remoteId))).go();
-          } else {
-            await _db.into(_db.eventosManejosLocal).insertOnConflictUpdate(
-              EventosManejosLocalCompanion(
-                id: Value(remoteId),
-                talhaoId: Value(itemData['talhaoId'] as int? ?? 1),
-                tipo: Value(itemData['tipo'] as String? ?? 'MANEJO'),
-                dataEvento: Value(itemData['data'] as String? ?? itemData['dataEvento'] as String? ?? agora),
-                descricao: Value(itemData['descricao'] as String?),
-                status: Value(itemData['status'] as String? ?? 'EXECUTADO'),
-                createdAt: Value(itemData['createdAt'] as String? ?? agora),
-                updatedAt: Value(itemData['updatedAt'] as String? ?? agora),
-              ),
-            );
-          }
-          break;
-
-        case 'INSPECAO':
-        case 'INSPECAO_FITOSSANITARIA':
-          final remoteId = itemData['id'] as int?;
-          if (remoteId == null) return;
-          if (operation == 'DELETE') {
-            await (_db.delete(_db.inspecoesCampoLocal)..where((tbl) => tbl.idRemote.equals(remoteId))).go();
-          } else {
-            await _db.into(_db.inspecoesCampoLocal).insertOnConflictUpdate(
-              InspecoesCampoLocalCompanion(
-                idRemote: Value(remoteId),
-                fazendaId: Value(itemData['fazendaId'] as int? ?? 1),
-                talhaoId: Value(itemData['talhaoId'] as int? ?? 1),
-                estagioFenologico: Value(itemData['estagioFenologico'] as String? ?? 'VEGETATIVO'),
-                nivelInfestacao: Value(itemData['nivelInfestacao'] as String? ?? 'AUSENTE'),
-                pragas: Value(jsonEncode(itemData['pragas'] ?? [])),
-                observacoesTecnicas: Value(itemData['observacoesTecnicas'] as String?),
-                recomendacaoManejo: Value(itemData['recomendacaoManejo'] as String?),
-                statusSync: const Value('SYNCED'),
-                createdAt: Value(itemData['createdAt'] as String? ?? agora),
-                updatedAt: Value(itemData['updatedAt'] as String? ?? agora),
-              ),
-            );
-          }
-          break;
-      }
+      await _db.transaction(() async {
+        final idLocal = await _db.idLocalDe(tipo, idRemoto);
+        if ((item['operation'] as String? ?? '').toUpperCase() == 'DELETE') {
+          if (idLocal != null) await _excluirLocal(tipo, idLocal);
+          return;
+        }
+        final idGravado = await _gravarLocal(tipo, idLocal, idRemoto, dados);
+        if (idLocal == null && idGravado != null) {
+          await _db.vincularIds(tipo, idGravado, idRemoto);
+        }
+      });
     } catch (e) {
-      _logger.w('⚠️ Erro ao processar item do pull ($entityType #$item): $e');
+      _logger.w('⚠️ Erro ao processar item do pull ($tipo #$idRemoto): $e');
     }
   }
 
-  /// ATUALIZAR MAPPING DE ID LOCAL → REMOTO
-  Future<void> _updateIdMapping(
-    String localId,
-    int remoteId,
-    String entityType,
+  Future<void> _excluirLocal(String tipo, int id) async {
+    switch (tipo) {
+      case 'FAZENDA':
+        await (_db.delete(_db.fazendasLocal)..where((t) => t.id.equals(id))).go();
+      case 'TALHAO':
+        await (_db.delete(_db.talhoesLocal)..where((t) => t.id.equals(id))).go();
+      case 'EVENTO':
+        await (_db.delete(_db.eventosManejosLocal)..where((t) => t.id.equals(id))).go();
+      case 'INSPECAO_FITOSSANITARIA':
+        await (_db.delete(_db.inspecoesCampoLocal)..where((t) => t.id.equals(id))).go();
+    }
+    await _db.desvincularIds(tipo, id);
+  }
+
+  /// Atualiza a linha [id] ou, se for null, insere uma nova. Devolve o id local.
+  Future<int?> _gravarLocal(
+    String tipo,
+    int? id,
+    int idRemoto,
+    Map<String, dynamic> d,
   ) async {
-    await _db.into(_db.idMapping).insert(
-      IdMappingCompanion(
-        localUuid: Value(localId),
-        remoteId: Value(remoteId),
-        entityType: Value(entityType),
-        syncedAt: Value(DateTime.now().toUtc().toIso8601String()),
-      ),
-    );
-    _logger.i('📍 Mapeamento criado: $localId → $remoteId');
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final criadoEm =
+        d['dataInspecao'] as String? ?? d['dataCriacao'] as String? ?? agora;
+
+    Future<int> pai(String tipoPai, String campo) async {
+      final remoto = d[campo] as int;
+      final local = await _db.idLocalDe(tipoPai, remoto);
+      if (local == null) throw StateError('$tipoPai $remoto não está no aparelho');
+      return local;
+    }
+
+    switch (tipo) {
+      case 'FAZENDA':
+        final produtor = d['produtorId'] as int;
+        final linha = FazendasLocalCompanion(
+          nome: Value(d['nome'] as String),
+          areaTotal: Value((d['areaTotal'] as num?)?.toDouble()),
+          // Produtor sem cadastro neste aparelho mantém o id do servidor.
+          produtorId: Value(await _db.idLocalDe('USUARIO', produtor) ?? produtor),
+          updatedAt: Value(agora),
+        );
+        if (id == null) {
+          return _db.into(_db.fazendasLocal).insert(linha.copyWith(createdAt: Value(criadoEm)));
+        }
+        await (_db.update(_db.fazendasLocal)..where((t) => t.id.equals(id))).write(linha);
+        return id;
+
+      case 'TALHAO':
+        final linha = TalhoesLocalCompanion(
+          fazendaId: Value(await pai('FAZENDA', 'fazendaId')),
+          nome: Value(d['numero'] as String),
+          area: Value((d['area'] as num?)?.toDouble()),
+          culturaAtual: Value(d['cultura'] as String?),
+          updatedAt: Value(agora),
+        );
+        if (id == null) {
+          return _db.into(_db.talhoesLocal).insert(
+                linha.copyWith(status: const Value('ATIVO'), createdAt: Value(criadoEm)),
+              );
+        }
+        await (_db.update(_db.talhoesLocal)..where((t) => t.id.equals(id))).write(linha);
+        return id;
+
+      case 'EVENTO':
+        final linha = EventosManejosLocalCompanion(
+          talhaoId: Value(await pai('TALHAO', 'talhaoId')),
+          tipo: Value(d['tipo'] == 'APLICACAO' ? 'PULVERIZACAO' : d['tipo'] as String),
+          dataEvento: Value(d['data'] as String),
+          descricao: Value(d['descricao'] as String?),
+          updatedAt: Value(agora),
+        );
+        if (id == null) {
+          return _db.into(_db.eventosManejosLocal).insert(
+                linha.copyWith(status: const Value('EXECUTADO'), createdAt: Value(criadoEm)),
+              );
+        }
+        await (_db.update(_db.eventosManejosLocal)..where((t) => t.id.equals(id))).write(linha);
+        return id;
+
+      case 'INSPECAO_FITOSSANITARIA':
+        final linha = InspecoesCampoLocalCompanion(
+          idRemote: Value(idRemoto),
+          fazendaId: Value(await pai('FAZENDA', 'fazendaId')),
+          talhaoId: Value(await pai('TALHAO', 'talhaoId')),
+          // O app guarda o estágio sem separador (ENCHIMENTOGRAOS).
+          estagioFenologico:
+              Value((d['estagioFenologico'] as String).replaceAll('_', '')),
+          nivelInfestacao: Value(d['nivelInfestacao'] as String),
+          observacoesTecnicas: Value(d['observacoesTecnicas'] as String?),
+          recomendacaoManejo: Value(d['recomendacaoManejo'] as String?),
+          statusSync: const Value('SYNCED'),
+          updatedAt: Value(agora),
+        );
+        if (id == null) {
+          return _db.into(_db.inspecoesCampoLocal).insert(linha.copyWith(createdAt: Value(criadoEm)));
+        }
+        await (_db.update(_db.inspecoesCampoLocal)..where((t) => t.id.equals(id))).write(linha);
+        return id;
+    }
+    return null;
   }
 
   /// FINALIZAR LOG DE SINCRONIZAÇÃO
@@ -728,14 +718,6 @@ class SyncEngine {
     } catch (e) {
       return {};
     }
-  }
-
-  String _getEndpointForOperation(String entityType, String operation) {
-    if (entityType == 'inspecao_fitossanitaria') {
-      return '$_baseUrl/api/sync/inspecoes';
-    }
-    // TODO: Implementar mapeamento correto de endpoints
-    return '$_baseUrl/api/$entityType';
   }
 
   Future<void> _updateItemChecksum(int itemId) {
