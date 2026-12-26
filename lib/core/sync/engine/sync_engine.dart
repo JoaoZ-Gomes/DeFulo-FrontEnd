@@ -633,8 +633,14 @@ class SyncEngine {
       case 'FAZENDA':
         final produtorId = await _produtorLocal(
             d['produtorId'] as int, d['produtorNome'] as String?);
+        // Nulo: o servidor nunca recebeu, então vale a do aparelho.
+        // Vazio: alguém apagou.
+        final localizacao = d['localizacao'] as String?;
         final linha = FazendasLocalCompanion(
           nome: Value(d['nome'] as String),
+          localizacao: localizacao == null
+              ? const Value.absent()
+              : Value(localizacao.isEmpty ? null : localizacao),
           areaTotal: Value((d['areaTotal'] as num?)?.toDouble()),
           produtorId: Value(produtorId),
           updatedAt: Value(agora),

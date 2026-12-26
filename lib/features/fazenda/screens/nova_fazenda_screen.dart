@@ -113,6 +113,7 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
           hint: 'Ex.: Ribeirão Preto, SP',
           controller: _localController,
           prefixIcon: Icons.location_on_outlined,
+          maxLength: 200,
         ),
         DeFuloTextInput(
           label: 'Área total (hectares)',

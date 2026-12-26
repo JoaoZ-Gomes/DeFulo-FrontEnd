@@ -313,6 +313,31 @@ void main() {
     expect(payload(0)['produtorId'], 1);
   });
 
+  test('localização da fazenda vem do servidor e pode ser apagada', () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    Future<String?> receber(Map<String, Object?> extra) async {
+      servidor.pull = [
+        _item('FAZENDA', 500,
+            {'nome': 'Boa', 'areaTotal': 1, 'produtorId': 77, ...extra}),
+      ];
+      await engine.startSync();
+      return (await repo.watchPorId(id).first)!.localizacao;
+    }
+
+    expect(await receber({'localizacao': 'Estrada 2'}), 'Estrada 2');
+    expect(await receber({'localizacao': null}), 'Estrada 2');
+    expect(await receber({'localizacao': ''}), isNull);
+
+    // Sem localização no aparelho, a edição manda vazio, que apaga lá também.
+    final semLocal = (await repo.watchPorId(id).first)!;
+    servidor.pull = [];
+    await repo.salvar(semLocal.copyWith(nome: 'Boa 2'));
+    await engine.startSync();
+    expect(payload(1)['localizacao'], '');
+  });
+
   test('talhão recebido sem a fazenda aparece com o nome dela', () async {
     servidor.pull = [
       _item('TALHAO', 4,
