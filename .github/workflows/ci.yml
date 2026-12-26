@@ -50,9 +50,12 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --release
-      # Para instalar em um celular de teste. Aponta para localhost: use com
-      # `adb reverse tcp:8080 tcp:8080` e o backend rodando no computador.
+      # Endereço do servidor: variável API_BASE_URL do repositório. Sem ela, o
+      # APK aponta para localhost: use com `adb reverse tcp:8080 tcp:8080` e o
+      # backend rodando no computador.
+      - run: flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'http://localhost:8080' }}
       - uses: actions/upload-artifact@v4
         with:
           name: defulo-apk

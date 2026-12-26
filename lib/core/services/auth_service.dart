@@ -77,6 +77,30 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
     if (mounted) state = AsyncValue.data(sessao.usuario);
   }
 
+  /// Troca a senha e desconecta os outros aparelhos; este continua conectado.
+  ///
+  /// Recebe o cliente que envia o token. Lança [DioException] se o servidor
+  /// recusar.
+  Future<void> trocarSenha(
+    Dio dio, {
+    required String atual,
+    required String nova,
+  }) async {
+    final sessao = _sessao;
+    if (sessao == null) throw const SessaoExpirada();
+    await dio.put<void>('$apiBaseUrl/api/auth/senha', data: {
+      'senhaAtual': atual,
+      'novaSenha': nova,
+      'refreshToken': sessao.refreshToken,
+    });
+    try {
+      await renovar();
+    } catch (e) {
+      // A senha já mudou; o token se renova sozinho no próximo envio.
+      _logger.w('Token não renovado após a troca de senha', error: e);
+    }
+  }
+
   /// Mostra o nome novo depois que a pessoa edita os próprios dados.
   Future<void> atualizarNome(String nome) async {
     final sessao = _sessao;
