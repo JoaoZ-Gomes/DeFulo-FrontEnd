@@ -42,4 +42,22 @@ void main() {
     expect(Validadores.minimo(3, 'curto')(' ab '), 'curto');
     expect(Validadores.minimo(3, 'curto')('abc'), isNull);
   });
+
+  test('CPF é opcional, mas precisa ser válido', () {
+    final cpf = Validadores.cpf();
+    expect(cpf(''), isNull);
+    expect(cpf('529.982.247-25'), isNull);
+    expect(cpf('52998224725'), isNull);
+    for (final errado in ['529.982.247-24', '111.111.111-11', '123', 'abc']) {
+      expect(cpf(errado), isNotNull, reason: errado);
+    }
+  });
+
+  test('e-mail precisa de nome, arroba e domínio', () {
+    final email = Validadores.email();
+    expect(email(' ana@teste.com '), isNull);
+    for (final errado in ['', 'ana', 'ana@teste', 'a na@teste.com']) {
+      expect(email(errado), isNotNull, reason: errado);
+    }
+  });
 }

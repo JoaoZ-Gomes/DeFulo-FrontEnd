@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:defulo/core/config/api_config.dart';
+import 'package:defulo/core/services/falha_da_api.dart';
 import 'package:defulo/core/services/sessao.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +61,11 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
       );
       sessao = Sessao.fromJson(resposta.data!);
     } on DioException catch (e) {
-      throw FalhaDeLogin(_mensagemDoLogin(e));
+      throw FalhaDeLogin(mensagemDaFalha(
+        e,
+        padrao:
+            'O servidor não conseguiu fazer o login agora. Tente mais tarde.',
+      ));
     } catch (e) {
       _logger.e('Resposta de login inesperada', error: e);
       throw const FalhaDeLogin(
@@ -70,6 +75,16 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
     _sessao = sessao;
     await _guardar(sessao);
     if (mounted) state = AsyncValue.data(sessao.usuario);
+  }
+
+  /// Mostra o nome novo depois que a pessoa edita os próprios dados.
+  Future<void> atualizarNome(String nome) async {
+    final sessao = _sessao;
+    if (sessao == null) return;
+    final atualizada = sessao.comNome(nome);
+    _sessao = atualizada;
+    await _guardar(atualizada);
+    if (mounted) state = AsyncValue.data(atualizada.usuario);
   }
 
   /// Sai da conta neste aparelho. Os dados locais continuam guardados.
@@ -138,20 +153,6 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
       // A sessão vale até fechar o app; só não reabre sozinha.
       _logger.e('Não foi possível guardar a sessão no aparelho', error: e);
     }
-  }
-
-  static String _mensagemDoLogin(DioException e) {
-    final corpo = e.response?.data;
-    if (e.response == null) {
-      return 'Sem conexão com o servidor. Verifique a internet e tente novamente.';
-    }
-    if (corpo is Map && corpo['mensagem'] is String) {
-      return corpo['mensagem'] as String;
-    }
-    if (corpo is Map && corpo['campos'] is Map) {
-      return (corpo['campos'] as Map).values.join('\n');
-    }
-    return 'O servidor não conseguiu fazer o login agora. Tente mais tarde.';
   }
 }
 
