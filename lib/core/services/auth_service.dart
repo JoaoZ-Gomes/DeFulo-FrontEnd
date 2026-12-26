@@ -1,53 +1,172 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logger/logger.dart';
 
-/// Modelo simplificado de Usuário (para preview)
-class Usuario {
-  final String id;
-  final String nome;
-  final String email;
-  final String role;
+import '../config/api_config.dart';
+import 'sessao.dart';
 
-  Usuario({
-    required this.id, 
-    required this.nome, 
-    required this.email,
-    this.role = 'engenheiro',
-  });
+export 'sessao.dart' show Usuario;
+
+/// Login recusado, com uma mensagem pronta para mostrar na tela.
+class FalhaDeLogin implements Exception {
+  final String mensagem;
+  const FalhaDeLogin(this.mensagem);
+
+  @override
+  String toString() => mensagem;
 }
 
+/// Não há sessão aceita pelo servidor: é preciso entrar de novo.
+class SessaoExpirada implements Exception {
+  const SessaoExpirada();
+}
+
+/// Sessão do app: `loading` ao abrir, depois a pessoa conectada ou `null`.
 class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
-  AuthStateNotifier() : super(const AsyncValue.data(null));
+  final Dio _dio;
+  final CofreDeSessao _cofre;
+  final _logger = Logger();
 
-  Future<void> login(String email, String password) async {
-    state = const AsyncValue.loading();
-    // Simula um delay de rede
-    await Future.delayed(const Duration(seconds: 1));
-    state = AsyncValue.data(Usuario(
-      id: '1', 
-      nome: 'Produtor', 
-      email: email,
-      role: 'engenheiro',
-    ));
+  Sessao? _sessao;
+  Future<String>? _renovacao;
+
+  AuthStateNotifier({required Dio dio, required CofreDeSessao cofre})
+      : _dio = dio,
+        _cofre = cofre,
+        super(const AsyncValue.loading()) {
+    _restaurar();
   }
 
-  void logout() {
-    state = const AsyncValue.data(null);
+  /// Reabre a última sessão sem depender de internet.
+  Future<void> _restaurar() async {
+    try {
+      // Sem limite, um cofre que não responde prenderia o app na abertura.
+      _sessao = await _cofre.ler().timeout(const Duration(seconds: 10));
+    } catch (e) {
+      _logger.w('Sessão guardada ilegível; será preciso entrar de novo', error: e);
+    }
+    if (mounted) state = AsyncValue.data(_sessao?.usuario);
+  }
+
+  /// Lança [FalhaDeLogin] se não der certo.
+  Future<void> login(String email, String senha) async {
+    final Sessao sessao;
+    try {
+      final resposta = await _dio.post<Map<String, dynamic>>(
+        '$apiBaseUrl/api/auth/login',
+        data: {'email': email.trim(), 'senha': senha},
+      );
+      sessao = Sessao.fromJson(resposta.data!);
+    } on DioException catch (e) {
+      throw FalhaDeLogin(_mensagemDoLogin(e));
+    } catch (e) {
+      _logger.e('Resposta de login inesperada', error: e);
+      throw const FalhaDeLogin(
+          'O servidor respondeu de um jeito inesperado. Tente novamente.');
+    }
+
+    _sessao = sessao;
+    await _guardar(sessao);
+    if (mounted) state = AsyncValue.data(sessao.usuario);
+  }
+
+  /// Sai da conta neste aparelho. Os dados locais continuam guardados.
+  Future<void> logout() async {
+    final sessao = _sessao;
+    _sessao = null;
+    try {
+      await _cofre.apagar();
+    } finally {
+      if (mounted) state = const AsyncValue.data(null);
+    }
+    if (sessao == null) return;
+    try {
+      await _dio.post<void>(
+        '$apiBaseUrl/api/auth/logout',
+        data: {'refreshToken': sessao.refreshToken},
+      );
+    } on DioException {
+      // Sem internet, a sessão vence sozinha no servidor; o código já saiu daqui.
+    }
+  }
+
+  /// Token pronto para uso, renovado se necessário.
+  ///
+  /// Lança [SessaoExpirada] ou, sem internet, [DioException].
+  Future<String> tokenValido() async {
+    final sessao = _sessao;
+    if (sessao == null || (state.valueOrNull?.sessaoExpirada ?? false)) {
+      throw const SessaoExpirada();
+    }
+    return sessao.tokenVencido ? await renovar() : sessao.token;
+  }
+
+  /// Pedidos simultâneos compartilham a mesma renovação.
+  Future<String> renovar() => _renovacao ??=
+      _renovar().whenComplete(() => _renovacao = null);
+
+  Future<String> _renovar() async {
+    final sessao = _sessao;
+    if (sessao == null) throw const SessaoExpirada();
+    try {
+      final resposta = await _dio.post<Map<String, dynamic>>(
+        '$apiBaseUrl/api/auth/refresh',
+        data: {'refreshToken': sessao.refreshToken},
+      );
+      final token = resposta.data!['token'] as String;
+      // A pessoa pode ter saído ou trocado de conta durante a espera.
+      if (!identical(sessao, _sessao)) throw const SessaoExpirada();
+      final renovada = sessao.comToken(token);
+      _sessao = renovada;
+      await _guardar(renovada);
+      return token;
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401) rethrow;
+      if (identical(sessao, _sessao) && mounted) {
+        state = AsyncValue.data(sessao.usuario.comSessaoExpirada());
+      }
+      throw const SessaoExpirada();
+    }
+  }
+
+  Future<void> _guardar(Sessao sessao) async {
+    try {
+      await _cofre.gravar(sessao);
+    } catch (e) {
+      // A sessão vale até fechar o app; só não reabre sozinha.
+      _logger.e('Não foi possível guardar a sessão no aparelho', error: e);
+    }
+  }
+
+  static String _mensagemDoLogin(DioException e) {
+    final corpo = e.response?.data;
+    if (e.response == null) {
+      return 'Sem conexão com o servidor. Verifique a internet e tente novamente.';
+    }
+    if (corpo is Map && corpo['mensagem'] is String) {
+      return corpo['mensagem'] as String;
+    }
+    if (corpo is Map && corpo['campos'] is Map) {
+      return (corpo['campos'] as Map).values.join('\n');
+    }
+    return 'O servidor não conseguiu fazer o login agora. Tente mais tarde.';
   }
 }
 
-final authStateProvider = StateNotifierProvider<AuthStateNotifier, AsyncValue<Usuario?>>((ref) {
-  return AuthStateNotifier();
-});
+final cofreDeSessaoProvider = Provider<CofreDeSessao>((ref) => CofreDeSessao());
 
-/// Serviço de autenticação mock para manter compatibilidade
-class AuthService {
-  final AuthStateNotifier notifier;
-  AuthService(this.notifier);
+/// Cliente das rotas de login, que não levam token.
+final authDioProvider = Provider<Dio>((ref) => Dio(BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+    )));
 
-  Future<void> login(String email, String password) => notifier.login(email, password);
-  void logout() => notifier.logout();
-}
-
-final authServiceProvider = Provider((ref) {
-  return AuthService(ref.watch(authStateProvider.notifier));
+final authStateProvider =
+    StateNotifierProvider<AuthStateNotifier, AsyncValue<Usuario?>>((ref) {
+  return AuthStateNotifier(
+    dio: ref.watch(authDioProvider),
+    cofre: ref.watch(cofreDeSessaoProvider),
+  );
 });

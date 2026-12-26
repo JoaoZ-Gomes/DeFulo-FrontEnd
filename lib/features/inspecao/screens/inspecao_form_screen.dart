@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/common_widgets.dart';
+import '../../../shared/widgets/sem_permissao.dart';
 import '../model/inspecao_model.dart';
 import '../providers/inspecao_providers.dart';
+import '../../fazenda/providers/fazenda_providers.dart';
+import '../../talhao/model/talhao_repository.dart';
+import '../../talhao/providers/talhao_providers.dart';
 
 // ============================================================================
 // TELA: Formulário de Inspeção Fitossanitária
@@ -40,22 +46,8 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
   NivelInfestacao _nivelSelecionado = NivelInfestacao.ausente;
   final Set<String> _pragasSelecionadas = {};
 
-  // GPS Mock — substituir por geolocator no próximo sprint
-  String? _latitudeMock;
-  String? _longitudeMock;
-  bool _gpsCarregando = false;
-
-  // IDs mock — em produção, vêm de providers/seleção de talhão
-  int _fazendaId = 1;
-  int _talhaoId = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.talhaoId != null) {
-      _talhaoId = widget.talhaoId!;
-    }
-  }
+  /// Talhão escolhido aqui; sem escolha, vale o da tela anterior.
+  TalhaoLocal? _talhaoEscolhido;
 
   @override
   void dispose() {
@@ -64,32 +56,47 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
     super.dispose();
   }
 
-  // ---------------------------------------------------------------------------
-  // AÇÃO: Capturar GPS (Stub — sem geolocator instalado ainda)
-  // ---------------------------------------------------------------------------
-  Future<void> _capturarGps() async {
-    setState(() => _gpsCarregando = true);
+  /// Talhão do laudo. [talhoes] é null enquanto o banco local carrega.
+  TalhaoLocal? _talhao(List<TalhaoLocal>? talhoes) =>
+      _talhaoEscolhido ??
+      talhoes?.where((t) => t.id == widget.talhaoId).firstOrNull;
 
-    // STUB: Simula leitura via satélite (independe de internet)
-    // TODO: Substituir por geolocator.getCurrentPosition() no próximo sprint
-    await Future.delayed(const Duration(seconds: 1));
-
-    setState(() {
-      _latitudeMock = '-15.7801'; // Coordenadas de mock (Brasília)
-      _longitudeMock = '-47.9292';
-      _gpsCarregando = false;
-    });
-
-    if (mounted) {
+  Future<void> _escolherTalhao(List<TalhaoLocal> talhoes) async {
+    if (talhoes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('📍 GPS capturado via satélite'),
-          backgroundColor: AppTheme.primaryGreen,
-          duration: Duration(seconds: 2),
-        ),
+        const SnackBar(content: Text('Cadastre um talhão antes de fazer um laudo.')),
       );
+      return;
+    }
+    final escolhido = await showModalBottomSheet<TalhaoLocal>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final t in talhoes)
+              ListTile(
+                title: Text(t.nome),
+                subtitle: Text(_nomeDaFazenda(t.fazendaId)),
+                onTap: () => Navigator.of(context).pop(t),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (escolhido != null && mounted) {
+      setState(() => _talhaoEscolhido = escolhido);
     }
   }
+
+  String _nomeDaFazenda(int id) =>
+      ref
+          .read(todasFazendasProvider)
+          .valueOrNull
+          ?.where((f) => f.id == id)
+          .firstOrNull
+          ?.nome ??
+      '';
 
   // ---------------------------------------------------------------------------
   // AÇÃO: Salvar Laudo (Local-First)
@@ -108,10 +115,18 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
       return;
     }
 
+    final talhao = _talhao(ref.read(todosTalhoesProvider).valueOrNull);
+    if (talhao == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Selecione o talhão inspecionado.')),
+      );
+      return;
+    }
+
     final agora = DateTime.now().toUtc();
     final inspecao = InspecaoLocal(
-      fazendaId: _fazendaId,
-      talhaoId: _talhaoId,
+      fazendaId: talhao.fazendaId,
+      talhaoId: talhao.id!,
       estagioFenologico: _estagioSelecionado,
       nivelInfestacao: _nivelSelecionado,
       pragas: _pragasSelecionadas.toList(),
@@ -121,8 +136,6 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
       recomendacaoManejo: _prescricaoController.text.trim().isEmpty
           ? null
           : _prescricaoController.text.trim(),
-      latitude: _latitudeMock,
-      longitude: _longitudeMock,
       createdAt: agora,
       updatedAt: agora,
     );
@@ -171,7 +184,23 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
   // ---------------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
+    final usuario = ref.watch(authStateProvider).valueOrNull;
+    if (!(usuario?.podeFazerLaudo ?? false)) {
+      return const SemPermissao(
+        titulo: 'Inspeção Fitossanitária',
+        mensagem: 'Só engenheiros agrônomos registram laudos de inspeção.',
+      );
+    }
+
+    // O formulário depende do banco local, que pode ainda estar abrindo.
+    if (!ref.watch(inspecaoRepositoryProvider).hasValue) {
+      return const Scaffold(body: LoadingState());
+    }
+
     final formState = ref.watch(inspecaoFormProvider);
+    ref.watch(todasFazendasProvider); // nomes mostrados junto dos talhões
+    final talhoes = ref.watch(todosTalhoesProvider).valueOrNull;
+    final talhao = _talhao(talhoes);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundWhite,
@@ -226,7 +255,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                           style: TextStyle(fontSize: 11, color: AppTheme.textLight),
                         ),
                         Text(
-                          'Talhão #$_talhaoId',
+                          talhao == null
+                              ? 'Nenhum'
+                              : '${talhao.nome} · ${_nomeDaFazenda(talhao.fazendaId)}',
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -236,10 +267,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                       ],
                     ),
                   ),
-                  // TODO: Botão para trocar talhão via seleção
                   TextButton(
-                    onPressed: () {},
-                    child: const Text('Trocar', style: TextStyle(fontSize: 12)),
+                    onPressed: talhoes == null ? null : () => _escolherTalhao(talhoes),
+                    child: Text(talhao == null ? 'Escolher' : 'Trocar', style: const TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
@@ -372,20 +402,14 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
                 // Botão GPS
                 Expanded(
                   child: _EvidenciaButton(
-                    icone: _latitudeMock != null
-                        ? Icons.gps_fixed
-                        : Icons.gps_not_fixed,
-                    label: _latitudeMock != null
-                        ? 'GPS Capturado'
-                        : 'Capturar GPS',
-                    sublabel: _latitudeMock != null
-                        ? '$_latitudeMock, $_longitudeMock'
-                        : 'Funciona sem internet',
-                    cor: _latitudeMock != null
-                        ? AppTheme.successGreen
-                        : AppTheme.primaryGreen,
-                    carregando: _gpsCarregando,
-                    onTap: _capturarGps,
+                    icone: Icons.gps_not_fixed,
+                    label: 'Capturar GPS',
+                    sublabel: 'Em breve disponível',
+                    cor: AppTheme.textLight,
+                    carregando: false,
+                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Captura de GPS em breve.')),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

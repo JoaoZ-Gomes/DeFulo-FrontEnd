@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
+import '../../../core/providers/sync_status_provider.dart';
 import '../../../core/services/auth_service.dart';
 import '../../fazenda/providers/fazenda_providers.dart';
 import '../../talhao/providers/talhao_providers.dart';
@@ -14,6 +15,8 @@ class PerfilScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
     final user = authState.value;
+    // Já carregado quando a pessoa tocar em sair.
+    ref.watch(pendingSyncCountProvider);
     final fazendasCount = ref.watch(todasFazendasProvider).valueOrNull?.length ?? 0;
     final talhoesCount = ref.watch(todosTalhoesProvider).valueOrNull?.length ?? 0;
     return Scaffold(
@@ -68,7 +71,7 @@ class PerfilScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      user?.nome ?? 'João Silva Santos',
+                      user?.nome ?? '',
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -77,7 +80,7 @@ class PerfilScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      user?.role == 'engenheiro' ? 'Engenheiro Agrônomo' : 'Produtor Rural',
+                      user?.perfilDescricao ?? '',
                       style: const TextStyle(
                         fontSize: 14,
                         color: Colors.white70,
@@ -116,7 +119,7 @@ class PerfilScreen extends ConsumerWidget {
                         const SizedBox(height: 16),
                         InfoTile(
                           label: 'Perfil',
-                          value: user?.role == 'engenheiro' ? 'Engenheiro Agrônomo' : 'Produtor Rural',
+                          value: user?.perfilDescricao ?? 'Não informado',
                           icon: Icons.badge_outlined,
                           iconColor: AppTheme.primaryGreen,
                         ),
@@ -256,9 +259,7 @@ class PerfilScreen extends ConsumerWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.alertRed,
                       ),
-                      onPressed: () {
-                        ref.read(authServiceProvider).logout();
-                      },
+                      onPressed: () => _sair(context, ref),
                       child: const Text('Sair da Conta'),
                     ),
                   ),
@@ -269,6 +270,35 @@ class PerfilScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _sair(BuildContext context, WidgetRef ref) async {
+    final pendentes = ref.read(pendingSyncCountProvider).valueOrNull ?? 0;
+    if (pendentes > 0) {
+      final confirmou = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Sair da conta?'),
+          content: Text(
+            '${pendentes == 1 ? '1 alteração ainda não foi enviada' : '$pendentes alterações ainda não foram enviadas'} '
+            'ao servidor. Os dados ficam neste aparelho e serão enviados quando '
+            'você entrar de novo nele.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Sair'),
+            ),
+          ],
+        ),
+      );
+      if (confirmou != true) return;
+    }
+    await ref.read(authStateProvider.notifier).logout();
   }
 
   Widget _buildMenuOption({

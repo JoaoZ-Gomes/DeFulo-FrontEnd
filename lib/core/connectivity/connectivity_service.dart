@@ -3,12 +3,11 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:logger/logger.dart';
 import 'dart:async';
 
-/// Serviço de Conectividade com 4 camadas de verificação
+/// Serviço de Conectividade com 3 camadas de verificação
 /// 
 /// V1: Hardware - Verifica tipo de conexão (wifi/mobile/none)
 /// V2: Alcançabilidade - Faz ping no backend via GET /api/health
-/// V3: Autenticação - Verifica token JWT (exp) e refresh se necessário
-/// V4: Qualidade - Mede latência do ping
+/// V3: Qualidade - Mede latência do ping
 class ConnectivityService {
   final Dio _dio;
   final String _baseUrl;
@@ -16,7 +15,10 @@ class ConnectivityService {
   final int _latencyThresholdMs;
   final Logger _logger = Logger();
 
-  late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  Future<void>? _verificacao;
+  final _primeira = Completer<void>();
+  bool _encerrado = false;
   bool _isOnline = false;
   int _latencyMs = 0;
 
@@ -27,7 +29,7 @@ class ConnectivityService {
   ConnectivityService({
     required Dio dio,
     required String baseUrl,
-    Duration healthCheckTimeout = const Duration(seconds: 3),
+    Duration healthCheckTimeout = const Duration(seconds: 8),
     int latencyThresholdMs = 5000,
   })  : _dio = dio,
         _baseUrl = baseUrl,
@@ -45,18 +47,27 @@ class ConnectivityService {
     _logger.i('🔌 Inicializando ConnectivityService');
     
     // Verificação inicial
-    await _checkConnectivity();
+    await verificar();
+    if (!_primeira.isCompleted) _primeira.complete();
+    if (_encerrado) return;
 
     // Escutar mudanças contínuas
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
       (result) async {
         _logger.d('🔌 Mudança de conectividade detectada: $result');
-        await _checkConnectivity();
+        await verificar();
       },
     );
   }
 
-  /// Método principal de verificação (orquestra todas as 4 camadas)
+  /// Termina quando a primeira verificação acaba; antes disso [isOnline] é false.
+  Future<void> get pronto => _primeira.future;
+
+  /// Verifica a conexão agora e atualiza [isOnline].
+  Future<void> verificar() => _verificacao ??=
+      _checkConnectivity().whenComplete(() => _verificacao = null);
+
+  /// Método principal de verificação (orquestra as 3 camadas)
   Future<void> _checkConnectivity() async {
     try {
       // V1: Verificar hardware
@@ -73,14 +84,7 @@ class ConnectivityService {
         return;
       }
 
-      // V3: Verificar autenticação
-      final authValid = await _verifyAuthentication();
-      if (!authValid) {
-        _setOffline('Autenticação inválida ou token expirado');
-        return;
-      }
-
-      // V4: Verificar qualidade de conexão
+      // V3: Verificar qualidade de conexão
       await _verifyConnectionQuality();
 
       _setOnline();
@@ -114,13 +118,8 @@ class ConnectivityService {
   }
 
   /// V2: VERIFICAÇÃO DE ALCANÇABILIDADE
-  /// Faz GET em /api/health com timeout de 3 segundos
+  /// Faz GET em /api/health com tempo limite
   Future<bool> _verifyServerReachability() async {
-    // TODO: Remover bypass após ligar o backend Spring Boot!
-    // Como o backend local pode estar desligado durante os testes do frontend,
-    // estamos assumindo que o servidor está sempre alcançável se o hardware estiver OK.
-    
-    /* CÓDIGO ORIGINAL COMENTADO PARA TESTES:
     try {
       final stopwatch = Stopwatch()..start();
       
@@ -136,7 +135,7 @@ class ConnectivityService {
           .timeout(_healthCheckTimeout);
 
       _latencyMs = stopwatch.elapsedMilliseconds;
-      _latencyController.add(_latencyMs);
+      if (!_encerrado) _latencyController.add(_latencyMs);
 
       if (response.statusCode == 200) {
         _logger.i('✅ V2 Alcançabilidade OK: ${_latencyMs}ms');
@@ -146,52 +145,25 @@ class ConnectivityService {
         return false;
       }
     } on TimeoutException {
-      _logger.w('⚠️ V2 Timeout ao conectar ao servidor (>3s)');
+      _logger.w('⚠️ V2 Timeout ao conectar ao servidor');
       return false;
     } catch (e) {
       _logger.e('❌ V2 Erro ao verificar servidor', error: e);
       return false;
     }
-    */
-    
-    _latencyMs = 50; // fake latency
-    _latencyController.add(_latencyMs);
-    _logger.i('✅ V2 Alcançabilidade OK (Bypassed para testes)');
-    return true;
   }
 
-  /// V3: VERIFICAÇÃO DE AUTENTICAÇÃO
-  /// Valida token JWT (verifica campo exp) e faz refresh se necessário
-  Future<bool> _verifyAuthentication() async {
-    try {
-      // TODO: Implementar verificação de token JWT
-      // Por enquanto, consideramos sempre válido
-      // Em produção:
-      // 1. Obter token do SecureStorage
-      // 2. Decodificar (sem validar assinatura)
-      // 3. Verificar se exp > agora
-      // 4. Se expirado, chamar /api/auth/refresh
-      // 5. Se refresh falhar, retornar false
-      
-      _logger.i('✅ V3 Autenticação OK');
-      return true;
-    } catch (e) {
-      _logger.e('❌ V3 Erro ao verificar autenticação', error: e);
-      return false;
-    }
-  }
-
-  /// V4: VERIFICAÇÃO DE QUALIDADE DE CONEXÃO
+  /// V3: VERIFICAÇÃO DE QUALIDADE DE CONEXÃO
   /// Mede latência e avisa se > 5000ms
   Future<void> _verifyConnectionQuality() async {
     if (_latencyMs > _latencyThresholdMs) {
       _logger.w(
-        '⚠️ V4 Qualidade RUIM: Latência ${_latencyMs}ms > ${_latencyThresholdMs}ms',
+        '⚠️ V3 Qualidade RUIM: Latência ${_latencyMs}ms > ${_latencyThresholdMs}ms',
       );
       // Emitir aviso mas não abortar sincronização
       // UI pode mostrar dialog pedindo confirmação do usuário
     } else {
-      _logger.i('✅ V4 Qualidade OK: ${_latencyMs}ms');
+      _logger.i('✅ V3 Qualidade OK: ${_latencyMs}ms');
     }
   }
 
@@ -209,7 +181,7 @@ class ConnectivityService {
   }
 
   void _setOnline() {
-    if (!_isOnline) {
+    if (!_isOnline && !_encerrado) {
       _isOnline = true;
       _logger.i('🟢 ONLINE');
       _onlineStateController.add(true);
@@ -217,7 +189,7 @@ class ConnectivityService {
   }
 
   void _setOffline(String reason) {
-    if (_isOnline) {
+    if (_isOnline && !_encerrado) {
       _isOnline = false;
       _logger.w('🔴 OFFLINE: $reason');
       _onlineStateController.add(false);
@@ -237,7 +209,9 @@ class ConnectivityService {
 
   /// Limpar recursos
   Future<void> dispose() async {
-    await _connectivitySubscription.cancel();
+    _encerrado = true;
+    if (!_primeira.isCompleted) _primeira.complete();
+    await _connectivitySubscription?.cancel();
     await _onlineStateController.close();
     await _latencyController.close();
   }

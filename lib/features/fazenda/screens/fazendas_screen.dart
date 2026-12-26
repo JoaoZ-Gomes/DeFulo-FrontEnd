@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/repository/exclusao_recusada.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
 import '../model/fazenda_repository.dart';
@@ -128,12 +130,18 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
   }
 
   Future<void> _confirmarExclusao(BuildContext context, FazendaLocal fazenda) async {
+    if (!(ref.read(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Seu perfil não pode excluir fazendas.')),
+      );
+      return;
+    }
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Excluir fazenda?'),
         content: Text(
-          'Esta ação vai remover "${fazenda.nome}" e todos os seus talhões. Não é possível desfazer.',
+          'Esta ação vai remover "${fazenda.nome}". Não é possível desfazer.',
         ),
         actions: [
           TextButton(
@@ -151,7 +159,15 @@ class _FazendasScreenState extends ConsumerState<FazendasScreen> {
 
     if (confirmou == true && fazenda.id != null) {
       final repo = await ref.read(fazendaRepositoryProvider.future);
-      await repo.deletar(fazenda.id!);
+      try {
+        await repo.deletar(fazenda.id!);
+      } on ExclusaoRecusada catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(e.mensagem)));
+        }
+        return;
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Fazenda "${fazenda.nome}" excluída.')),

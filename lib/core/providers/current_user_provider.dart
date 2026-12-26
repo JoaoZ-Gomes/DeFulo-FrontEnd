@@ -1,44 +1,54 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../database/database.dart';
-import '../services/auth_service.dart' show authStateProvider;
+import '../services/auth_service.dart';
 import 'database_provider.dart';
 
-/// Garante que exista uma linha em `usuarios_local` para o usuário autenticado
-/// (hoje simulado por [authStateProvider]) e devolve o id local (int) dele.
-///
-/// Fazendas, talhões e eventos referenciam esse id como FK — sem essa ponte
-/// entre o login (mock) e o banco Drift, nenhuma escrita local seria possível.
+/// Garante que a pessoa conectada exista em `usuarios_local`, ligada ao id dela
+/// no servidor, e devolve o id local. Fazendas referenciam esse id.
 final currentUsuarioLocalIdProvider = FutureProvider<int?>((ref) async {
-  final usuario = ref.watch(authStateProvider).valueOrNull;
-  if (usuario == null) return null;
+  // Só os dados pessoais: a sessão expirar não muda nada aqui.
+  final dados = ref.watch(authStateProvider.select((auth) {
+    final u = auth.valueOrNull;
+    return u == null
+        ? null
+        : (id: u.id, nome: u.nome, email: u.email, perfil: u.perfil);
+  }));
+  if (dados == null) return null;
 
   final db = await ref.watch(deFuloDatabaseProvider.future);
+  return registrarUsuarioLocal(
+    db,
+    Usuario(id: dados.id, nome: dados.nome, email: dados.email, perfil: dados.perfil),
+  );
+});
+
+Future<int> registrarUsuarioLocal(DeFuloDatabase db, Usuario usuario) {
   final agora = DateTime.now().toUtc().toIso8601String();
-
-  final existente = await (db.select(db.usuariosLocal)
-        ..where((tbl) => tbl.email.equals(usuario.email)))
-      .getSingleOrNull();
-
-  if (existente != null) {
-    await (db.update(db.usuariosLocal)..where((tbl) => tbl.id.equals(existente.id)))
-        .write(
+  return db.transaction(() async {
+    var idLocal = await db.idLocalDe('USUARIO', usuario.id);
+    if (idLocal == null) {
+      idLocal = await db.into(db.usuariosLocal).insert(
+            UsuariosLocalCompanion.insert(
+              email: usuario.email,
+              nome: usuario.nome,
+              perfil: usuario.perfil,
+              createdAt: agora,
+              updatedAt: agora,
+            ),
+          );
+      await db.vincularIds('USUARIO', idLocal, usuario.id);
+      return idLocal;
+    }
+    await (db.update(db.usuariosLocal)..where((t) => t.id.equals(idLocal!))).write(
       UsuariosLocalCompanion(
+        email: Value(usuario.email),
         nome: Value(usuario.nome),
-        perfil: Value(usuario.role.toUpperCase()),
+        perfil: Value(usuario.perfil),
         updatedAt: Value(agora),
       ),
     );
-    return existente.id;
-  }
-
-  return db.into(db.usuariosLocal).insert(
-    UsuariosLocalCompanion.insert(
-      email: usuario.email,
-      nome: usuario.nome,
-      perfil: usuario.role.toUpperCase(),
-      createdAt: agora,
-      updatedAt: agora,
-    ),
-  );
-});
+    return idLocal;
+  });
+}

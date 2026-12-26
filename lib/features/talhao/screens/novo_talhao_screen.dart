@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
+import '../../../shared/widgets/sem_permissao.dart';
 import '../../fazenda/model/fazenda_repository.dart';
 import '../model/talhao_repository.dart';
 import '../providers/talhao_providers.dart';
@@ -45,6 +47,13 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
       return;
     }
 
+    if (_nomeController.text.trim().length > 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A identificação do talhão pode ter até 10 caracteres.')),
+      );
+      return;
+    }
+
     final agora = DateTime.now();
     final talhao = TalhaoLocal(
       id: widget.talhaoExistente?.id,
@@ -79,6 +88,14 @@ class _NovoTalhaoScreenState extends ConsumerState<NovoTalhaoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final usuario = ref.watch(authStateProvider).valueOrNull;
+    if (!(usuario?.podeAlterarFazendas ?? false)) {
+      return const SemPermissao(
+        titulo: 'Talhão',
+        mensagem: 'Seu perfil não pode cadastrar nem alterar talhões.',
+      );
+    }
+
     final formState = ref.watch(talhaoFormProvider);
 
     return Scaffold(

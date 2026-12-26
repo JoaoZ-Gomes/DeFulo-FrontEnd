@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/database.dart';
+import '../../../core/repository/exclusao_recusada.dart';
 
 // ============================================================================
 // MODELO DE DOMÍNIO — FazendaLocal
@@ -213,14 +214,22 @@ class FazendaRepository {
     });
   }
 
-  /// Remove uma fazenda (e seus talhões) localmente e enfileira DELETE no sync.
+  /// Remove uma fazenda e enfileira DELETE no sync.
+  ///
+  /// Lança [ExclusaoRecusada] se ela ainda tem talhões.
   Future<void> deletar(int id) async {
     final agora = DateTime.now().toUtc().toIso8601String();
     final localUuid = _uuid.v4();
     final deviceId = await _db.getDeviceId();
 
     return _db.transaction(() async {
-      await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.fazendaId.equals(id))).go();
+      final talhoes = await (_db.select(_db.talhoesLocal)
+            ..where((tbl) => tbl.fazendaId.equals(id)))
+          .get();
+      if (talhoes.isNotEmpty) {
+        throw const ExclusaoRecusada(
+            'Esta fazenda ainda tem talhões. Exclua os talhões primeiro.');
+      }
       await (_db.delete(_db.fazendasLocal)..where((tbl) => tbl.id.equals(id))).go();
 
       final payloadJson = jsonEncode({'id': id});

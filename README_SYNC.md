@@ -7,12 +7,21 @@ O DeFulo implementa um sistema robusto de sincronização **offline-first** que 
 ### Características Principais
 
 ✅ **Local-First Write**: Dados são salvos localmente antes de qualquer tentativa de sync  
-✅ **Múltiplas Verificações**: 4 camadas de validação (hardware, alcançabilidade, autenticação, qualidade)  
+✅ **Múltiplas Verificações**: conexão do aparelho, resposta do servidor e qualidade  
 ✅ **Resolução de Conflitos**: 4 estratégias de resolução (Last Write Wins, Server Wins, Client Wins, Manual Merge)  
 ✅ **Idempotência Garantida**: Operações repetidas não duplicam dados  
-✅ **Retry Automático**: Backoff exponencial com `flutter_workmanager`  
+✅ **Retry Automático**: O que falhar continua na fila e é reenviado com o app aberto  
 ✅ **Audit Trail Completo**: Log de todas as operações com checksums e versões  
 ✅ **Detecção de Duplicatas**: Rastreamento local→remoto via UUID + deviceId  
+
+### Login e envio
+
+- O token de acesso vale 2 horas e é renovado sozinho por 30 dias a partir do último uso. Depois disso o app
+  continua abrindo offline, mas pede um novo login para sincronizar.
+- A sessão fica no cofre do Android/iOS (`flutter_secure_storage`).
+- Cada pessoa tem o próprio banco no aparelho (`defulo_<id>.db`).
+- Sincroniza ao abrir, ao voltar para o app, ao recuperar a conexão, ao salvar algo e a cada 5 minutos.
+- Itens recusados pelo servidor aparecem com o motivo em "Status do Campo".
 
 ---
 
@@ -24,7 +33,7 @@ O DeFulo implementa um sistema robusto de sincronização **offline-first** que 
 ├─────────────────────────────────────────────┤
 │                                             │
 │  ┌─────────────────────────────────────┐   │
-│  │     SyncStateNotifier (UI)          │   │  Estado da sincronização
+│  │     sync_providers.dart (UI)        │   │  Estado da sincronização
 │  │     • idle, offline, pending, ...   │   │  para a interface
 │  └─────────────────────────────────────┘   │
 │                    ▲                        │
@@ -416,7 +425,7 @@ Agrônomo em talhão sem sinal cria evento de pulverização.
 9️⃣ FINALIZAÇÃO
    ✅ Marcar sync_queue com status = SUCCESS
    ✅ Atualizar sync_log com resultado
-   ✅ SyncStateNotifier emite: SyncState.done
+   ✅ estadoDoSyncProvider emite: SyncEngineState.done
    ✅ UI mostra: "✅ Sincronizado com sucesso"
 
 
@@ -672,7 +681,7 @@ class SyncStatusWidget extends ConsumerWidget {
 ### Problema: Retry não funcionando
 
 **Verificar**:
-1. `flutter_workmanager` inicializado?
+1. O app está aberto? Não há envio com ele fechado
 2. Permissões de background job concedidas?
 3. Limite de retries atingido?
    ```dart

@@ -5,6 +5,9 @@ import 'dart:typed_data';
 
 import 'package:defulo/core/connectivity/connectivity_service.dart';
 import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/providers/current_user_provider.dart';
+import 'package:defulo/core/repository/exclusao_recusada.dart';
+import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/sync/engine/sync_engine.dart';
 import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
@@ -246,6 +249,107 @@ void main() {
 
     expect(await db.select(db.fazendasLocal).get(), hasLength(1));
     expect(await db.getPendingItems(), hasLength(1));
+  });
+
+  test('sem rede, para na primeira falha e guarda a fila', () async {
+    servidor.foraDoAr = true;
+    final repo = FazendaRepository(db);
+    await repo.salvar(fazenda());
+    await repo.salvar(fazenda(nome: 'Outra'));
+
+    expect(await engine.startSync().timeout(const Duration(seconds: 5)),
+        SyncEngineState.offline);
+    expect((await db.getPendingItems()).map((i) => i.status),
+        ['PENDING', 'PENDING']);
+
+    servidor.foraDoAr = false;
+    expect(await engine.startSync(), SyncEngineState.done);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('item recusado conta como não enviado, com o motivo', () async {
+    servidor.erro = 'Nome repetido';
+    await FazendaRepository(db).salvar(fazenda());
+    expect(await engine.startSync(), SyncEngineState.error);
+
+    expect(await db.watchNaoEnviados().first, 1);
+    expect(await db.watchPendentes().first, 0);
+    expect((await db.watchRecusados().first).single.errorMessage, 'Nome repetido');
+  });
+
+  test('fazenda de outro produtor não é atribuída a quem está conectado',
+      () async {
+    await db.desvincularIds('USUARIO', 1);
+    await registrarUsuarioLocal(
+        db,
+        const Usuario(
+            id: 77, nome: 'Bia', email: 'bia@teste.com', perfil: 'ENGENHEIRO'));
+    // O id 1 no servidor não é o usuário local 1.
+    servidor.pull = [
+      _item('FAZENDA', 9,
+          {'nome': 'Sol', 'areaTotal': 3, 'produtorId': 1, 'produtorNome': 'Caio'}),
+    ];
+    await engine.startSync();
+
+    final repo = FazendaRepository(db);
+    final recebida = (await repo.watchTodas().first).single;
+    expect(recebida.produtorNome, 'Caio');
+
+    await repo.salvar(recebida.copyWith(nome: 'Sol 2'));
+    await engine.startSync();
+    expect(payload(0)['produtorId'], 1);
+  });
+
+  test('talhão recebido sem a fazenda aparece com o nome dela', () async {
+    servidor.pull = [
+      _item('TALHAO', 4,
+          {'numero': '07', 'area': 2, 'fazendaId': 9, 'fazendaNome': 'Sol'}),
+    ];
+    expect(await engine.startSync(), SyncEngineState.done);
+
+    final talhao = (await TalhaoRepository(db).watchTodos().first).single;
+    final dona = await FazendaRepository(db).buscarPorId(talhao.fazendaId);
+    expect(dona!.nome, 'Sol');
+  });
+
+  test('pull com item que não pôde ser gravado será baixado de novo', () async {
+    servidor.pull = [
+      _item('EVENTO', 4,
+          {'tipo': 'PLANTIO', 'data': '2026-03-10T12:00:00Z', 'talhaoId': 999}),
+    ];
+    expect(await engine.startSync(), isNot(SyncEngineState.done));
+    expect(await db.watchLastSyncTimestamp().first, isNull);
+
+    expect(await engine.startSync(), SyncEngineState.done);
+    expect(await db.watchLastSyncTimestamp().first, isNotNull);
+  });
+
+  test('exclusão é recusada enquanto houver registros ligados', () async {
+    final fazendas = FazendaRepository(db);
+    final talhoes = TalhaoRepository(db);
+    final eventos = EventoRepository(db);
+    final fazendaId = await fazendas.salvar(fazenda());
+    final talhaoId = await talhoes.salvar(TalhaoLocal(
+        fazendaId: fazendaId, nome: '01', createdAt: agora, updatedAt: agora));
+    final eventoId = await eventos.salvar(EventoLocal(
+        talhaoId: talhaoId,
+        tipo: 'PLANTIO',
+        dataEvento: agora,
+        createdAt: agora,
+        updatedAt: agora));
+    final naFila = (await db.getPendingItems()).length;
+
+    await expectLater(
+        fazendas.deletar(fazendaId), throwsA(isA<ExclusaoRecusada>()));
+    await expectLater(
+        talhoes.deletar(talhaoId), throwsA(isA<ExclusaoRecusada>()));
+    expect(await fazendas.buscarPorId(fazendaId), isNotNull);
+    expect(await db.getPendingItems(), hasLength(naFila));
+
+    await eventos.deletar(eventoId);
+    await talhoes.deletar(talhaoId);
+    await fazendas.deletar(fazendaId);
+    expect(await fazendas.buscarPorId(fazendaId), isNull);
   });
 }
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/repository/exclusao_recusada.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
 import '../../evento/model/evento_repository.dart';
@@ -47,6 +49,13 @@ class TalhaoDetailScreen extends ConsumerWidget {
                   );
                 }
               },
+            ),
+          if (talhaoAsync.valueOrNull != null &&
+              (ref.watch(authStateProvider).valueOrNull?.podeAlterarFazendas ?? false))
+            IconButton(
+              tooltip: 'Excluir talhão',
+              icon: const Icon(Icons.delete_outline, color: AppTheme.alertRed),
+              onPressed: () => _excluirTalhao(context, ref, talhaoAsync.value!),
             ),
         ],
       ),
@@ -144,7 +153,7 @@ class TalhaoDetailScreen extends ConsumerWidget {
           children: eventos
               .map((evento) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: _buildEventoTile(evento),
+                    child: _buildEventoTile(context, ref, evento),
                   ))
               .toList(),
         );
@@ -152,7 +161,51 @@ class TalhaoDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildEventoTile(EventoLocal evento) {
+  Future<bool> _confirmar(BuildContext context, String titulo) async {
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(titulo),
+        content: const Text('Não é possível desfazer.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.alertRed),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    return confirmou ?? false;
+  }
+
+  Future<void> _excluirTalhao(
+      BuildContext context, WidgetRef ref, TalhaoLocal talhao) async {
+    if (!await _confirmar(context, 'Excluir o talhão "${talhao.nome}"?')) return;
+    final repo = await ref.read(talhaoRepositoryProvider.future);
+    try {
+      await repo.deletar(talhao.id!);
+      if (context.mounted) Navigator.of(context).pop();
+    } on ExclusaoRecusada catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
+    }
+  }
+
+  Future<void> _excluirEvento(
+      BuildContext context, WidgetRef ref, EventoLocal evento) async {
+    if (!await _confirmar(context, 'Excluir este evento?')) return;
+    final repo = await ref.read(eventoRepositoryProvider.future);
+    await repo.deletar(evento.id!);
+  }
+
+  Widget _buildEventoTile(BuildContext context, WidgetRef ref, EventoLocal evento) {
     final isExecutado = evento.status == 'EXECUTADO';
     return DeFuloCard(
       child: Row(
@@ -183,6 +236,11 @@ class TalhaoDetailScreen extends ConsumerWidget {
             label: isExecutado ? 'Executado' : 'Pendente',
             backgroundColor: (isExecutado ? AppTheme.successGreen : AppTheme.accentAmber).withOpacity(0.1),
             textColor: isExecutado ? AppTheme.successGreen : AppTheme.accentAmber,
+          ),
+          IconButton(
+            tooltip: 'Excluir evento',
+            icon: const Icon(Icons.delete_outline, size: 20, color: AppTheme.textLight),
+            onPressed: () => _excluirEvento(context, ref, evento),
           ),
         ],
       ),
