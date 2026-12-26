@@ -64,10 +64,8 @@ Os testes de tela abrem cada tela com e sem dados, nos dois temas, em 360 e
 
 - **`package:flutter/material.dart` obsoleto:** o Flutter pede o pacote novo
   `material_ui`. São mensagens informativas, não reprovam o CI. Depende de aprovar o pacote.
-- **Capina:** o servidor não conhece esse tipo e recusa o evento.
 - **Tipo do evento editado:** a API de edição não recebe tipo nem data, então a
   mudança fica só no aparelho.
-- **Localização da fazenda:** o servidor não guarda, então some em outro aparelho.
 - **Conflitos de edição:** três `TODO` em `sync_engine.dart` dependem de
   endpoints que ainda não existem no servidor.
 - **Web:** o app não compila para web por causa do banco local. Só os metadados

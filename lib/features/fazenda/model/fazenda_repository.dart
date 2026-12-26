@@ -187,7 +187,8 @@ class FazendaRepository {
         payload = {
           'id': localId,
           'nome': fazenda.nome,
-          'localizacao': fazenda.localizacao,
+          // Vazio apaga no servidor; nulo seria ignorado.
+          'localizacao': fazenda.localizacao ?? '',
           'latitude': fazenda.latitude,
           'longitude': fazenda.longitude,
           'areaTotal': fazenda.areaTotal,
