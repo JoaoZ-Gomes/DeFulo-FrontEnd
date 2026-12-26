@@ -1,17 +1,30 @@
-# defulo
+# DeFulo — App
 
-A new Flutter project.
+App Flutter offline-first de gestão rural do DeFulo. Detalhes da sincronização em `README_SYNC.md`.
 
-## Getting Started
+## Rodar localmente
 
-This project is a starting point for a Flutter application.
+```bash
+cp .env.example .env
+flutter pub get
+flutter run --dart-define-from-file=.env
+```
 
-A few resources to get you started if this is your first Flutter project:
+| Variável | Uso |
+|---|---|
+| `API_BASE_URL` | Endereço do backend. Padrão: `http://localhost:8080` |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Para produção, use um arquivo separado: `flutter build appbundle --dart-define-from-file=.env.prod`.
+A versão de release ainda é assinada com a chave de debug (`android/app/build.gradle.kts`);
+configure a chave definitiva antes de publicar na loja.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Verificações
+
+```bash
+flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter test
+```
+
+## Branches e contribuição
+
+`main` é produção e `dev` é integração. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
