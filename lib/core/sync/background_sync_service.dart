@@ -1,69 +1,81 @@
 import 'dart:async';
-import 'package:logger/logger.dart';
+
 import '../connectivity/connectivity_service.dart';
+import '../database/database.dart';
 import 'engine/sync_engine.dart';
 
-/// Serviço responsável pelo gerenciamento de sincronização em segundo plano.
-///
-/// Monitora o estado da rede e dispara o [SyncEngine] automaticamente
-/// sempre que a conexão com a internet for restaurada.
+/// Decide quando sincronizar enquanto o app está aberto: ao abrir, ao voltar a
+/// conexão, ao salvar algo novo e a cada cinco minutos.
 class BackgroundSyncService {
-  final SyncEngine _syncEngine;
-  final ConnectivityService _connectivityService;
-  final Logger _logger = Logger();
+  static const _intervalo = Duration(minutes: 5);
 
-  StreamSubscription<bool>? _connectivitySubscription;
-  bool _wasOffline = false;
+  final SyncEngine _engine;
+  final ConnectivityService _conectividade;
+  final DeFuloDatabase _db;
+
+  final _assinaturas = <StreamSubscription<Object?>>[];
+  Timer? _timer;
+  Future<SyncEngineState>? _emAndamento;
+  bool _repetir = false;
+  bool _encerrado = false;
 
   BackgroundSyncService({
     required SyncEngine syncEngine,
     required ConnectivityService connectivityService,
-  })  : _syncEngine = syncEngine,
-        _connectivityService = connectivityService;
+    required DeFuloDatabase db,
+  })  : _engine = syncEngine,
+        _conectividade = connectivityService,
+        _db = db;
 
-  /// Inicializa o escutador de conectividade.
-  void initialize() {
-    _logger.i('🌐 Inicializando BackgroundSyncService...');
-    _wasOffline = !_connectivityService.isOnline;
+  Future<void> initialize() async {
+    _timer = Timer.periodic(_intervalo, (_) => syncNow());
+    await _conectividade.pronto;
+    if (_encerrado) return;
 
-    _connectivitySubscription = _connectivityService.onlineStateStream.listen(
-      (isOnline) async {
-        _logger.d('📡 Alteração de conectividade detectada: Online = $isOnline');
+    _assinaturas.add(_conectividade.onlineStateStream.listen((online) {
+      if (online) _sincronizar();
+    }));
 
-        if (isOnline && _wasOffline) {
-          _logger.i('⚡ Reconexão com a internet detectada! Disparando sincronização automática...');
-          _wasOffline = false;
-          await _triggerSync();
-        } else if (!isOnline) {
-          _wasOffline = true;
-          _logger.w('🔴 Dispositivo ficou offline');
-        }
-      },
-    );
+    int? anterior;
+    _assinaturas.add(_db.watchPendentes().listen((total) {
+      final temNovo = anterior != null && total > anterior!;
+      anterior = total;
+      // Salvo durante uma sincronização: ela já leu a fila, então roda de novo.
+      if (temNovo && _conectividade.isOnline) _sincronizar(repetir: true);
+    }));
+
+    if (_conectividade.isOnline) await _sincronizar();
   }
 
-  /// Dispara manualmente a sincronização (ex: botão "Sincronizar Agora" na UI)
-  Future<void> syncNow() async {
-    _logger.i('🔄 Sincronização manual solicitada pelo usuário');
-    await _triggerSync();
+  /// Verifica a conexão e sincroniza. Devolve como terminou.
+  Future<SyncEngineState> syncNow() async {
+    await _conectividade.verificar();
+    if (_encerrado || !_conectividade.isOnline) return SyncEngineState.offline;
+    return _sincronizar();
   }
 
-  Future<void> _triggerSync() async {
-    if (!_connectivityService.isOnline) {
-      _logger.w('⚠️ Sincronização abortada: sem conexão com a internet');
-      return;
+  Future<SyncEngineState> _sincronizar({bool repetir = false}) {
+    if (_emAndamento != null) {
+      _repetir = _repetir || repetir;
+      return _emAndamento!;
     }
-
-    try {
-      await _syncEngine.startSync();
-    } catch (e) {
-      _logger.e('❌ Erro ao disparar sincronização em segundo plano', error: e);
-    }
+    return _emAndamento = _rodar().whenComplete(() => _emAndamento = null);
   }
 
-  /// Cancela assinaturas e recursos
+  Future<SyncEngineState> _rodar() async {
+    SyncEngineState resultado;
+    do {
+      _repetir = false;
+      resultado = await _engine.startSync();
+    } while (_repetir && !_encerrado && resultado != SyncEngineState.offline);
+    return resultado;
+  }
+
   void dispose() {
-    _connectivitySubscription?.cancel();
-    _logger.i('🛑 BackgroundSyncService finalizado');
+    _encerrado = true;
+    _timer?.cancel();
+    for (final assinatura in _assinaturas) {
+      assinatura.cancel();
+    }
   }
 }

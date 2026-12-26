@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/current_user_provider.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
+import '../../../shared/widgets/sem_permissao.dart';
 import '../model/fazenda_repository.dart';
 import '../providers/fazenda_providers.dart';
 
@@ -86,6 +88,19 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final usuario = ref.watch(authStateProvider).valueOrNull;
+    final permitido = _editando
+        ? usuario?.podeAlterarFazendas
+        : usuario?.podeCadastrarFazenda;
+    if (!(permitido ?? false)) {
+      return SemPermissao(
+        titulo: 'Fazenda',
+        mensagem: _editando
+            ? 'Seu perfil não pode alterar fazendas.'
+            : 'Pelo app, a fazenda é cadastrada pelo próprio produtor.',
+      );
+    }
+
     final formState = ref.watch(fazendaFormProvider);
 
     return Scaffold(

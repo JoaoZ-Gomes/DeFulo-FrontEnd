@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
+import '../../../shared/sincronizar.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/common_widgets.dart';
 import '../model/inspecao_model.dart';
@@ -46,7 +47,7 @@ class LaudosListScreen extends ConsumerWidget {
         ),
         data: (inspecoes) => inspecoes.isEmpty
             ? _buildEmptyState(context)
-            : _buildLista(context, inspecoes),
+            : _buildLista(context, ref, inspecoes),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _navegarParaFormulario(context),
@@ -103,14 +104,12 @@ class LaudosListScreen extends ConsumerWidget {
 
   Widget _buildLista(
     BuildContext context,
+    WidgetRef ref,
     List<InspecoesCampoLocalData> inspecoes,
   ) {
     return RefreshIndicator(
       color: AppTheme.primaryGreen,
-      onRefresh: () async {
-        // TODO: Disparar sync manual quando tiver o SyncEngine integrado
-        await Future.delayed(const Duration(milliseconds: 500));
-      },
+      onRefresh: () => sincronizarAgora(context, ref),
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), // Espaço para FAB
         itemCount: inspecoes.length,

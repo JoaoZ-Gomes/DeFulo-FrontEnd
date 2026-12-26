@@ -23,27 +23,16 @@ part 'database.g.dart';
   ],
 )
 class DeFuloDatabase extends _$DeFuloDatabase {
-  static DeFuloDatabase? _instance;
-
-  DeFuloDatabase._private(QueryExecutor e) : super(e);
+  DeFuloDatabase._(super.e);
 
   /// Banco isolado para testes automatizados.
-  DeFuloDatabase.paraTeste(QueryExecutor e) : super(e);
+  DeFuloDatabase.paraTeste(super.e);
 
-  static Future<DeFuloDatabase> getInstance() async {
-    if (_instance != null) return _instance!;
-
-    final dbPath = await _getDatabasePath();
-    _instance = DeFuloDatabase._private(
-      NativeDatabase.createInBackground(File(dbPath)),
-    );
-    return _instance!;
-  }
-
-  // Fechar a conexão
-  static Future<void> closeInstance() async {
-    await _instance?.close();
-    _instance = null;
+  /// Abre o banco local da pessoa com este id no servidor.
+  static Future<DeFuloDatabase> doUsuario(int usuarioId) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final arquivo = File(path.join(dir.path, 'defulo_$usuarioId.db'));
+    return DeFuloDatabase._(NativeDatabase.createInBackground(arquivo));
   }
 
   @override
@@ -219,12 +208,41 @@ class DeFuloDatabase extends _$DeFuloDatabase {
     return deviceId ?? _generateDeviceId();
   }
 
-  /// Contar itens pendentes
-  Future<int> countPendingItems() async {
+  Stream<int> _watchTotal(Expression<bool> filtro) {
+    final total = syncQueue.id.count();
+    return (selectOnly(syncQueue)
+          ..addColumns([total])
+          ..where(filtro))
+        .map((linha) => linha.read(total)!)
+        .watchSingle()
+        .distinct();
+  }
+
+  /// Total de itens que nunca foram recusados e ainda esperam envio.
+  Stream<int> watchPendentes() =>
+      _watchTotal(syncQueue.status.equals('PENDING'));
+
+  /// Total de itens que ainda não chegaram ao servidor, inclusive os recusados.
+  Stream<int> watchNaoEnviados() =>
+      _watchTotal(syncQueue.status.equals('SUCCESS').not());
+
+  /// Itens recusados pelo servidor, do mais antigo para o mais novo.
+  Stream<List<SyncQueueData>> watchRecusados() {
     return (select(syncQueue)
-          ..where((tbl) => tbl.status.equals('PENDING')))
-        .get()
-        .then((list) => list.length);
+          ..where((tbl) => tbl.status.isIn(['ERROR', 'CONFLICT']))
+          ..orderBy([(tbl) => OrderingTerm.asc(tbl.id)]))
+        .watch();
+  }
+
+  /// Data do último pull completo, ou null se nunca houve.
+  Stream<DateTime?> watchLastSyncTimestamp() {
+    return (select(syncMetadata)
+          ..where((tbl) => tbl.key.equals('last_sync_timestamp')))
+        .watchSingleOrNull()
+        .map((linha) {
+      final data = linha == null ? null : DateTime.tryParse(linha.value);
+      return data == null || data.year <= 1970 ? null : data;
+    });
   }
 
   /// Limpar fila de sync concluída
@@ -294,11 +312,6 @@ class DeFuloDatabase extends _$DeFuloDatabase {
 // ============================================================================
 // FUNÇÕES AUXILIARES
 // ============================================================================
-
-Future<String> _getDatabasePath() async {
-  final dir = await getApplicationDocumentsDirectory();
-  return path.join(dir.path, 'defulo_database.db');
-}
 
 String _generateDeviceId() {
   // Em produção, gerar UUIDv4 e armazenar permanentemente

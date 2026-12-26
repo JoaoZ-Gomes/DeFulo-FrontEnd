@@ -49,18 +49,6 @@ class _ConnectivityWrapperState extends ConsumerState<ConnectivityWrapper>
       parent: _bannerController,
       curve: Curves.easeOutCubic,
     );
-
-    // Verifica estado inicial após o primeiro frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        final service = ref.read(connectivityServiceProvider);
-        if (!service.isOnline) {
-          _goOffline();
-        }
-      } catch (_) {
-        // Provider ainda não inicializado — listener cuidará disso
-      }
-    });
   }
 
   @override

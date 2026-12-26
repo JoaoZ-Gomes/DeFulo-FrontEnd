@@ -1,21 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../database/database.dart';
 import 'database_provider.dart';
 
-/// Quantos itens aguardam sincronização (status != SUCCESS na fila).
-final pendingSyncCountProvider = FutureProvider<int>((ref) async {
+/// Quantas alterações ainda não chegaram ao servidor, inclusive as recusadas.
+final pendingSyncCountProvider = StreamProvider<int>((ref) async* {
   final db = await ref.watch(deFuloDatabaseProvider.future);
-  return db.countPendingItems();
+  yield* db.watchNaoEnviados();
 });
 
-/// Timestamp da última sincronização bem-sucedida.
-/// Retorna null se nunca sincronizou (epoch = 1970).
-final lastSyncTimestampProvider = FutureProvider<DateTime?>((ref) async {
+/// Alterações que o servidor recusou, com o motivo em `errorMessage`.
+final itensRecusadosProvider = StreamProvider<List<SyncQueueData>>((ref) async* {
   final db = await ref.watch(deFuloDatabaseProvider.future);
-  try {
-    final ts = await db.getLastSyncTimestamp();
-    if (ts.year <= 1970) return null;
-    return ts;
-  } catch (_) {
-    return null;
-  }
+  yield* db.watchRecusados();
+});
+
+/// Última vez que o app baixou os dados do servidor, ou null se nunca baixou.
+final lastSyncTimestampProvider = StreamProvider<DateTime?>((ref) async* {
+  final db = await ref.watch(deFuloDatabaseProvider.future);
+  yield* db.watchLastSyncTimestamp();
 });

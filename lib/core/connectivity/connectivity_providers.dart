@@ -1,65 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:dio/dio.dart';
+
+import '../config/api_config.dart';
+import '../services/api_client.dart';
 import 'connectivity_service.dart';
 
-/// URL do backend, definida por ambiente no build:
-/// `flutter run --dart-define-from-file=.env` (modelo em `.env.example`).
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://localhost:8080',
-);
-
-/// Provider base para o Dio (cliente HTTP)
-final dioProvider = Provider<Dio>((ref) {
-  return Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 5),
-    receiveTimeout: const Duration(seconds: 5),
-  ));
-});
-
-/// Provider para a instância do ConnectivityService.
-/// 
-/// Ele mesmo gerencia a criação, inicialização e limpeza (dispose)
-/// garantindo que não haverá memory leaks das streams.
+/// Instância única do ConnectivityService; se encerra com o provider.
 final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
-  final dio = ref.watch(dioProvider);
-  
   final service = ConnectivityService(
-    dio: dio,
+    dio: ref.watch(dioProvider),
     baseUrl: apiBaseUrl,
   );
-
-  // Inicializa o serviço (dispara o listener interno)
   service.initialize();
-
-  // Garante o encerramento do serviço quando o provider for destruído
-  ref.onDispose(() {
-    service.dispose();
-  });
-
+  ref.onDispose(service.dispose);
   return service;
 });
 
-/// StreamProvider que emite `true` (online) ou `false` (offline)
-/// a cada mudança de conectividade detectada pelo ConnectivityService.
-/// 
-/// Uso nas telas:
-/// ```dart
-/// final isOnline = ref.watch(connectivityStatusProvider);
-/// isOnline.when(
-///   data: (online) => online ? Text('Online') : Text('Offline'),
-///   loading: () => CircularProgressIndicator(),
-///   error: (e, s) => Text('Erro'),
-/// );
-/// ```
-final connectivityStatusProvider = StreamProvider<bool>((ref) {
+/// `true` quando o servidor responde. Emite o resultado da primeira
+/// verificação e depois cada mudança.
+final connectivityStatusProvider = StreamProvider<bool>((ref) async* {
   final service = ref.watch(connectivityServiceProvider);
-  return service.onlineStateStream;
-});
-
-/// StreamProvider que emite a latência em milissegundos
-/// a cada verificação de qualidade de conexão.
-final connectivityLatencyProvider = StreamProvider<int>((ref) {
-  final service = ref.watch(connectivityServiceProvider);
-  return service.latencyStream;
+  await service.pronto;
+  yield service.isOnline;
+  yield* service.onlineStateStream;
 });

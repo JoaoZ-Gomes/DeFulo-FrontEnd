@@ -4,14 +4,17 @@ import 'package:defulo/core/theme/app_theme.dart';
 import 'package:defulo/core/services/auth_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  /// Preenche o e-mail quando a sessão expirou.
+  final String? email;
+
+  const LoginScreen({super.key, this.email});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(text: widget.email);
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
@@ -37,7 +40,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    if (_emailController.text.trim().isEmpty || _passwordController.text.isEmpty) {
       setState(() => _errorMessage = 'Preencha todos os campos');
       return;
     }
@@ -48,10 +51,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      final authService = ref.read(authServiceProvider);
-      await authService.login(_emailController.text, _passwordController.text);
-    } catch (e) {
-      if (mounted) setState(() => _errorMessage = 'Falha no login: $e');
+      await ref
+          .read(authStateProvider.notifier)
+          .login(_emailController.text, _passwordController.text);
+    } on FalhaDeLogin catch (e) {
+      if (mounted) setState(() => _errorMessage = e.mensagem);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -72,6 +76,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (Navigator.of(context).canPop())
+                      TextButton.icon(
+                        onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back, size: 18),
+                        label: const Text('Continuar sem sincronizar'),
+                      ),
                     const Text(
                       'Bem-vindo de volta',
                       style: TextStyle(

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:defulo/core/theme/app_theme.dart';
 import 'package:defulo/core/providers/sync_status_provider.dart';
+import 'package:defulo/core/services/auth_service.dart';
+import 'package:defulo/core/sync/engine/sync_engine.dart';
+import 'package:defulo/core/sync/sync_providers.dart';
+import 'package:defulo/shared/sincronizar.dart';
 import 'package:defulo/shared/widgets/connectivity_banner.dart';
 import 'package:defulo/shared/widgets/common_widgets.dart';
 import '../../fazenda/model/fazenda_repository.dart';
@@ -45,13 +49,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(todasFazendasProvider);
-          ref.invalidate(todosTalhoesProvider);
-          ref.invalidate(todosEventosProvider);
-          ref.invalidate(pendingSyncCountProvider);
-          ref.invalidate(lastSyncTimestampProvider);
-        },
+        onRefresh: () => sincronizarAgora(context, ref),
         child: _buildHomeTab(),
       ),
     );
@@ -145,10 +143,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final lastSyncAsync = ref.watch(lastSyncTimestampProvider);
 
     final pending = pendingAsync.valueOrNull ?? 0;
-    final sincronizado = pending == 0;
+    final expirou =
+        ref.watch(authStateProvider).valueOrNull?.sessaoExpirada ?? false;
+    final sincronizando =
+        ref.watch(estadoDoSyncProvider).valueOrNull == SyncEngineState.syncing;
+    final sincronizado = pending == 0 && !expirou;
 
     return Card(
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: sincronizando ? null : () => sincronizarAgora(context, ref),
+        child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
           children: [
@@ -180,7 +185,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(height: 4),
                   lastSyncAsync.when(
                     data: (dt) => Text(
-                      sincronizado
+                      expirou
+                          ? 'Sua sessão expirou. Toque para entrar de novo.'
+                          : sincronizando
+                          ? 'Sincronizando...'
+                          : sincronizado
                           ? (dt != null ? 'Última sincronização: ${_formatDateTime(dt.toLocal())}' : 'Ainda não sincronizado')
                           : '$pending ${pending == 1 ? 'alteração pendente' : 'alterações pendentes'}',
                       style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
@@ -196,6 +205,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               color: sincronizado ? AppTheme.successGreen : AppTheme.accentAmber,
             ),
           ],
+        ),
         ),
       ),
     );

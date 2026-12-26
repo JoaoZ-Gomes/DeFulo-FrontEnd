@@ -1,9 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../database/database.dart';
 
-/// Provider único do banco de dados local (Drift), compartilhado por todas
-/// as features. [DeFuloDatabase.getInstance] é um singleton — reusar o mesmo
-/// provider evita abrir conexões duplicadas com o SQLite.
+import '../database/database.dart';
+import '../services/auth_service.dart';
+
+/// Banco local (Drift) da pessoa conectada, compartilhado por todas as features.
+///
+/// Cada pessoa tem o próprio arquivo: num aparelho dividido, uma não vê os
+/// dados da outra nem envia as alterações dela com o login errado.
 final deFuloDatabaseProvider = FutureProvider<DeFuloDatabase>((ref) async {
-  return DeFuloDatabase.getInstance();
+  final usuarioId =
+      ref.watch(authStateProvider.select((auth) => auth.valueOrNull?.id));
+  if (usuarioId == null) throw StateError('Ninguém está conectado.');
+
+  final db = await DeFuloDatabase.doUsuario(usuarioId);
+  ref.onDispose(db.close);
+  return db;
 });

@@ -16,7 +16,7 @@ import '../conflict/conflict_resolver.dart';
 /// 2. Processamento de fila de sync com validações (V1-V8)
 /// 3. Resolução de conflitos
 /// 4. Pull remoto de dados atualizados
-/// 5. Retry automático com backoff exponencial
+/// 5. O que falhar continua na fila para a próxima sincronização
 class SyncEngine {
   final DeFuloDatabase _db;
   final Dio _dio;
@@ -24,15 +24,9 @@ class SyncEngine {
   final String _baseUrl;
   final Logger _logger = Logger();
 
-  // Configuração de retry
-  static const List<Duration> _retryBackoff = [
-    Duration(seconds: 30),
-    Duration(minutes: 2),
-    Duration(minutes: 10),
-  ];
-
   // Estados do sync
   bool _isSyncing = false;
+  SyncEngineState _estado = SyncEngineState.idle;
   late StreamController<SyncEngineState> _stateController;
   late StreamController<SyncProgress> _progressController;
 
@@ -65,10 +59,12 @@ class SyncEngine {
   /// 7. Fazer pull de atualizações
   /// 8. Atualizar cache local
   /// 9. Finalizar e notificar
-  Future<void> startSync() async {
+  ///
+  /// Devolve como terminou.
+  Future<SyncEngineState> startSync() async {
     if (_isSyncing) {
       _logger.w('⏳ Sincronização já em andamento');
-      return;
+      return _estado;
     }
 
     _isSyncing = true;
@@ -94,7 +90,7 @@ class SyncEngine {
         _logger.w('❌ SYNC ABORTADA: Sem conectividade');
         await _finalizeSyncLog(syncLogId, 'FAILED');
         _emitState(SyncEngineState.offline);
-        return;
+        return _estado;
       }
 
       // ALERTAR SE CONEXÃO INSTÁVEL
@@ -111,7 +107,7 @@ class SyncEngine {
       int successCount = 0;
       int conflictCount = 0;
       int errorCount = 0;
-      bool semRede = false;
+      bool interrompida = false;
       final descartados = <int>{};
 
       for (int i = 0; i < pendingItems.length; i++) {
@@ -188,8 +184,12 @@ class SyncEngine {
           } else {
             // Tratamento de erros específicos (V8)
             await _handleRemoteOperationError(item, result);
-            semRede = semRede || result.isNetworkError;
             errorCount++;
+            // Sem rede ou sem sessão, os próximos falhariam do mesmo jeito.
+            if (result.isNetworkError || result.statusCode == 401) {
+              interrompida = true;
+              break;
+            }
           }
         } catch (e) {
           _logger.e('❌ Erro ao sincronizar item ${item.localId}', error: e);
@@ -205,7 +205,7 @@ class SyncEngine {
           await _db.updateSyncQueueStatus(
             item.id,
             'ERROR',
-            errorMessage: e.toString(),
+            errorMessage: e is StateError ? e.message : e.toString(),
           );
           await _db.incrementRetryCount(item.id);
           errorCount++;
@@ -215,15 +215,16 @@ class SyncEngine {
       // PULL REMOTO (após push bem-sucedido)
       // Sem rede não dá para saber se o servidor recebeu o item; baixar agora
       // poderia duplicar um registro que acabou de ser criado lá.
-      if (!semRede) {
+      bool baixou = false;
+      if (!interrompida) {
         _logger.i('📥 Iniciando pull de dados atualizados do servidor');
-        await _performPullSync();
+        baixou = await _performPullSync();
       }
 
       // FINALIZAR LOG
       await _finalizeSyncLog(
         syncLogId,
-        'DONE',
+        interrompida ? 'FAILED' : 'DONE',
         pendingItems.length,
         successCount,
         conflictCount,
@@ -231,7 +232,10 @@ class SyncEngine {
       );
 
       // DETERMINAR ESTADO FINAL
-      if (errorCount == 0 && conflictCount == 0) {
+      if (interrompida) {
+        _logger.w('⚠️ SINCRONIZAÇÃO INTERROMPIDA: o restante fica na fila');
+        _emitState(SyncEngineState.offline);
+      } else if (errorCount == 0 && conflictCount == 0 && baixou) {
         _logger.i('✅ SINCRONIZAÇÃO CONCLUÍDA COM SUCESSO');
         _emitState(SyncEngineState.done);
       } else if (successCount > 0) {
@@ -248,6 +252,7 @@ class SyncEngine {
     } finally {
       _isSyncing = false;
     }
+    return _estado;
   }
 
   /// VERIFICAÇÕES PRÉ-SYNC (V1-V4)
@@ -459,8 +464,8 @@ class SyncEngine {
 
     switch (statusCode) {
       case 401:
-        _logger.w('❌ [V8] 401 Unauthorized - Token expirado');
-        // TODO: Tentar refresh de token e retentar
+        _logger.w('❌ [V8] 401 Unauthorized - Sessão expirada');
+        // O cliente HTTP já tentou renovar o token; o item espera um novo login.
         break;
 
       case 409:
@@ -481,14 +486,14 @@ class SyncEngine {
       case 500:
       case 502:
       case 503:
-        _logger.w('❌ [V8] Erro de servidor ${statusCode ?? "N/A"} - Agendando retry');
-        await _scheduleRetry(item);
+        _logger.w('❌ [V8] Erro de servidor ${statusCode ?? "N/A"} - fica na fila');
+        await _db.incrementRetryCount(item.id);
         break;
 
       default:
         if (result.isNetworkError) {
-          _logger.w('❌ [V8] Erro de rede - Agendando retry');
-          await _scheduleRetry(item);
+          _logger.w('❌ [V8] Erro de rede - fica na fila');
+          await _db.incrementRetryCount(item.id);
         } else {
           _logger.e('❌ [V8] Item recusado: ${result.errorMessage}');
           await _db.updateSyncQueueStatus(
@@ -500,32 +505,11 @@ class SyncEngine {
     }
   }
 
-  /// AGENDAR RETRY COM BACKOFF EXPONENCIAL
-  Future<void> _scheduleRetry(SyncQueueData item) async {
-    if (item.retryCount < item.maxRetries) {
-      final backoffIndex = item.retryCount.clamp(0, _retryBackoff.length - 1);
-      final backoffDuration = _retryBackoff[backoffIndex];
-      
-      _logger.i(
-        '⏱️ Agendando retry ${item.retryCount + 1}/${item.maxRetries} '
-        'em ${backoffDuration.inSeconds}s',
-      );
-
-      // TODO: Usar flutter_workmanager para agendar retry em background
-      await Future.delayed(backoffDuration);
-      await _db.incrementRetryCount(item.id);
-    } else {
-      _logger.e('❌ Máximo de retries atingido para item ${item.localId}');
-      await _db.updateSyncQueueStatus(
-        item.id,
-        'ERROR',
-        errorMessage: 'Máximo de retries atingido',
-      );
-    }
-  }
-
   /// PULL REMOTO: BUSCAR DADOS ATUALIZADOS DO SERVIDOR
-  Future<void> _performPullSync() async {
+  ///
+  /// Devolve false se algo não pôde ser baixado ou gravado. Nesse caso a data
+  /// do último pull não avança, e os mesmos itens voltam na próxima vez.
+  Future<bool> _performPullSync() async {
     try {
       final lastSyncTime = await _db.getLastSyncTimestamp();
 
@@ -540,21 +524,24 @@ class SyncEngine {
         final serverTimestamp = data['serverTimestamp'] as String?;
         final items = data['items'] as List<dynamic>? ?? [];
 
+        var tudoGravado = true;
         for (final rawItem in items) {
           if (rawItem is Map<String, dynamic>) {
-            await _processPulledItem(rawItem);
+            tudoGravado = await _processPulledItem(rawItem) && tudoGravado;
           }
         }
 
-        if (serverTimestamp != null) {
+        if (serverTimestamp != null && tudoGravado) {
           await _db.setLastSyncTimestamp(DateTime.parse(serverTimestamp));
         }
 
         _logger.i('✅ Pull remoto concluído com ${items.length} itens');
+        return tudoGravado;
       }
+      return false;
     } catch (e) {
       _logger.w('⚠️ Erro ao fazer pull remoto: $e');
-      // Não falha a sincronização por erro no pull
+      return false;
     }
   }
 
@@ -562,13 +549,19 @@ class SyncEngine {
   ///
   /// A linha local é achada pelo vínculo de ids. Numa atualização, os campos que
   /// o servidor não conhece (localização, status, umidade...) ficam como estão.
-  Future<void> _processPulledItem(Map<String, dynamic> item) async {
+  Future<bool> _processPulledItem(Map<String, dynamic> item) async {
     final recebido = (item['entityType'] as String? ?? '').toUpperCase();
     final tipo =
         recebido == 'INSPECAO' ? 'INSPECAO_FITOSSANITARIA' : recebido;
     final dados = item['data'] as Map<String, dynamic>? ?? {};
     final idRemoto = dados['id'] as int?;
-    if (idRemoto == null) return;
+    if (idRemoto == null) return true;
+    // No servidor um evento pode não ter talhão; o app não tem onde mostrá-lo.
+    if (tipo == 'EVENTO' &&
+        dados['talhaoId'] == null &&
+        item['operation'] != 'DELETE') {
+      return true;
+    }
 
     try {
       await _db.transaction(() async {
@@ -582,8 +575,10 @@ class SyncEngine {
           await _db.vincularIds(tipo, idGravado, idRemoto);
         }
       });
+      return true;
     } catch (e) {
       _logger.w('⚠️ Erro ao processar item do pull ($tipo #$idRemoto): $e');
+      return false;
     }
   }
 
@@ -621,12 +616,12 @@ class SyncEngine {
 
     switch (tipo) {
       case 'FAZENDA':
-        final produtor = d['produtorId'] as int;
+        final produtorId =
+            await _produtorLocal(d['produtorId'] as int, d['produtorNome'] as String?);
         final linha = FazendasLocalCompanion(
           nome: Value(d['nome'] as String),
           areaTotal: Value((d['areaTotal'] as num?)?.toDouble()),
-          // Produtor sem cadastro neste aparelho mantém o id do servidor.
-          produtorId: Value(await _db.idLocalDe('USUARIO', produtor) ?? produtor),
+          produtorId: Value(produtorId),
           updatedAt: Value(agora),
         );
         if (id == null) {
@@ -637,7 +632,7 @@ class SyncEngine {
 
       case 'TALHAO':
         final linha = TalhoesLocalCompanion(
-          fazendaId: Value(await pai('FAZENDA', 'fazendaId')),
+          fazendaId: Value(await _fazendaDoTalhao(d)),
           nome: Value(d['numero'] as String),
           area: Value((d['area'] as num?)?.toDouble()),
           culturaAtual: Value(d['cultura'] as String?),
@@ -690,6 +685,43 @@ class SyncEngine {
     return null;
   }
 
+  /// Id local do produtor, registrando-o se ainda não existe neste aparelho.
+  Future<int> _produtorLocal(int idRemoto, String? nome) async {
+    final existente = await _db.idLocalDe('USUARIO', idRemoto);
+    if (existente != null) return existente;
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final id = await _db.into(_db.usuariosLocal).insert(
+          UsuariosLocalCompanion.insert(
+            // O servidor não informa o e-mail de outras pessoas.
+            email: 'servidor:$idRemoto',
+            nome: nome ?? 'Produtor #$idRemoto',
+            perfil: 'PRODUTOR',
+            createdAt: agora,
+            updatedAt: agora,
+          ),
+        );
+    await _db.vincularIds('USUARIO', id, idRemoto);
+    return id;
+  }
+
+  /// O RTV recebe o talhão sem a fazenda; grava ao menos o nome dela.
+  Future<int> _fazendaDoTalhao(Map<String, dynamic> talhao) async {
+    final idRemoto = talhao['fazendaId'] as int;
+    final existente = await _db.idLocalDe('FAZENDA', idRemoto);
+    if (existente != null) return existente;
+    final agora = DateTime.now().toUtc().toIso8601String();
+    final id = await _db.into(_db.fazendasLocal).insert(
+          FazendasLocalCompanion.insert(
+            nome: talhao['fazendaNome'] as String? ?? 'Fazenda #$idRemoto',
+            produtorId: 0, // desconhecido
+            createdAt: agora,
+            updatedAt: agora,
+          ),
+        );
+    await _db.vincularIds('FAZENDA', id, idRemoto);
+    return id;
+  }
+
   /// FINALIZAR LOG DE SINCRONIZAÇÃO
   Future<void> _finalizeSyncLog(
     int syncLogId,
@@ -726,7 +758,8 @@ class SyncEngine {
   }
 
   void _emitState(SyncEngineState state) {
-    _stateController.add(state);
+    _estado = state;
+    if (!_stateController.isClosed) _stateController.add(state);
   }
 
   void _emitProgress({
@@ -734,6 +767,7 @@ class SyncEngine {
     required int total,
     required String currentItemId,
   }) {
+    if (_progressController.isClosed) return;
     _progressController.add(
       SyncProgress(
         current: current,

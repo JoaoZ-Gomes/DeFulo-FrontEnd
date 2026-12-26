@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:defulo/core/theme/app_theme.dart';
 import 'package:defulo/core/connectivity/connectivity_providers.dart';
+import 'package:defulo/shared/sincronizar.dart';
 import 'package:defulo/core/providers/database_provider.dart';
 import 'package:defulo/core/providers/sync_status_provider.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
@@ -86,47 +87,10 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
   Future<void> _tryReconnect() async {
     setState(() => _isReconnecting = true);
     try {
-      final service = ref.read(connectivityServiceProvider);
-      await service.isConnectedQuick();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          _snackBar(
-            'Verificando conexão com o servidor...',
-            AppTheme.accentAmber,
-            Icons.sync_rounded,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          _snackBar(
-            'Sem conexão disponível. Tente novamente.',
-            AppTheme.alertRed,
-            Icons.wifi_off_rounded,
-          ),
-        );
-      }
+      await sincronizarAgora(context, ref);
     } finally {
       if (mounted) setState(() => _isReconnecting = false);
     }
-  }
-
-  SnackBar _snackBar(String msg, Color color, IconData icon) {
-    return SnackBar(
-      content: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 8),
-          Text(msg, style: const TextStyle(fontSize: 13)),
-        ],
-      ),
-      backgroundColor: color,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      margin: const EdgeInsets.all(16),
-      duration: const Duration(seconds: 3),
-    );
   }
 
   @override
@@ -151,6 +115,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
         ),
         actions: [
           // Badge de modo offline
+          if (!(ref.watch(connectivityStatusProvider).valueOrNull ?? false))
           Container(
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -511,6 +476,8 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
             error: (_, __) => const Text('Erro ao carregar fila'),
           ),
 
+          ..._buildRecusados(),
+
           const SizedBox(height: 12),
           const Divider(height: 1, color: Color(0xFFEEEEEE)),
           const SizedBox(height: 12),
@@ -536,6 +503,34 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
       ),
     );
   }
+
+  /// O que o servidor recusou e por quê.
+  List<Widget> _buildRecusados() {
+    final itens = ref.watch(itensRecusadosProvider).valueOrNull ?? const [];
+    return [
+      for (final item in itens.take(5))
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            '${_nomeDoTipo(item.entityType)}: ${item.errorMessage ?? 'recusado pelo servidor.'}',
+            style: const TextStyle(fontSize: 12, color: AppTheme.alertRed),
+          ),
+        ),
+      if (itens.length > 5)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text('e mais ${itens.length - 5}',
+              style: const TextStyle(fontSize: 12, color: AppTheme.alertRed)),
+        ),
+    ];
+  }
+
+  static String _nomeDoTipo(String tipo) => switch (tipo.toUpperCase()) {
+        'FAZENDA' => 'Fazenda',
+        'TALHAO' => 'Talhão',
+        'EVENTO' => 'Evento',
+        _ => 'Laudo',
+      };
 
   Widget _buildSyncStatus(int count) {
     if (count == 0) {
@@ -579,7 +574,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$count ${count == 1 ? 'item aguarda' : 'itens aguardam'} conexão para sync',
+              '$count ${count == 1 ? 'item aguarda' : 'itens aguardam'} envio',
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -628,7 +623,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen>
               )
             : const Icon(Icons.refresh_rounded, size: 20),
         label: Text(
-          _isReconnecting ? 'Verificando...' : 'Tentar Reconectar',
+          _isReconnecting ? 'Sincronizando...' : 'Sincronizar agora',
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         style: ElevatedButton.styleFrom(
