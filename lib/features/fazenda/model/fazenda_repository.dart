@@ -112,8 +112,8 @@ class FazendaRepository {
         .toList());
   }
 
-  /// Busca uma fazenda específica por id.
-  Future<FazendaLocal?> buscarPorId(int id) async {
+  /// Acompanha uma fazenda; emite null se ela não existe ou foi excluída.
+  Stream<FazendaLocal?> watchPorId(int id) {
     final query = _db.select(_db.fazendasLocal).join([
       leftOuterJoin(
         _db.usuariosLocal,
@@ -122,12 +122,12 @@ class FazendaRepository {
     ])
       ..where(_db.fazendasLocal.id.equals(id));
 
-    final row = await query.getSingleOrNull();
-    if (row == null) return null;
-    return FazendaLocal.fromRow(
-      row.readTable(_db.fazendasLocal),
-      produtorNome: row.readTableOrNull(_db.usuariosLocal)?.nome,
-    );
+    return query.watchSingleOrNull().map((row) => row == null
+        ? null
+        : FazendaLocal.fromRow(
+            row.readTable(_db.fazendasLocal),
+            produtorNome: row.readTableOrNull(_db.usuariosLocal)?.nome,
+          ));
   }
 
   /// Salva (cria ou atualiza) uma fazenda no banco local e enfileira para sync.

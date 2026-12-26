@@ -308,7 +308,7 @@ void main() {
     expect(await engine.startSync(), SyncEngineState.done);
 
     final talhao = (await TalhaoRepository(db).watchTodos().first).single;
-    final dona = await FazendaRepository(db).buscarPorId(talhao.fazendaId);
+    final dona = await FazendaRepository(db).watchPorId(talhao.fazendaId).first;
     expect(dona!.nome, 'Sol');
   });
 
@@ -322,6 +322,38 @@ void main() {
 
     expect(await engine.startSync(), SyncEngineState.done);
     expect(await db.watchLastSyncTimestamp().first, isNotNull);
+  });
+
+  test('evento recebido traz status, responsável e quantidade', () async {
+    Map<String, dynamic> item(Map<String, dynamic> dados) => _item('EVENTO', 4, {
+          'tipo': 'PLANTIO',
+          'data': '2026-03-10T12:00:00Z',
+          'talhaoId': 4,
+          ...dados,
+        });
+    servidor.pull = [
+      _item('TALHAO', 4,
+          {'numero': '07', 'area': 2, 'fazendaId': 9, 'fazendaNome': 'Sol'}),
+      item({
+        'status': 'PENDENTE',
+        'responsavel': 'Ana',
+        'quantidadeInformada': '20mm',
+      }),
+    ];
+    expect(await engine.startSync(), SyncEngineState.done);
+    Future<EventoLocal> recebido() async =>
+        (await EventoRepository(db).watchTodos().first).single;
+    expect((await recebido()).status, 'PENDENTE');
+
+    // Servidor sem esses dados não apaga o que está no aparelho.
+    servidor.pull = [
+      item({'status': null, 'responsavel': null}),
+    ];
+    await engine.startSync();
+    final evento = await recebido();
+    expect(evento.status, 'PENDENTE');
+    expect(evento.responsavel, 'Ana');
+    expect(evento.quantidade, '20mm');
   });
 
   test('exclusão é recusada enquanto houver registros ligados', () async {
@@ -343,13 +375,13 @@ void main() {
         fazendas.deletar(fazendaId), throwsA(isA<ExclusaoRecusada>()));
     await expectLater(
         talhoes.deletar(talhaoId), throwsA(isA<ExclusaoRecusada>()));
-    expect(await fazendas.buscarPorId(fazendaId), isNotNull);
+    expect(await fazendas.watchPorId(fazendaId).first, isNotNull);
     expect(await db.getPendingItems(), hasLength(naFila));
 
     await eventos.deletar(eventoId);
     await talhoes.deletar(talhaoId);
     await fazendas.deletar(fazendaId);
-    expect(await fazendas.buscarPorId(fazendaId), isNull);
+    expect(await fazendas.watchPorId(fazendaId).first, isNull);
   });
 }
 

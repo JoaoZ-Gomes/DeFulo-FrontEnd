@@ -124,8 +124,8 @@ class _EventosScreenState extends ConsumerState<EventosScreen> {
   }
 
   Future<void> _marcarExecutado(EventoLocal evento) async {
-    final notifier = ref.read(eventoFormProvider.notifier);
-    await notifier.marcarComoExecutado(evento.id!);
+    final repo = await ref.read(eventoRepositoryProvider.future);
+    await repo.marcarComoExecutado(evento.id!);
   }
 
   Widget _buildEventoCard(BuildContext context, EventoLocal evento) {

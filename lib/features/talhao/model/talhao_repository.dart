@@ -80,11 +80,11 @@ class TalhaoRepository {
         .map((rows) => rows.map(TalhaoLocal.fromRow).toList());
   }
 
-  Future<TalhaoLocal?> buscarPorId(int id) async {
-    final row = await (_db.select(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
-        .getSingleOrNull();
-    return row == null ? null : TalhaoLocal.fromRow(row);
-  }
+  /// Acompanha um talhão; emite null se ele não existe ou foi excluído.
+  Stream<TalhaoLocal?> watchPorId(int id) =>
+      (_db.select(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : TalhaoLocal.fromRow(row));
 
   /// Salva (cria ou atualiza) um talhão e enfileira para sync em transação.
   Future<int> salvar(TalhaoLocal talhao) async {

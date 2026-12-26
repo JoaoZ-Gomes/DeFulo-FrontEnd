@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../shared/formulario/formulario_notifier.dart';
 import '../model/evento_repository.dart';
 
 // ============================================================================
@@ -24,65 +25,12 @@ final todosEventosProvider = StreamProvider<List<EventoLocal>>((ref) async* {
   yield* repo.watchTodos();
 });
 
-// ---------------------------------------------------------------------------
-// StateNotifier — Formulário de Evento (criar)
-// ---------------------------------------------------------------------------
-
-class EventoFormState {
-  final bool isLoading;
-  final String? errorMessage;
-  final bool savedSuccessfully;
-
-  const EventoFormState({
-    this.isLoading = false,
-    this.errorMessage,
-    this.savedSuccessfully = false,
-  });
-
-  EventoFormState copyWith({
-    bool? isLoading,
-    String? errorMessage,
-    bool? savedSuccessfully,
-  }) {
-    return EventoFormState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      savedSuccessfully: savedSuccessfully ?? this.savedSuccessfully,
-    );
-  }
-}
-
-class EventoFormNotifier extends StateNotifier<EventoFormState> {
-  final EventoRepository _repository;
-
-  EventoFormNotifier(this._repository) : super(const EventoFormState());
-
-  Future<int?> salvar(EventoLocal evento) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      final id = await _repository.salvar(evento);
-      state = state.copyWith(isLoading: false, savedSuccessfully: true);
-      return id;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Não foi possível salvar o evento. Tente novamente.',
-      );
-      return null;
-    }
-  }
-
-  Future<void> marcarComoExecutado(int id) async {
-    await _repository.marcarComoExecutado(id);
-  }
-}
-
-final eventoFormProvider =
-    StateNotifierProvider.autoDispose<EventoFormNotifier, EventoFormState>((ref) {
-  final repoAsync = ref.watch(eventoRepositoryProvider);
-  return repoAsync.when(
-    data: (repo) => EventoFormNotifier(repo),
-    loading: () => throw StateError('Banco de dados ainda carregando. Aguarde.'),
-    error: (e, _) => throw StateError('Erro ao inicializar repositório: $e'),
-  );
-});
+/// Salvamento do formulário. Recriado a cada vez que a tela é aberta.
+final eventoFormProvider = StateNotifierProvider.autoDispose<
+    FormularioNotifier<EventoLocal>, EstadoDoFormulario>(
+  (ref) => FormularioNotifier(
+    (item) async =>
+        (await ref.read(eventoRepositoryProvider.future)).salvar(item),
+    'Não foi possível salvar o evento. Tente novamente.',
+  ),
+);

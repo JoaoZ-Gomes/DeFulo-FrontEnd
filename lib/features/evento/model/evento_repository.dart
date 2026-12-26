@@ -36,11 +36,16 @@ class EventoLocal {
     required this.updatedAt,
   });
 
+  /// Quantidade como a pessoa escreveu (ex.: "20mm").
+  String? get quantidade => dados?['quantidade']?.toString();
+
+  bool get executado => status == 'EXECUTADO';
+
   factory EventoLocal.fromRow(EventosManejosLocalData row) => EventoLocal(
         id: row.id,
         talhaoId: row.talhaoId,
         tipo: row.tipo,
-        dataEvento: DateTime.parse(row.dataEvento),
+        dataEvento: DateTime.parse(row.dataEvento).toLocal(),
         descricao: row.descricao,
         dados: row.dados != null ? jsonDecode(row.dados!) as Map<String, dynamic> : null,
         status: row.status,
@@ -76,12 +81,6 @@ class EventoRepository {
           ..orderBy([(tbl) => OrderingTerm.desc(tbl.dataEvento)]))
         .watch()
         .map((rows) => rows.map(EventoLocal.fromRow).toList());
-  }
-
-  Future<EventoLocal?> buscarPorId(int id) async {
-    final row = await (_db.select(_db.eventosManejosLocal)..where((tbl) => tbl.id.equals(id)))
-        .getSingleOrNull();
-    return row == null ? null : EventoLocal.fromRow(row);
   }
 
   /// Salva (cria ou atualiza) um evento de manejo e enfileira para sync em transação.
@@ -121,6 +120,8 @@ class EventoRepository {
           'data': evento.dataEvento.toUtc().toIso8601String(),
           'descricao': evento.descricao,
           'status': evento.status,
+          'responsavel': evento.responsavel,
+          'quantidadeInformada': evento.quantidade,
           'createdAt': agora,
         };
       } else {
@@ -146,6 +147,8 @@ class EventoRepository {
           'data': evento.dataEvento.toUtc().toIso8601String(),
           'descricao': evento.descricao,
           'status': evento.status,
+          'responsavel': evento.responsavel,
+          'quantidadeInformada': evento.quantidade,
           'updatedAt': agora,
         };
       }

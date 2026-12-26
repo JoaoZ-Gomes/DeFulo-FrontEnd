@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:logger/logger.dart';
@@ -156,13 +157,7 @@ class InspecaoRepository {
   // UTILIDADES PRIVADAS
   // ---------------------------------------------------------------------------
 
-  /// Calcula um hash simples do payload para verificação de integridade (V5).
-  /// Em produção, usar o package `crypto` com SHA-256.
-  String _calcularChecksum(String payload) {
-    // TODO: Substituir por SHA-256 via package:crypto
-    // import 'package:crypto/crypto.dart';
-    // final bytes = utf8.encode(payload);
-    // return sha256.convert(bytes).toString();
-    return payload.length.toString(); // Placeholder até integração com crypto
-  }
+  /// SHA-256 do payload, conferido pelo SyncEngine antes do envio.
+  String _calcularChecksum(String payload) =>
+      sha256.convert(utf8.encode(payload)).toString();
 }

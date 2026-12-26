@@ -652,11 +652,18 @@ class SyncEngine {
           tipo: Value(d['tipo'] == 'APLICACAO' ? 'PULVERIZACAO' : d['tipo'] as String),
           dataEvento: Value(d['data'] as String),
           descricao: Value(d['descricao'] as String?),
+          // Null é evento antigo, sem esses dados: mantém o que há no aparelho.
+          status: Value.absentIfNull(d['status'] as String?),
+          responsavel: Value.absentIfNull(d['responsavel'] as String?),
+          dados: Value.absentIfNull(_quantidadeDoEvento(d)),
           updatedAt: Value(agora),
         );
         if (id == null) {
           return _db.into(_db.eventosManejosLocal).insert(
-                linha.copyWith(status: const Value('EXECUTADO'), createdAt: Value(criadoEm)),
+                linha.copyWith(
+                  status: Value(d['status'] as String? ?? 'EXECUTADO'),
+                  createdAt: Value(criadoEm),
+                ),
               );
         }
         await (_db.update(_db.eventosManejosLocal)..where((t) => t.id.equals(id))).write(linha);
@@ -683,6 +690,14 @@ class SyncEngine {
         return id;
     }
     return null;
+  }
+
+  /// Quantidade no formato da coluna `dados`, ou null se o servidor não a tem.
+  static String? _quantidadeDoEvento(Map<String, dynamic> d) {
+    final partes = [d['quantidadeValor'], d['quantidadeUnidade']].nonNulls;
+    final quantidade =
+        d['quantidadeInformada'] ?? (partes.isEmpty ? null : partes.join(' '));
+    return quantidade == null ? null : jsonEncode({'quantidade': quantidade});
   }
 
   /// Id local do produtor, registrando-o se ainda não existe neste aparelho.
