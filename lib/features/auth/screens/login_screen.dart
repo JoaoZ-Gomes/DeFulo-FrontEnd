@@ -27,6 +27,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   late final _emailController = TextEditingController(text: widget.email);
   final _senhaController = TextEditingController();
   bool _entrando = false;
+  bool _esperandoServidor = false;
   String? _erro;
 
   @override
@@ -44,13 +45,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      await ref
-          .read(authStateProvider.notifier)
-          .login(_emailController.text, _senhaController.text);
+      await ref.read(authStateProvider.notifier).login(
+        _emailController.text,
+        _senhaController.text,
+        aoEsperar: () {
+          if (mounted) setState(() => _esperandoServidor = true);
+        },
+      );
     } on FalhaDeLogin catch (e) {
       if (mounted) setState(() => _erro = e.mensagem);
     } finally {
-      if (mounted) setState(() => _entrando = false);
+      if (mounted) {
+        setState(() {
+          _entrando = false;
+          _esperandoServidor = false;
+        });
+      }
     }
   }
 
@@ -94,6 +104,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               .copyWith(color: context.cores.textoSuave),
                         ),
                         const SizedBox(height: AppEspacos.lg),
+                        if (_esperandoServidor) ...[
+                          AvisoEmCaixa(
+                            texto: 'O servidor estava parado e está ligando. '
+                                'Isso pode levar alguns minutos; você entra '
+                                'assim que ele responder.',
+                            icone: Icons.hourglass_top_rounded,
+                            cor: context.cores.aviso,
+                          ),
+                          const SizedBox(height: AppEspacos.md),
+                        ],
                         if (_erro != null) ...[
                           AvisoEmCaixa(
                             texto: _erro!,
