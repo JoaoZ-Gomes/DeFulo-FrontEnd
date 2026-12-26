@@ -55,8 +55,7 @@ class DeFuloDatabase extends _$DeFuloDatabase {
   }
 
   @override
-  int get schemaVersion =>
-      4; // v4: laudo com foto do servidor e engenheiro responsável
+  int get schemaVersion => 5; // v5: laudo com amostragem de pragas
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +108,12 @@ class DeFuloDatabase extends _$DeFuloDatabase {
                   inspecoesCampoLocal, inspecoesCampoLocal.responsavelNome);
               await m.addColumn(
                   inspecoesCampoLocal, inspecoesCampoLocal.responsavelCrea);
+            }
+          }
+          if (from < 5) {
+            if (from >= 2) {
+              await m.addColumn(
+                  inspecoesCampoLocal, inspecoesCampoLocal.amostragens);
             }
             // Baixa tudo de novo, para preencher os laudos já recebidos.
             await (update(syncMetadata)

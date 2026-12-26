@@ -31,7 +31,12 @@ void main() {
     await db.update(db.syncMetadata).write(
         const SyncMetadataCompanion(value: Value('2026-12-01T00:00:00Z')));
     // Volta o arquivo ao formato da v3.
-    for (final coluna in ['foto_url', 'responsavel_nome', 'responsavel_crea']) {
+    for (final coluna in [
+      'foto_url',
+      'responsavel_nome',
+      'responsavel_crea',
+      'amostragens',
+    ]) {
       await db.customStatement(
           'ALTER TABLE inspecoes_campo_local DROP COLUMN $coluna');
     }

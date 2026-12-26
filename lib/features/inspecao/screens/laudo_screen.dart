@@ -7,6 +7,7 @@ import 'package:defulo/features/inspecao/model/fotos_do_laudo.dart';
 import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/model/pdf_do_laudo.dart';
 import 'package:defulo/features/inspecao/providers/inspecao_providers.dart';
+import 'package:defulo/features/inspecao/widgets/campos_da_amostragem.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/shared/dialogos.dart';
 import 'package:defulo/shared/formatos.dart';
@@ -162,6 +163,18 @@ class _LaudoScreenState extends ConsumerState<LaudoScreen> {
                 ],
               ),
             ),
+            if (laudo.contagens.isNotEmpty) ...[
+              const SizedBox(height: AppEspacos.lg),
+              const TituloDeSecao('Amostragem'),
+              for (final contagem in laudo.contagens) ...[
+                Text(contagem.praga, style: context.textos.titleSmall),
+                Text('Por ponto: '
+                    '${contagem.contagens.map(Formatos.numero).join(' | ')}'),
+                const SizedBox(height: AppEspacos.xs),
+                ResultadoDaAmostragem(contagem),
+                const SizedBox(height: AppEspacos.sm),
+              ],
+            ],
             for (final (titulo, texto) in [
               ('Observações técnicas', laudo.observacoesTecnicas),
               ('Recomendação de manejo', laudo.recomendacaoManejo),

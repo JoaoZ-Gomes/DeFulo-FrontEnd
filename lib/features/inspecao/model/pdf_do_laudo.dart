@@ -83,8 +83,16 @@ Future<Uint8List> pdfDoLaudo({
       linha('Nível de infestação', laudo.nivel.label),
       linha('Pragas e doenças',
           pragas.isEmpty ? 'Nenhuma detectada' : pragas.join('; ')),
-      if (laudo.nivel.exigeAcao)
+      if (laudo.pedeControle)
         linha('Atenção', 'nível de ação atingido, intervenção recomendada'),
+      if (laudo.contagens.isNotEmpty) ...[
+        secao('Amostragem'),
+        for (final contagem in laudo.contagens) ...[
+          linha(contagem.praga, contagem.resumo),
+          linha('Contagem por ponto',
+              contagem.contagens.map(Formatos.numero).join(' | ')),
+        ],
+      ],
       if (observacoes.isNotEmpty) ...[
         secao('Observações técnicas'),
         pw.Paragraph(text: observacoes),

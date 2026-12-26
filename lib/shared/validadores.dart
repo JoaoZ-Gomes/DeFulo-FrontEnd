@@ -32,6 +32,12 @@ abstract final class Validadores {
         return numero <= 0 ? 'Deve ser maior que zero.' : null;
       };
 
+  /// Contagem em campo: zero é um resultado válido.
+  static Validador contagem() => (final valor) {
+        final numero = Formatos.lerNumero(valor ?? '');
+        return numero == null || numero < 0 ? 'Informe' : null;
+      };
+
   static Validador carencia() => (final valor) {
         final dias = int.tryParse((valor ?? '').trim());
         return dias == null || dias < 0 || dias > 365

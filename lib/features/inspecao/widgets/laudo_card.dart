@@ -74,7 +74,7 @@ class LaudoCard extends StatelessWidget {
             const SizedBox(height: AppEspacos.xs),
             Text('Prescrição: $recomendacao'),
           ],
-          if (nivel.exigeAcao) ...[
+          if (laudo.pedeControle) ...[
             const SizedBox(height: AppEspacos.sm),
             AvisoEmCaixa(
               texto: 'Nível de ação atingido: intervenção recomendada',

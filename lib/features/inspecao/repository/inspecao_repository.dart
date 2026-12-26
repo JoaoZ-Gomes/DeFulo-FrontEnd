@@ -59,6 +59,9 @@ class InspecaoRepository {
               nivelInfestacao:
                   Value(inspecao.nivelInfestacao.name.toUpperCase()),
               pragas: Value(jsonEncode(inspecao.pragas)),
+              amostragens: Value(inspecao.amostragens.isEmpty
+                  ? null
+                  : jsonEncode(inspecao.amostragens)),
               observacoesTecnicas: Value(inspecao.observacoesTecnicas),
               recomendacaoManejo: Value(inspecao.recomendacaoManejo),
               statusSync: const Value('PENDING'),
