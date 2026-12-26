@@ -20,6 +20,8 @@ void main() {
     expect(Formatos.lerNumero('1.250'), 1250);
     expect(Formatos.lerNumero(' 1.250,75 '), 1250.75);
     expect(Formatos.lerNumero('dez'), isNull);
+    // Dose de meio litro, e não de 500.
+    expect(Formatos.lerNumero('0.500'), 0.5);
   });
 
   test('o número preenchido no campo volta igual', () {

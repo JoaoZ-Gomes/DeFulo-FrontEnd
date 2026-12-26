@@ -27,9 +27,9 @@ abstract final class Formatos {
   static String? numeroParaCampo(final double? valor) =>
       valor == null ? null : NumberFormat('0.####', _local).format(valor);
 
-  static final _comMilhar = RegExp(r'^\d{1,3}(\.\d{3})+$');
+  static final _comMilhar = RegExp(r'^[1-9]\d{0,2}(\.\d{3})+$');
 
-  /// Lê "1.250,5", "1.250", "50,5" ou "50.5"; devolve null se não for número.
+  /// Lê "1.250,5", "1.250", "50,5", "50.5" ou "0.500"; devolve null se não for número.
   static double? lerNumero(final String texto) {
     final limpo = texto.trim();
     return double.tryParse(limpo.contains(',') || _comMilhar.hasMatch(limpo)

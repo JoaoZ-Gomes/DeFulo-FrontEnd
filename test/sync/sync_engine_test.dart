@@ -518,6 +518,32 @@ void main() {
     expect((await recebido()).quantidade, isEmpty);
   });
 
+  test('aplicação recebida mantém produtos, dose e carência', () async {
+    servidor.pull = [
+      _item('TALHAO', 4,
+          {'numero': '07', 'area': 2, 'fazendaId': 9, 'fazendaNome': 'Sol'}),
+      _item('EVENTO', 4, {
+        'tipo': 'APLICACAO',
+        'data': '2026-03-10T12:00:00Z',
+        'talhaoId': 4,
+        'aplicacao': {
+          'produtos': [
+            {'nome': 'A', 'dose': 1, 'unidade': 'L/ha', 'carenciaDias': 30}
+          ],
+          'alvo': null,
+          'areaHa': 2,
+          'volumeCalda': null,
+        },
+      }),
+    ];
+    expect(await engine.startSync(), SyncEngineState.done);
+    final evento = (await EventoRepository(db).watchTodos().first).single;
+    expect(evento.tipo, 'PULVERIZACAO');
+    expect(evento.aplicacao!.produtos.single.dose, 1.0);
+    expect(evento.aplicacao!.produtos.single.carenciaDias, 30);
+    expect(evento.aplicacao!.areaHa, 2.0);
+  });
+
   test('exclusão é recusada enquanto houver registros ligados', () async {
     final fazendas = FazendaRepository(db);
     final talhoes = TalhaoRepository(db);

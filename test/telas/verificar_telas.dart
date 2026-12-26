@@ -9,6 +9,7 @@ import 'package:defulo/core/services/sessao.dart';
 import 'package:defulo/core/theme/app_theme.dart';
 import 'package:defulo/features/auth/screens/criar_conta_screen.dart';
 import 'package:defulo/features/auth/screens/login_screen.dart';
+import 'package:defulo/features/evento/model/aplicacao.dart';
 import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/evento/screens/eventos_screen.dart';
 import 'package:defulo/features/evento/screens/novo_evento_screen.dart';
@@ -101,6 +102,16 @@ final _telas = <String, Widget Function()>{
   'talhão': () => const TalhaoDetailScreen(talhaoId: 1),
   'eventos': EventosScreen.new,
   'novo evento': () => NovoEventoScreen(talhao: _talhao),
+  'editar pulverização': () => NovoEventoScreen.editar(
+          evento: EventoLocal(
+        id: 1,
+        talhaoId: 1,
+        tipo: 'PULVERIZACAO',
+        dataEvento: _hoje,
+        dados: {'aplicacao': _aplicacao.toJson()},
+        createdAt: _hoje,
+        updatedAt: _hoje,
+      )),
   'laudos': LaudosListScreen.new,
   'novo laudo': () => const InspecaoFormScreen(talhaoId: 1),
   'status do campo': OfflineScreen.new,
@@ -111,6 +122,21 @@ final _telas = <String, Widget Function()>{
   'trocar senha': TrocarSenhaScreen.new,
   'editar dados': () => const EditarDadosScreen(usuarioId: 77),
 };
+
+const _aplicacao = Aplicacao(
+  alvo: 'Ferrugem asiática',
+  areaHa: 12.5,
+  volumeCalda: 150,
+  produtos: [
+    ProdutoAplicado(
+        nome: 'Fungicida de Teste Concentrado',
+        dose: 0.5,
+        unidade: 'L/ha',
+        carenciaDias: 30),
+    ProdutoAplicado(
+        nome: 'Óleo mineral', dose: 1, unidade: 'L/ha', carenciaDias: 0),
+  ],
+);
 
 Future<void> _cadastrarProdutor(final DeFuloDatabase db) =>
     db.into(db.usuariosLocal).insert(UsuariosLocalCompanion.insert(
@@ -150,6 +176,7 @@ Future<void> _semear(final DeFuloDatabase db) async {
       descricao: 'Aplicação preventiva na borda norte do talhão',
       responsavel: 'Ana',
       status: status,
+      dados: tipo == 'PULVERIZACAO' ? {'aplicacao': _aplicacao.toJson()} : null,
       createdAt: _hoje,
       updatedAt: _hoje,
     ));

@@ -1,11 +1,14 @@
 import 'package:defulo/features/evento/model/evento_repository.dart';
+import 'package:defulo/features/evento/model/tipo_evento.dart';
 import 'package:defulo/features/evento/providers/evento_providers.dart';
 import 'package:defulo/features/evento/screens/novo_evento_screen.dart';
+import 'package:defulo/features/evento/widgets/confirmar_colheita.dart';
 import 'package:defulo/features/evento/widgets/evento_card.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/shared/dialogos.dart';
 import 'package:defulo/shared/navegacao.dart';
 import 'package:defulo/shared/sincronizar.dart';
+import 'package:defulo/shared/widgets/campo_de_data.dart';
 import 'package:defulo/shared/widgets/empty_state.dart';
 import 'package:defulo/shared/widgets/error_state.dart';
 import 'package:defulo/shared/widgets/lista_de_cards.dart';
@@ -42,9 +45,26 @@ class EventosScreen extends ConsumerWidget {
 
   Future<void> _executar(final BuildContext context, final WidgetRef ref,
       final EventoLocal evento) async {
+    // Nestes dois, a data conta para a carência: vale o dia em que foi feito.
+    final colheita = evento.tipo == TipoEvento.colheita.codigo;
+    DateTime? dia;
+    if (colheita || evento.tipo == TipoEvento.pulverizacao.codigo) {
+      dia = await escolherDia(
+        context,
+        inicial: evento.dataEvento,
+        ultimo: DateTime.now(),
+        pergunta: 'Em que dia foi feito?',
+      );
+      if (dia == null || !context.mounted) return;
+      if (colheita &&
+          !await confirmarColheita(context, ref,
+              talhaoId: evento.talhaoId, dia: dia)) {
+        return;
+      }
+    }
     try {
       final repo = await ref.read(eventoRepositoryProvider.future);
-      await repo.marcarComoExecutado(evento.id!);
+      await repo.marcarComoExecutado(evento.id!, em: dia);
     } catch (e) {
       Logger().e('Falha ao marcar o evento', error: e);
       if (context.mounted) {

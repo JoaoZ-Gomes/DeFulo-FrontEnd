@@ -1,4 +1,5 @@
 import 'package:defulo/core/theme/app_tokens.dart';
+import 'package:defulo/features/evento/model/aplicacao.dart';
 import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/evento/model/tipo_evento.dart';
 import 'package:defulo/features/evento/widgets/evento_status_badge.dart';
@@ -52,6 +53,26 @@ class EventoCard extends StatelessWidget {
             label: 'Responsável',
             value: evento.responsavel ?? 'Não informado',
           ),
+          for (final produto
+              in evento.aplicacao?.produtos ?? const <ProdutoAplicado>[]) ...[
+            const SizedBox(height: AppEspacos.xs),
+            InfoTile(
+              icon: Icons.science_outlined,
+              label: produto.nome,
+              value: '${Formatos.numeroParaCampo(produto.dose)} '
+                  '${produto.unidade} · carência de '
+                  '${produto.carenciaDias} '
+                  '${produto.carenciaDias == 1 ? 'dia' : 'dias'}',
+            ),
+          ],
+          if (evento.aplicacao?.alvo case final alvo?) ...[
+            const SizedBox(height: AppEspacos.xs),
+            InfoTile(
+              icon: Icons.bug_report_outlined,
+              label: 'Alvo',
+              value: alvo,
+            ),
+          ],
           if (quantidade.isNotEmpty) ...[
             const SizedBox(height: AppEspacos.xs),
             InfoTile(
