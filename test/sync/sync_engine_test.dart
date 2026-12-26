@@ -1,0 +1,259 @@
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:defulo/core/connectivity/connectivity_service.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/sync/engine/sync_engine.dart';
+import 'package:defulo/features/evento/model/evento_repository.dart';
+import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
+import 'package:defulo/features/talhao/model/talhao_repository.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/open.dart';
+
+class _SempreOnline extends Fake implements ConnectivityService {
+  @override
+  bool get isOnline => true;
+  @override
+  bool shouldAlertUserAboutInstability() => false;
+}
+
+/// Servidor de mentira: guarda o que recebeu e responde no formato da API.
+class _Servidor implements HttpClientAdapter {
+  final List<Map<String, dynamic>> recebidos = [];
+  List<Map<String, dynamic>> pull = [];
+  String? erro;
+  bool foraDoAr = false;
+  int _proximoId = 500;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.path.contains('/sync/push')) {
+      if (foraDoAr) {
+        throw DioException(
+            requestOptions: options, type: DioExceptionType.connectionError);
+      }
+      final item = (options.data['items'] as List).single as Map<String, dynamic>;
+      recebidos.add(item);
+      return _json({
+        'items': [
+          {
+            'localId': item['localId'],
+            'status': erro == null ? 'SUCCESS' : 'ERROR',
+            'remoteId': erro == null && item['operation'] == 'CREATE'
+                ? _proximoId++
+                : null,
+            'errorMessage': erro,
+          }
+        ]
+      });
+    }
+    if (options.path.contains('/sync/pull')) {
+      final itens = pull;
+      pull = [];
+      return _json(
+          {'items': itens, 'serverTimestamp': '2026-03-10T12:00:00Z'});
+    }
+    return _json({'lastSyncStatus': 'DONE'});
+  }
+
+  ResponseBody _json(Object corpo) => ResponseBody.fromString(
+        jsonEncode(corpo),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType]
+        },
+      );
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  open.overrideFor(OperatingSystem.linux, () {
+    for (final nome in ['libsqlite3.so', 'libsqlite3.so.0']) {
+      try {
+        return DynamicLibrary.open(nome);
+      } catch (_) {
+        // tenta o próximo nome
+      }
+    }
+    throw StateError('Instale o SQLite para rodar os testes: ${Platform.version}');
+  });
+
+  late DeFuloDatabase db;
+  late _Servidor servidor;
+  late SyncEngine engine;
+  final agora = DateTime.utc(2026, 3, 10);
+
+  setUp(() async {
+    db = DeFuloDatabase.paraTeste(NativeDatabase.memory());
+    servidor = _Servidor();
+    engine = SyncEngine(
+      db: db,
+      dio: Dio()..httpClientAdapter = servidor,
+      connectivityService: _SempreOnline(),
+      baseUrl: 'http://servidor',
+    );
+    // Usuário local 1 é o usuário 77 no servidor.
+    await db.vincularIds('USUARIO', 1, 77);
+  });
+
+  tearDown(() async {
+    await engine.dispose();
+    await db.close();
+  });
+
+  FazendaLocal fazenda({int? id, String nome = 'Boa Vista'}) => FazendaLocal(
+        id: id,
+        nome: nome,
+        localizacao: 'Estrada 1',
+        areaTotal: 10,
+        produtorId: 1,
+        createdAt: agora,
+        updatedAt: agora,
+      );
+
+  Map<String, dynamic> payload(int i) =>
+      servidor.recebidos[i]['payload'] as Map<String, dynamic>;
+
+  test('edição e exclusão usam o id do servidor, não o local', () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    expect(payload(0)['produtorId'], 77);
+
+    await repo.salvar(fazenda(id: id, nome: 'Editada'));
+    await engine.startSync();
+    await repo.deletar(id);
+    await engine.startSync();
+
+    expect(servidor.recebidos.map((i) => i['operation']),
+        ['CREATE', 'UPDATE', 'DELETE']);
+    expect(id, isNot(500));
+    expect(payload(1)['id'], 500);
+    expect(payload(2)['id'], 500);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('talhão e evento apontam para os pais pelo id do servidor', () async {
+    final fazendaId = await FazendaRepository(db).salvar(fazenda());
+    final talhaoId = await TalhaoRepository(db).salvar(TalhaoLocal(
+        fazendaId: fazendaId, nome: '01', area: 5, createdAt: agora, updatedAt: agora));
+    await EventoRepository(db).salvar(EventoLocal(
+        talhaoId: talhaoId,
+        tipo: 'PULVERIZACAO',
+        dataEvento: agora,
+        createdAt: agora,
+        updatedAt: agora));
+
+    await engine.startSync();
+
+    expect(payload(1)['fazendaId'], 500);
+    expect(payload(2)['talhaoId'], 501);
+    expect(payload(2)['tipo'], 'APLICACAO');
+  });
+
+  test('erro do servidor fica registrado e não vira sucesso', () async {
+    servidor.erro = 'Nome repetido';
+    await FazendaRepository(db).salvar(fazenda());
+
+    await engine.startSync();
+
+    final item = (await db.getPendingItems()).single;
+    expect(item.status, 'ERROR');
+    expect(item.errorMessage, 'Nome repetido');
+  });
+
+  test('registro excluído antes de chegar ao servidor não é enviado depois',
+      () async {
+    final repo = FazendaRepository(db);
+    servidor.erro = 'Nome repetido';
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    await repo.deletar(id);
+    await engine.startSync();
+    servidor.erro = null;
+    servidor.recebidos.clear();
+
+    await engine.startSync();
+
+    expect(servidor.recebidos, isEmpty);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('pull atualiza a linha certa, sem duplicar nem apagar dados locais',
+      () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+
+    servidor.pull = [
+      _item('FAZENDA', 500, {'nome': 'Do servidor', 'areaTotal': 20, 'produtorId': 77}),
+      _item('FAZENDA', id, {'nome': 'Outra', 'areaTotal': 1, 'produtorId': 77}),
+      _item('TALHAO', 9, {'numero': '07', 'area': 2, 'fazendaId': 500}),
+    ];
+    await engine.startSync();
+
+    final linhas = await db.select(db.fazendasLocal).get();
+    expect(linhas, hasLength(2));
+    final minha = linhas.singleWhere((f) => f.id == id);
+    expect(minha.nome, 'Do servidor');
+    expect(minha.localizacao, 'Estrada 1');
+    expect(minha.produtorId, 1);
+    expect((await db.select(db.talhoesLocal).get()).single.fazendaId, id);
+
+    servidor.pull = [_item('FAZENDA', 500, {}, operacao: 'DELETE')];
+    await engine.startSync();
+    expect((await db.select(db.fazendasLocal).get()).single.nome, 'Outra');
+  });
+
+  test('inspeção recebida duas vezes não duplica', () async {
+    await db.vincularIds('FAZENDA', 3, 30);
+    await db.vincularIds('TALHAO', 4, 40);
+    for (final nivel in ['BAIXO', 'ALTO']) {
+      servidor.pull = [
+        _item('INSPECAO_FITOSSANITARIA', 8, {
+          'fazendaId': 30,
+          'talhaoId': 40,
+          'estagioFenologico': 'ENCHIMENTO_GRAOS',
+          'nivelInfestacao': nivel,
+        }),
+      ];
+      await engine.startSync();
+    }
+
+    final laudo = (await db.select(db.inspecoesCampoLocal).get()).single;
+    expect(laudo.nivelInfestacao, 'ALTO');
+    expect(laudo.estagioFenologico, 'ENCHIMENTOGRAOS');
+    expect(laudo.talhaoId, 4);
+  });
+
+  test('não faz pull quando o envio falhou por falta de rede', () async {
+    await FazendaRepository(db).salvar(fazenda());
+    await (db.update(db.syncQueue)).write(
+        const SyncQueueCompanion(retryCount: Value(3)));
+    servidor
+      ..foraDoAr = true
+      ..pull = [_item('FAZENDA', 500, {'nome': 'X', 'produtorId': 77})];
+
+    await engine.startSync();
+
+    expect(await db.select(db.fazendasLocal).get(), hasLength(1));
+    expect(await db.getPendingItems(), hasLength(1));
+  });
+}
+
+Map<String, dynamic> _item(String tipo, int id, Map<String, dynamic> data,
+        {String operacao = 'UPDATE'}) =>
+    {
+      'entityType': tipo,
+      'remoteId': id,
+      'operation': operacao,
+      'data': {'id': id, ...data},
+    };

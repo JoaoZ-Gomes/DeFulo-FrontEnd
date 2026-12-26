@@ -27,6 +27,9 @@ class DeFuloDatabase extends _$DeFuloDatabase {
 
   DeFuloDatabase._private(QueryExecutor e) : super(e);
 
+  /// Banco isolado para testes automatizados.
+  DeFuloDatabase.paraTeste(QueryExecutor e) : super(e);
+
   static Future<DeFuloDatabase> getInstance() async {
     if (_instance != null) return _instance!;
 
@@ -95,11 +98,58 @@ class DeFuloDatabase extends _$DeFuloDatabase {
   // QUERIES AUXILIARES
   // =========================================================================
 
-  /// Obter todos os itens pendentes de sincronização
+  /// Obter todos os itens pendentes de sincronização, na ordem em que foram feitos
   Future<List<SyncQueueData>> getPendingItems() {
     return (select(syncQueue)
-          ..where((tbl) => tbl.status.isNotIn(['SUCCESS'])))
+          ..where((tbl) => tbl.status.isNotIn(['SUCCESS']))
+          ..orderBy([(tbl) => OrderingTerm.asc(tbl.id)]))
         .get();
+  }
+
+  // =========================================================================
+  // IDs LOCAIS × IDs DO SERVIDOR
+  // =========================================================================
+  //
+  // O id de uma linha local (SQLite) não é o id do registro no servidor.
+  // A ligação entre os dois fica em id_mapping, com a chave "TIPO:idLocal".
+
+  static String _chaveLocal(String tipo, int idLocal) => '$tipo:$idLocal';
+
+  /// Registra que a linha local [idLocal] é o registro [idRemoto] do servidor.
+  Future<void> vincularIds(String tipo, int idLocal, int idRemoto) async {
+    await into(idMapping).insertOnConflictUpdate(
+      IdMappingCompanion(
+        localUuid: Value(_chaveLocal(tipo, idLocal)),
+        remoteId: Value(idRemoto),
+        entityType: Value(tipo),
+        syncedAt: Value(DateTime.now().toUtc().toIso8601String()),
+      ),
+    );
+  }
+
+  /// Id no servidor, ou null se o registro ainda não foi enviado.
+  Future<int?> idRemotoDe(String tipo, int idLocal) async {
+    final linha = await (select(idMapping)
+          ..where((tbl) => tbl.localUuid.equals(_chaveLocal(tipo, idLocal))))
+        .getSingleOrNull();
+    return linha?.remoteId;
+  }
+
+  /// Id da linha local, ou null se o registro nunca chegou a este aparelho.
+  Future<int?> idLocalDe(String tipo, int idRemoto) async {
+    final linha = await (select(idMapping)
+          ..where((tbl) =>
+              tbl.entityType.equals(tipo) & tbl.remoteId.equals(idRemoto))
+          ..limit(1))
+        .getSingleOrNull();
+    return linha == null ? null : int.parse(linha.localUuid.split(':').last);
+  }
+
+  /// Desfaz a ligação quando o registro deixa de existir.
+  Future<void> desvincularIds(String tipo, int idLocal) async {
+    await (delete(idMapping)
+          ..where((tbl) => tbl.localUuid.equals(_chaveLocal(tipo, idLocal))))
+        .go();
   }
 
   /// Atualizar status de um item da fila
