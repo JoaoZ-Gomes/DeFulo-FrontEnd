@@ -30,10 +30,21 @@ class DeFuloDatabase extends _$DeFuloDatabase {
   DeFuloDatabase.paraTeste(super.e);
 
   /// Abre o banco local da pessoa com este id no servidor.
-  static Future<DeFuloDatabase> doUsuario(int usuarioId) async {
-    final dir = await getApplicationDocumentsDirectory();
-    final arquivo = File(path.join(dir.path, 'defulo_$usuarioId.db'));
-    return DeFuloDatabase._(NativeDatabase.createInBackground(arquivo));
+  static Future<DeFuloDatabase> doUsuario(int usuarioId) async =>
+      DeFuloDatabase._(
+          NativeDatabase.createInBackground(await _arquivoDe(usuarioId)));
+
+  static Future<File> _arquivoDe(int usuarioId) async => File(path.join(
+      (await getApplicationDocumentsDirectory()).path, 'defulo_$usuarioId.db'));
+
+  /// Apaga do aparelho tudo o que é desta pessoa. Feche o banco antes.
+  static Future<void> apagarDoUsuario(int usuarioId) async {
+    final banco = (await _arquivoDe(usuarioId)).path;
+    // O SQLite pode deixar arquivos auxiliares com dados ao lado do banco.
+    for (final sufixo in ['', '-wal', '-shm', '-journal']) {
+      final arquivo = File('$banco$sufixo');
+      if (arquivo.existsSync()) await arquivo.delete();
+    }
   }
 
   @override

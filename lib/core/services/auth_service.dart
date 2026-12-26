@@ -87,8 +87,9 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
     if (mounted) state = AsyncValue.data(atualizada.usuario);
   }
 
-  /// Sai da conta neste aparelho. Os dados locais continuam guardados.
-  Future<void> logout() async {
+  /// Sai da conta neste aparelho. Os dados locais continuam guardados, a não
+  /// ser que [aoSair] os apague; ele roda antes de avisar o servidor.
+  Future<void> logout({Future<void> Function()? aoSair}) async {
     final sessao = _sessao;
     _sessao = null;
     try {
@@ -96,6 +97,7 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<Usuario?>> {
     } finally {
       if (mounted) state = const AsyncValue.data(null);
     }
+    await aoSair?.call();
     if (sessao == null) return;
     try {
       await _dio.post<void>(

@@ -55,7 +55,6 @@ void main() {
     for (final (campo, valor) in [
       ('Nome completo', 'Ana Souza'),
       ('E-mail', 'ana@teste.com'),
-      ('CPF (opcional)', '529.982.247-25'),
       ('Senha', 'segredo'),
       ('Repita a senha', repeticao),
     ]) {
@@ -84,7 +83,6 @@ void main() {
       'nome': 'Ana Souza',
       'email': 'ana@teste.com',
       'senha': 'segredo',
-      'cpf': '52998224725',
       'telefone': null,
     });
     expect(find.byType(MainTabScreen), findsOneWidget);

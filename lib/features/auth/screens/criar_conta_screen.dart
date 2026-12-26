@@ -3,7 +3,6 @@ import 'package:defulo/core/services/falha_da_api.dart';
 import 'package:defulo/core/theme/app_tokens.dart';
 import 'package:defulo/features/auth/model/cadastro.dart';
 import 'package:defulo/shared/dialogos.dart';
-import 'package:defulo/shared/formatos.dart';
 import 'package:defulo/shared/validadores.dart';
 import 'package:defulo/shared/widgets/aviso_em_caixa.dart';
 import 'package:defulo/shared/widgets/campo_de_senha.dart';
@@ -27,7 +26,6 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
   final _nome = TextEditingController();
   final _email = TextEditingController();
   final _telefone = TextEditingController();
-  final _cpf = TextEditingController();
   final _senha = TextEditingController();
   final _repeticao = TextEditingController();
   TipoDeConta _tipo = TipoDeConta.produtor;
@@ -35,7 +33,7 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
 
   @override
   void dispose() {
-    for (final campo in [_nome, _email, _telefone, _cpf, _senha, _repeticao]) {
+    for (final campo in [_nome, _email, _telefone, _senha, _repeticao]) {
       campo.dispose();
     }
     super.dispose();
@@ -52,7 +50,6 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
       nome: _nome.text.trim(),
       email: _email.text.trim(),
       senha: _senha.text,
-      cpf: _ouNulo(Formatos.soNumeros(_cpf.text)),
       telefone: _ouNulo(_telefone.text.trim()),
     );
     try {
@@ -142,14 +139,6 @@ class _CriarContaScreenState extends ConsumerState<CriarContaScreen> {
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
           maxLength: 20,
-        ),
-        DeFuloTextInput(
-          label: 'CPF (opcional)',
-          controller: _cpf,
-          prefixIcon: Icons.badge_outlined,
-          keyboardType: TextInputType.number,
-          maxLength: 14,
-          validator: Validadores.cpf(),
         ),
         CampoDeSenha(
           controller: _senha,

@@ -3,8 +3,11 @@ import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/theme/app_tokens.dart';
 import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
+import 'package:defulo/features/usuario/providers/saida_provider.dart';
 import 'package:defulo/features/usuario/screens/editar_dados_screen.dart';
+import 'package:defulo/features/usuario/screens/meus_dados_screen.dart';
 import 'package:defulo/features/usuario/screens/usuarios_screen.dart';
+import 'package:defulo/features/usuario/widgets/escolha_de_saida.dart';
 import 'package:defulo/features/usuario/widgets/escolha_de_tema.dart';
 import 'package:defulo/features/usuario/widgets/perfil_cabecalho.dart';
 import 'package:defulo/shared/dialogos.dart';
@@ -17,27 +20,30 @@ import 'package:defulo/shared/widgets/item_de_navegacao.dart';
 import 'package:defulo/shared/widgets/titulo_de_secao.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logger/logger.dart';
 
 /// Dados da pessoa conectada, aparência e saída da conta.
 class PerfilScreen extends ConsumerWidget {
   const PerfilScreen({super.key});
 
   Future<void> _sair(final BuildContext context, final WidgetRef ref) async {
-    final pendentes = ref.read(pendingSyncCountProvider).valueOrNull ?? 0;
-    if (pendentes > 0) {
-      final situacao = pendentes == 1
-          ? '1 alteração ainda não foi enviada'
-          : '$pendentes alterações ainda não foram enviadas';
-      final confirmou = await confirmar(
-        context,
-        titulo: 'Sair da conta?',
-        mensagem: '$situacao ao servidor. Os dados ficam neste aparelho e '
-            'serão enviados quando você entrar de novo nele.',
-        acao: 'Sair',
-      );
-      if (!confirmou) return;
+    // Lidos antes: ao sair, esta tela deixa de existir.
+    final auth = ref.read(authStateProvider.notifier);
+    final saida = ref.read(saidaProvider);
+    try {
+      final naoEnviados = await ref.read(pendingSyncCountProvider.future);
+      if (!context.mounted) return;
+      final escolha = await escolherSaida(context, naoEnviados: naoEnviados);
+      if (escolha == null) return;
+      await (escolha == TipoDeSaida.limpar
+          ? saida.sairELimpar()
+          : auth.logout());
+    } catch (e) {
+      Logger().e('Falha ao sair da conta', error: e);
+      if (context.mounted) {
+        mostrarAviso(context, 'Não foi possível sair. Tente de novo.');
+      }
     }
-    await ref.read(authStateProvider.notifier).logout();
   }
 
   @override
@@ -97,6 +103,17 @@ class PerfilScreen extends ConsumerWidget {
                         titulo: 'Usuários',
                         detalhe: 'Aprovar cadastros e vincular talhões',
                         aoTocar: () => context.abrir(const UsuariosScreen()),
+                      ),
+                      const SizedBox(height: AppEspacos.lg),
+                    ],
+                    if (usuario != null) ...[
+                      const TituloDeSecao('Privacidade'),
+                      ItemDeNavegacao(
+                        icone: Icons.privacy_tip_outlined,
+                        titulo: 'Meus dados',
+                        detalhe: 'Ver, baixar ou excluir',
+                        aoTocar: () => context
+                            .abrir(MeusDadosScreen(usuarioId: usuario.id)),
                       ),
                       const SizedBox(height: AppEspacos.lg),
                     ],
