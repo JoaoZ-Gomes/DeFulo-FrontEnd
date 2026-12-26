@@ -1,11 +1,11 @@
 {
-    "name": "defulo",
-    "short_name": "defulo",
+    "name": "DeFulo",
+    "short_name": "DeFulo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2D5A27",
+    "theme_color": "#2D5A27",
+    "description": "DeFulo: gestão de fazendas, talhões, eventos de manejo e laudos de campo, mesmo sem internet.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
