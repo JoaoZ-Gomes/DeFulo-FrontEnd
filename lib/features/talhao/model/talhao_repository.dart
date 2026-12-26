@@ -173,7 +173,7 @@ class TalhaoRepository {
 
   /// Remove um talhão e enfileira DELETE no sync.
   ///
-  /// Lança [ExclusaoRecusada] se ele ainda tem eventos ou laudos.
+  /// Lança [ExclusaoRecusada] se ele ainda tem eventos, laudos ou safras.
   Future<void> deletar(int id) async {
     final agora = DateTime.now().toUtc().toIso8601String();
     final localUuid = _uuid.v4();
@@ -193,6 +193,13 @@ class TalhaoRepository {
       if (laudos.isNotEmpty) {
         throw const ExclusaoRecusada(
             'Este talhão tem laudos de inspeção e não pode ser excluído.');
+      }
+      final safras = await (_db.select(_db.safrasLocal)
+            ..where((tbl) => tbl.talhaoId.equals(id)))
+          .get();
+      if (safras.isNotEmpty) {
+        throw const ExclusaoRecusada(
+            'Este talhão tem safras. Exclua as safras primeiro.');
       }
       await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id)))
           .go();

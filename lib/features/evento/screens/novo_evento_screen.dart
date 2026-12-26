@@ -7,6 +7,7 @@ import 'package:defulo/features/evento/widgets/confirmar_colheita.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/shared/dialogos.dart';
+import 'package:defulo/shared/formatos.dart';
 import 'package:defulo/shared/validadores.dart';
 import 'package:defulo/shared/widgets/campo_de_data.dart';
 import 'package:defulo/shared/widgets/defulo_text_input.dart';
@@ -42,6 +43,8 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
       TextEditingController(text: widget.eventoExistente?.responsavel);
   late final _quantidadeController =
       TextEditingController(text: widget.eventoExistente?.quantidade);
+  late final _custoController = TextEditingController(
+      text: Formatos.numeroParaCampo(widget.eventoExistente?.custo));
   late String _tipo =
       widget.eventoExistente?.tipo ?? TipoEvento.irrigacao.codigo;
 
@@ -65,6 +68,7 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
     _descricaoController.dispose();
     _responsavelController.dispose();
     _quantidadeController.dispose();
+    _custoController.dispose();
     _aplicacao.dispose();
     super.dispose();
   }
@@ -87,6 +91,7 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
     final descricao = _descricaoController.text.trim();
     final responsavel = _responsavelController.text.trim();
     final quantidade = _quantidadeController.text.trim();
+    final custo = Formatos.lerNumero(_custoController.text) ?? 0;
     final id = await ref.read(eventoFormProvider.notifier).salvar(
           EventoLocal(
             id: existente?.id,
@@ -95,6 +100,8 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
             dataEvento: _data,
             descricao: descricao.isEmpty ? 'Sem observações' : descricao,
             responsavel: responsavel.isEmpty ? null : responsavel,
+            // Até o centavo, como o servidor guarda.
+            custo: custo == 0 ? null : (custo * 100).round() / 100,
             dados: {
               if (_usaQuantidade && quantidade.isNotEmpty)
                 'quantidade': quantidade,
@@ -182,6 +189,15 @@ class _NovoEventoScreenState extends ConsumerState<NovoEventoScreen> {
           prefixIcon: Icons.person_outline,
           textCapitalization: TextCapitalization.words,
           maxLength: 100,
+        ),
+        DeFuloTextInput(
+          label: 'Custo total em R\$ (opcional)',
+          hint: 'Ex.: 1250,50',
+          controller: _custoController,
+          prefixIcon: Icons.payments_outlined,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          maxLength: 12,
+          validator: Validadores.naoNegativo(obrigatorio: false),
         ),
         if (_usaQuantidade)
           DeFuloTextInput(

@@ -24,6 +24,11 @@ import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
 import 'package:defulo/features/inspecao/screens/laudo_screen.dart';
 import 'package:defulo/features/inspecao/screens/laudos_list_screen.dart';
 import 'package:defulo/features/offline/screens/offline_screen.dart';
+import 'package:defulo/features/safra/model/safra.dart';
+import 'package:defulo/features/safra/model/safra_repository.dart';
+import 'package:defulo/features/safra/screens/encerrar_safra_screen.dart';
+import 'package:defulo/features/safra/screens/nova_safra_screen.dart';
+import 'package:defulo/features/safra/screens/safra_screen.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/screens/novo_talhao_screen.dart';
 import 'package:defulo/features/talhao/screens/talhao_detail_screen.dart';
@@ -71,6 +76,14 @@ final _talhao = TalhaoLocal(
   updatedAt: _hoje,
 );
 
+final _safra = SafraLocal(
+  talhaoId: 1,
+  cultura: 'Milho',
+  cultivar: 'Híbrido de Teste Superprecoce 8088',
+  dataPlantio: DateTime(2026, 10, 20),
+  areaHa: 50.5,
+);
+
 final _contas = [
   for (final (id, perfil, status) in [
     (1, 'ENGENHEIRO', 'PENDENTE'),
@@ -101,6 +114,12 @@ final _telas = <String, Widget Function()>{
   'talhões': TalhoesScreen.new,
   'novo talhão': () => NovoTalhaoScreen(fazenda: _fazenda),
   'talhão': () => const TalhaoDetailScreen(talhaoId: 1),
+  'abrir safra': () => NovaSafraScreen(talhao: _talhao),
+  'safra aberta': () => const SafraScreen(safraId: 2),
+  'safra encerrada': () => const SafraScreen(safraId: 1),
+  'encerrar safra': () => EncerrarSafraScreen(safra: _safra),
+  'corrigir colheita': () => EncerrarSafraScreen(
+      safra: _safra.comEncerramento(em: _hoje, producaoKg: 181800)),
   'eventos': EventosScreen.new,
   'novo evento': () => NovoEventoScreen(talhao: _talhao),
   'editar pulverização': () => NovoEventoScreen.editar(
@@ -167,6 +186,17 @@ Future<void> _semear(final DeFuloDatabase db) async {
     createdAt: _hoje,
     updatedAt: _hoje,
   ));
+  // Um evento de antes da primeira safra, uma safra encerrada e uma aberta.
+  await EventoRepository(db).salvar(EventoLocal(
+    talhaoId: 1,
+    tipo: 'CAPINA',
+    dataEvento: _hoje,
+    createdAt: _hoje,
+    updatedAt: _hoje,
+  ));
+  await SafraRepository(db)
+      .salvar(_safra.comEncerramento(em: _hoje, producaoKg: 181800));
+  await SafraRepository(db).salvar(_safra);
   for (final (tipo, status) in [
     ('PULVERIZACAO', 'EXECUTADO'),
     ('PLANTIO', 'PENDENTE'),
@@ -178,6 +208,7 @@ Future<void> _semear(final DeFuloDatabase db) async {
       descricao: 'Aplicação preventiva na borda norte do talhão',
       responsavel: 'Ana',
       status: status,
+      custo: 12500.75,
       dados: tipo == 'PULVERIZACAO' ? {'aplicacao': _aplicacao.toJson()} : null,
       createdAt: _hoje,
       updatedAt: _hoje,

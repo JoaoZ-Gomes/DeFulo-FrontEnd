@@ -81,6 +81,14 @@ class EventoCard extends StatelessWidget {
               value: quantidade,
             ),
           ],
+          if (evento.custo case final custo?) ...[
+            const SizedBox(height: AppEspacos.xs),
+            InfoTile(
+              icon: Icons.payments_outlined,
+              label: 'Custo',
+              value: Formatos.dinheiro(custo),
+            ),
+          ],
           const SizedBox(height: AppEspacos.sm),
           Row(
             children: [

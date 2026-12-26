@@ -50,6 +50,7 @@ class InspecaoRepository {
       // PASSO 1: Inserir o laudo no banco local
       // Acontece instantaneamente — não depende de rede
       // ------------------------------------------------------------------
+      final safraId = await _db.safraAbertaDe(inspecao.talhaoId);
       final inspecaoId = await _db.into(_db.inspecoesCampoLocal).insert(
             InspecoesCampoLocalCompanion(
               fazendaId: Value(inspecao.fazendaId),
@@ -68,6 +69,7 @@ class InspecaoRepository {
               latitude: Value(inspecao.latitude),
               longitude: Value(inspecao.longitude),
               fotoPathLocal: Value(inspecao.fotoPathLocal),
+              safraId: Value(safraId),
               createdAt: Value(agora),
               updatedAt: Value(agora),
             ),
@@ -85,6 +87,7 @@ class InspecaoRepository {
       );
       // Adiciona o ID local do SQLite no payload para mapeamento posterior
       payload['localDbId'] = inspecaoId;
+      payload['safraId'] = safraId;
 
       final payloadJson = jsonEncode(payload);
 

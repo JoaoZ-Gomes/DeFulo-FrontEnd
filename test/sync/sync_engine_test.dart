@@ -14,6 +14,8 @@ import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
 import 'package:defulo/features/inspecao/model/inspecao_model.dart';
 import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/repository/inspecao_repository.dart';
+import 'package:defulo/features/safra/model/safra.dart';
+import 'package:defulo/features/safra/model/safra_repository.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
@@ -33,6 +35,9 @@ class _Servidor implements HttpClientAdapter {
   final List<Map<String, dynamic>> recebidos = [];
   List<Map<String, dynamic>> pull = [];
   String? erro;
+
+  /// Se informado, só este tipo recebe o [erro].
+  String? tipoComErro;
   bool foraDoAr = false;
   int _proximoId = 500;
 
@@ -47,6 +52,9 @@ class _Servidor implements HttpClientAdapter {
       final item =
           (options.data['items'] as List).single as Map<String, dynamic>;
       recebidos.add(item);
+      final erro = tipoComErro == null || tipoComErro == item['entityType']
+          ? this.erro
+          : null;
       return _json({
         'items': [
           {
@@ -301,6 +309,89 @@ void main() {
     expect(laudo.fotoUrl, '/api/files/inspecoes/x.jpg');
     expect(laudo.responsavelCrea, 'BA-1');
     expect(laudo.contagens.single.media, 1.75);
+  });
+
+  SafraLocal safra() => SafraLocal(
+      talhaoId: 4,
+      cultura: 'Soja',
+      dataPlantio: DateTime(2026, 10, 20),
+      areaHa: 5);
+  EventoLocal capina() => EventoLocal(
+      talhaoId: 4,
+      tipo: 'CAPINA',
+      dataEvento: DateTime(2026, 11),
+      custo: 80,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026));
+
+  test('evento novo vai com o id da safra no servidor', () async {
+    await db.vincularIds('TALHAO', 4, 40);
+    await SafraRepository(db).salvar(safra());
+    await EventoRepository(db).salvar(capina());
+    await engine.startSync();
+
+    final [enviada, evento] =
+        servidor.recebidos.map((i) => i['payload'] as Map).toList();
+    expect(enviada['dataPlantio'], '2026-10-20');
+    expect(enviada['talhaoId'], 40);
+    expect(evento['safraId'], 500);
+    expect(evento['custo'], 80);
+  });
+
+  test('excluir a safra recusada libera os eventos dela', () async {
+    await db.vincularIds('TALHAO', 4, 40);
+    final safras = SafraRepository(db);
+    final id = await safras.salvar(safra());
+    await EventoRepository(db).salvar(capina());
+    servidor
+      ..erro = 'Este talhão já tem uma safra aberta.'
+      ..tipoComErro = 'SAFRA';
+    await engine.startSync();
+    // O evento espera a safra: ainda não foi ao servidor.
+    expect(servidor.recebidos, hasLength(1));
+
+    await safras.deletar(id);
+    await engine.startSync();
+    final evento = servidor.recebidos
+        .singleWhere((i) => i['entityType'] == 'EVENTO')['payload'] as Map;
+    expect(evento['safraId'], isNull);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('safra do servidor chega com os eventos e solta ao ser excluída',
+      () async {
+    await db.vincularIds('TALHAO', 4, 40);
+    servidor.pull = [
+      _item('SAFRA', 7, {
+        'talhaoId': 40,
+        'cultura': 'Milho',
+        'cultivar': null,
+        'dataPlantio': '2026-10-20',
+        'areaHa': 5,
+        'encerradaEm': '2027-02-20',
+        'producaoKg': 30000,
+      }),
+      _item('EVENTO', 8, {
+        'talhaoId': 40,
+        'tipo': 'CAPINA',
+        'data': '2026-11-01T12:00:00Z',
+        'safraId': 7,
+        'custo': 99.9,
+      }),
+    ];
+    await engine.startSync();
+    final recebida =
+        SafraLocal.fromRow((await db.select(db.safrasLocal).get()).single);
+    expect(recebida.produtividade, 100);
+    var evento = (await db.select(db.eventosManejosLocal).get()).single;
+    expect(evento.safraId, recebida.id);
+    expect(evento.custo, 99.9);
+
+    servidor.pull = [_item('SAFRA', 7, {}, operacao: 'DELETE')];
+    await engine.startSync();
+    evento = (await db.select(db.eventosManejosLocal).get()).single;
+    expect(evento.safraId, isNull);
+    expect(await db.select(db.safrasLocal).get(), isEmpty);
   });
 
   test('não faz pull quando o envio falhou por falta de rede', () async {

@@ -16,6 +16,8 @@ import 'package:defulo/features/inspecao/model/fotos_do_laudo.dart';
 import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
 import 'package:defulo/features/inspecao/screens/laudo_screen.dart';
+import 'package:defulo/features/safra/model/safra.dart';
+import 'package:defulo/features/safra/model/safra_repository.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
@@ -71,7 +73,9 @@ void main() {
   });
 
   Future<void> abrir(WidgetTester tester, Widget tela,
-      {Ponto? ponto, InspecoesCampoLocalCompanion? laudo}) async {
+      {Ponto? ponto,
+      InspecoesCampoLocalCompanion? laudo,
+      bool comSafra = false}) async {
     tester.view.physicalSize = const Size(1200, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -90,6 +94,14 @@ void main() {
         culturaAtual: 'Soja',
         createdAt: hoje,
         updatedAt: hoje));
+    if (comSafra) {
+      await SafraRepository(db).salvar(SafraLocal(
+          talhaoId: 1,
+          cultura: 'Milho',
+          cultivar: 'AG 8088',
+          dataPlantio: hoje,
+          areaHa: 12.5));
+    }
     if (laudo != null) await db.into(db.inspecoesCampoLocal).insert(laudo);
     container = ProviderContainer(overrides: [
       cofreDeSessaoProvider.overrideWithValue(CofreFalso(Sessao(
@@ -237,6 +249,23 @@ void main() {
     await tester.pumpAndSettle();
     final salvo = (await db.select(db.inspecoesCampoLocal).get()).single;
     expect(salvo.amostragens, isNull);
+    await fechar(tester);
+  });
+
+  testWidgets('laudo novo entra na safra e mostra a cultura dela',
+      (tester) async {
+    await abrir(tester, const InspecaoFormScreen(talhaoId: 1), comSafra: true);
+    await tester.tap(find.text('Salvar Laudo'));
+    await tester.pumpAndSettle();
+    final salvo = (await db.select(db.inspecoesCampoLocal).get()).single;
+    expect(salvo.safraId, 1);
+    final fila = (await db.select(db.syncQueue).get()).last;
+    expect((jsonDecode(fila.payload) as Map)['safraId'], 1);
+    await fechar(tester);
+
+    await abrir(tester, const LaudoScreen(laudoId: 1),
+        comSafra: true, laudo: laudo().copyWith(safraId: const Value(1)));
+    expect(find.text('Milho (AG 8088)'), findsOneWidget);
     await fechar(tester);
   });
 

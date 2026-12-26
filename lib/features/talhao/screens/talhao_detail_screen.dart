@@ -2,6 +2,7 @@ import 'package:defulo/core/repository/exclusao_recusada.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/theme/app_tokens.dart';
 import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
+import 'package:defulo/features/safra/widgets/safra_do_talhao.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/features/talhao/screens/novo_talhao_screen.dart';
@@ -114,6 +115,8 @@ class TalhaoDetailScreen extends ConsumerWidget {
                         ),
                       ),
                       AvisoDeCarencia(talhaoId: talhao.id!),
+                      const SizedBox(height: AppEspacos.lg),
+                      SafraDoTalhao(talhao: talhao),
                       const SizedBox(height: AppEspacos.lg),
                       EventosDoTalhao(talhao: talhao),
                     ],

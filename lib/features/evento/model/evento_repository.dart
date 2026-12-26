@@ -20,6 +20,12 @@ class EventoLocal {
   final Map<String, dynamic>? dados; // JSON com dados específicos do evento
   final String status; // 'PENDENTE', 'EXECUTADO', 'CANCELADO'
   final String? responsavel;
+
+  /// Gasto total, em reais.
+  final double? custo;
+
+  /// Null se foi registrado sem safra aberta. O repositório define ao criar.
+  final int? safraId;
   final String? fotoUrl;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -33,6 +39,8 @@ class EventoLocal {
     this.dados,
     this.status = 'PENDENTE',
     this.responsavel,
+    this.custo,
+    this.safraId,
     this.fotoUrl,
     required this.createdAt,
     required this.updatedAt,
@@ -62,6 +70,8 @@ class EventoLocal {
             : null,
         status: row.status,
         responsavel: row.responsavel,
+        custo: row.custo,
+        safraId: row.safraId,
         fotoUrl: row.fotoUrl,
         createdAt: DateTime.parse(row.createdAt),
         updatedAt: DateTime.parse(row.updatedAt),
@@ -117,6 +127,7 @@ class EventoRepository {
 
       if (evento.id == null) {
         operation = 'CREATE';
+        final safraId = await _db.safraAbertaDe(evento.talhaoId);
         localId = await _db.into(_db.eventosManejosLocal).insert(
               EventosManejosLocalCompanion.insert(
                 talhaoId: evento.talhaoId,
@@ -126,6 +137,8 @@ class EventoRepository {
                 dados: Value(dadosJson),
                 status: Value(evento.status),
                 responsavel: Value(evento.responsavel),
+                custo: Value(evento.custo),
+                safraId: Value(safraId),
                 fotoUrl: Value(evento.fotoUrl),
                 createdAt: agora,
                 updatedAt: agora,
@@ -143,6 +156,8 @@ class EventoRepository {
           'responsavel': evento.responsavel,
           'quantidadeInformada': evento.quantidade,
           'aplicacao': evento.aplicacao?.toJson(),
+          'custo': evento.custo,
+          'safraId': safraId,
           'createdAt': agora,
         };
       } else {
@@ -158,6 +173,7 @@ class EventoRepository {
             dados: Value(dadosJson),
             status: Value(evento.status),
             responsavel: Value(evento.responsavel),
+            custo: Value(evento.custo),
             updatedAt: Value(agora),
           ),
         );
@@ -174,6 +190,8 @@ class EventoRepository {
           'responsavel': evento.responsavel ?? '',
           'quantidadeInformada': evento.quantidade ?? '',
           'aplicacao': evento.aplicacao?.toJson(),
+          // Zero apaga no servidor.
+          'custo': evento.custo ?? 0,
           'updatedAt': agora,
         };
       }
