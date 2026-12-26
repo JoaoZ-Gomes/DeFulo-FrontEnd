@@ -66,4 +66,23 @@ void main() {
       expect(payload['status'], 'PENDENTE');
     }
   });
+
+  test('apagar responsável e quantidade manda vazio, que apaga no servidor',
+      () async {
+    final id = await eventos.salvar(evento());
+    await eventos.salvar(EventoLocal(
+      id: id,
+      talhaoId: talhaoId,
+      tipo: 'COLHEITA',
+      dataEvento: quando,
+      createdAt: quando,
+      updatedAt: quando,
+    ));
+
+    final payload = jsonDecode((await db.getPendingItems()).last.payload)
+        as Map<String, dynamic>;
+    expect(payload['tipo'], 'COLHEITA');
+    expect(payload['responsavel'], '');
+    expect(payload['quantidadeInformada'], '');
+  });
 }

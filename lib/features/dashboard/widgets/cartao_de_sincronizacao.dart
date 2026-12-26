@@ -22,7 +22,8 @@ class CartaoDeSincronizacao extends ConsumerWidget {
         ref.watch(authStateProvider).valueOrNull?.sessaoExpirada ?? false;
     final sincronizando =
         ref.watch(estadoDoSyncProvider).valueOrNull == SyncEngineState.syncing;
-    final emDia = pendentes == 0 && !expirou;
+    final ultimaVez = ref.watch(lastSyncTimestampProvider);
+    final emDia = pendentes == 0 && !expirou && ultimaVez.valueOrNull != null;
     final cor = emDia ? context.cores.sucesso : context.cores.aviso;
 
     final situacao = expirou
@@ -31,13 +32,13 @@ class CartaoDeSincronizacao extends ConsumerWidget {
             ? 'Sincronizando...'
             : pendentes > 0
                 ? '$pendentes ${pendentes == 1 ? 'alteração pendente' : 'alterações pendentes'}'
-                : ref.watch(lastSyncTimestampProvider).when(
-                      data: (quando) => quando == null
-                          ? 'Ainda não sincronizado'
-                          : 'Última vez em ${Formatos.dataHora(quando)}',
-                      loading: () => 'Verificando...',
-                      error: (_, __) => 'Não foi possível verificar',
-                    );
+                : ultimaVez.when(
+                    data: (quando) => quando == null
+                        ? 'Ainda não sincronizado'
+                        : 'Última vez em ${Formatos.dataHora(quando)}',
+                    loading: () => 'Verificando...',
+                    error: (_, __) => 'Não foi possível verificar',
+                  );
 
     return DeFuloCard(
       onTap: sincronizando ? null : () => sincronizarAgora(context, ref),

@@ -232,6 +232,7 @@ void main() {
           'talhaoId': 40,
           'estagioFenologico': 'ENCHIMENTO_GRAOS',
           'nivelInfestacao': nivel,
+          'pragas': '["Trips"]',
         }),
       ];
       await engine.startSync();
@@ -241,6 +242,7 @@ void main() {
     expect(laudo.nivelInfestacao, 'ALTO');
     expect(laudo.estagioFenologico, 'ENCHIMENTOGRAOS');
     expect(laudo.talhaoId, 4);
+    expect(laudo.pragas, '["Trips"]');
   });
 
   test('não faz pull quando o envio falhou por falta de rede', () async {
@@ -273,6 +275,119 @@ void main() {
     servidor.foraDoAr = false;
     expect(await engine.startSync(), SyncEngineState.done);
     expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('cadastro recusado é aceito depois de corrigido', () async {
+    final repo = FazendaRepository(db);
+    servidor.erro = 'Nome repetido';
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+
+    servidor
+      ..erro = null
+      ..recebidos.clear();
+    await repo.salvar(fazenda(id: id, nome: 'Corrigida'));
+    await engine.startSync();
+
+    expect(servidor.recebidos.first['operation'], 'CREATE');
+    expect(payload(0)['nome'], 'Corrigida');
+    expect(payload(0).containsKey('id'), isFalse);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('edição recusada não desfaz a que foi salva depois', () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    servidor.erro = 'Nome repetido';
+    await repo.salvar(fazenda(id: id, nome: 'Repetida'));
+    await engine.startSync();
+
+    servidor
+      ..erro = null
+      ..recebidos.clear();
+    await repo.salvar(fazenda(id: id, nome: 'Final'));
+    await engine.startSync();
+
+    expect(servidor.recebidos, hasLength(1));
+    expect(payload(0)['nome'], 'Final');
+    expect(payload(0)['id'], 500);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('pull não sobrescreve edição que ainda não foi aceita', () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    final cursor = await db.getLastSyncTimestamp();
+    await db.setLastSyncTimestamp(DateTime.utc(2020));
+
+    final doServidor =
+        _item('FAZENDA', 500, {'nome': 'Antiga', 'produtorId': 77});
+    servidor
+      ..erro = 'Nome repetido'
+      ..pull = [doServidor];
+    await repo.salvar(fazenda(id: id, nome: 'Editada'));
+    await engine.startSync();
+
+    expect((await repo.watchPorId(id).first)!.nome, 'Editada');
+    // A data não avança: o que foi pulado volta na próxima vez.
+    expect(await db.getLastSyncTimestamp(), DateTime.utc(2020));
+
+    servidor
+      ..erro = null
+      ..pull = [
+        _item('FAZENDA', 500, {'nome': 'Editada', 'produtorId': 77})
+      ];
+    expect(await engine.startSync(), SyncEngineState.done);
+    expect(await db.getLastSyncTimestamp(), cursor);
+  });
+
+  test('exclusão recusada traz o registro de volta', () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    await repo.deletar(id);
+    servidor
+      ..erro = 'Esta fazenda tem talhões.'
+      ..pull = [
+        _item('FAZENDA', 500, {'nome': 'Boa Vista', 'produtorId': 77})
+      ];
+    await engine.startSync();
+
+    expect((await repo.watchTodas().first).single.nome, 'Boa Vista');
+    expect((await db.watchRecusados().first).single.errorMessage,
+        'Esta fazenda tem talhões.');
+
+    // A exclusão não é tentada de novo sozinha.
+    servidor
+      ..erro = null
+      ..recebidos.clear();
+    await engine.startSync();
+    expect(servidor.recebidos, isEmpty);
+    expect(await db.getPendingItems(), isEmpty);
+    expect(await repo.watchTodas().first, hasLength(1));
+  });
+
+  test('registro excluído no servidor não deixa edição presa na fila',
+      () async {
+    final repo = FazendaRepository(db);
+    final id = await repo.salvar(fazenda());
+    await engine.startSync();
+    await repo.salvar(fazenda(id: id, nome: 'Editada'));
+    servidor
+      ..erro = 'Fazenda não encontrada'
+      ..pull = [_item('FAZENDA', 500, {}, operacao: 'DELETE')];
+    await engine.startSync();
+
+    expect(await db.select(db.fazendasLocal).get(), isEmpty);
+    expect(await db.getPendingItems(), isEmpty);
+  });
+
+  test('a fila não guarda o que já foi enviado', () async {
+    await FazendaRepository(db).salvar(fazenda());
+    await engine.startSync();
+    expect(await db.select(db.syncQueue).get(), isEmpty);
   });
 
   test('item recusado conta como não enviado, com o motivo', () async {
@@ -393,6 +508,14 @@ void main() {
     expect(evento.status, 'PENDENTE');
     expect(evento.responsavel, 'Ana');
     expect(evento.quantidade, '20mm');
+
+    // Vazio é valor apagado em outro aparelho.
+    servidor.pull = [
+      item({'responsavel': '', 'quantidadeInformada': ''}),
+    ];
+    await engine.startSync();
+    expect((await recebido()).responsavel, isNull);
+    expect((await recebido()).quantidade, isEmpty);
   });
 
   test('exclusão é recusada enquanto houver registros ligados', () async {
