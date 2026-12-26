@@ -1,6 +1,7 @@
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/features/inspecao/providers/inspecao_providers.dart';
 import 'package:defulo/features/inspecao/screens/inspecao_form_screen.dart';
+import 'package:defulo/features/inspecao/screens/laudo_screen.dart';
 import 'package:defulo/features/inspecao/widgets/laudo_card.dart';
 import 'package:defulo/features/inspecao/widgets/legenda_de_envio.dart';
 import 'package:defulo/shared/navegacao.dart';
@@ -56,7 +57,11 @@ class LaudosListScreen extends ConsumerWidget {
                 : ListaDeCards(
                     itens: laudos,
                     aoAtualizar: () => sincronizarAgora(context, ref),
-                    construir: (laudo) => LaudoCard(laudo: laudo),
+                    construir: (laudo) => LaudoCard(
+                      laudo: laudo,
+                      aoAbrir: () =>
+                          context.abrir(LaudoScreen(laudoId: laudo.id)),
+                    ),
                   ),
           ),
       floatingActionButton: podeFazerLaudo

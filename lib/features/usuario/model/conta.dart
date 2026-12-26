@@ -9,6 +9,9 @@ class Conta {
   final String email;
   final String? telefone;
   final String? cpf;
+
+  /// Registro no CREA; só engenheiros têm.
+  final String? crea;
   final String perfil;
   final bool pendente;
 
@@ -22,6 +25,7 @@ class Conta {
     required this.email,
     this.telefone,
     this.cpf,
+    this.crea,
     required this.perfil,
     required this.pendente,
     this.talhaoId,
@@ -34,12 +38,15 @@ class Conta {
         email: json['email'] as String,
         telefone: json['telefone'] as String?,
         cpf: json['cpf'] as String?,
+        crea: json['crea'] as String?,
         perfil: json['perfil'] as String,
         pendente: json['statusCadastro'] == 'PENDENTE',
         talhaoId: json['talhaoId'] as int?,
         // O servidor manda o horário em UTC, sem o fuso no texto.
         criadaEm: DateTime.tryParse('${json['dataCriacao']}Z'),
       );
+
+  bool get ehEngenheiro => perfil == 'ENGENHEIRO';
 
   bool get ehRtv => perfil == 'RTV';
 
@@ -86,6 +93,11 @@ class ContaRepository {
     final int id, {
     required final String nome,
     required final String telefone,
+    final String? crea,
   }) =>
-      _dio.put<void>('$_rota/$id', data: {'nome': nome, 'telefone': telefone});
+      _dio.put<void>('$_rota/$id', data: {
+        'nome': nome,
+        'telefone': telefone,
+        if (crea != null) 'crea': crea,
+      });
 }

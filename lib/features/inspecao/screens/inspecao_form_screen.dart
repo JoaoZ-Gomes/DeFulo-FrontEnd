@@ -1,9 +1,16 @@
+import 'dart:io';
+
 import 'package:defulo/core/services/auth_service.dart';
+import 'package:defulo/core/services/localizacao.dart';
+import 'package:defulo/core/theme/app_tokens.dart';
 import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
+import 'package:defulo/features/inspecao/model/fotos_do_laudo.dart';
 import 'package:defulo/features/inspecao/model/inspecao_model.dart';
 import 'package:defulo/features/inspecao/providers/inspecao_providers.dart';
 import 'package:defulo/features/inspecao/widgets/escolha_de_nivel.dart';
 import 'package:defulo/features/inspecao/widgets/escolha_de_pragas.dart';
+import 'package:defulo/features/inspecao/widgets/foto_da_inspecao.dart';
+import 'package:defulo/features/inspecao/widgets/local_da_inspecao.dart';
 import 'package:defulo/features/inspecao/widgets/secao_do_laudo.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
@@ -15,6 +22,8 @@ import 'package:defulo/shared/widgets/grade_de_opcoes.dart';
 import 'package:defulo/shared/widgets/sem_permissao.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:logger/logger.dart';
 
 /// Registro de laudo de inspeção fitossanitária.
 ///
@@ -38,8 +47,56 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
   EstagioFenologico _estagio = EstagioFenologico.vegetativo;
   NivelInfestacao _nivel = NivelInfestacao.ausente;
 
+  File? _foto;
+  Ponto? _ponto;
+  String? _falhaDoGps;
+  bool _lendoGps = false;
+
   /// Talhão escolhido aqui; sem escolha, vale o da tela anterior.
   TalhaoLocal? _talhaoEscolhido;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(authStateProvider).valueOrNull?.podeFazerLaudo ?? false) {
+      _lerGps();
+    }
+  }
+
+  Future<void> _lerGps() async {
+    setState(() => _lendoGps = true);
+    Ponto? ponto;
+    String? falha;
+    try {
+      ponto = await ref.read(localizacaoProvider).atual();
+    } on SemLocalizacao catch (e) {
+      falha = e.mensagem;
+    }
+    if (!mounted) return;
+    setState(() {
+      // Uma nova tentativa que falha não apaga o ponto já lido.
+      _ponto = ponto ?? _ponto;
+      _falhaDoGps = falha;
+      _lendoGps = false;
+    });
+  }
+
+  Future<void> _obterFoto(final ImageSource origem) async {
+    final usuario = ref.read(authStateProvider).valueOrNull;
+    if (usuario == null) return;
+    try {
+      final foto = await ref
+          .read(fotosDoLaudoProvider)
+          .obter(origem, usuarioId: usuario.id);
+      if (foto != null && mounted) setState(() => _foto = foto);
+    } catch (e) {
+      Logger().w('Foto não obtida', error: e);
+      if (mounted) {
+        mostrarAviso(context,
+            'Não foi possível obter a foto. Verifique a permissão da câmera.');
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -107,6 +164,10 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
             pragas: _pragas.toList(),
             observacoesTecnicas: _textoOuNull(_observacoesController),
             recomendacaoManejo: _textoOuNull(_prescricaoController),
+            // Seis casas dão precisão de centímetros, mais que a do GPS.
+            latitude: _ponto?.latitude.toStringAsFixed(6),
+            longitude: _ponto?.longitude.toStringAsFixed(6),
+            fotoPathLocal: _foto?.path,
             createdAt: agora,
             updatedAt: agora,
           ),
@@ -147,13 +208,25 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
         SecaoDoLaudo(
           numero: 1,
           titulo: 'Local da Inspeção',
-          child: EscolhaEmCard(
-            icone: Icons.map_outlined,
-            rotulo: 'Talhão selecionado',
-            nome: talhao == null
-                ? null
-                : '${talhao.nome} · ${_nomeDaFazenda(talhao.fazendaId)}',
-            aoEscolher: talhoes == null ? null : () => _escolherTalhao(talhoes),
+          child: Column(
+            children: [
+              EscolhaEmCard(
+                icone: Icons.map_outlined,
+                rotulo: 'Talhão selecionado',
+                nome: talhao == null
+                    ? null
+                    : '${talhao.nome} · ${_nomeDaFazenda(talhao.fazendaId)}',
+                aoEscolher:
+                    talhoes == null ? null : () => _escolherTalhao(talhoes),
+              ),
+              const SizedBox(height: AppEspacos.sm),
+              LocalDaInspecao(
+                ponto: _ponto,
+                falha: _falhaDoGps,
+                lendo: _lendoGps,
+                aoLer: _lerGps,
+              ),
+            ],
           ),
         ),
         SecaoDoLaudo(
@@ -188,6 +261,15 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
         ),
         SecaoDoLaudo(
           numero: 5,
+          titulo: 'Foto (opcional)',
+          child: FotoDaInspecao(
+            foto: _foto,
+            aoObter: _obterFoto,
+            aoRemover: () => setState(() => _foto = null),
+          ),
+        ),
+        SecaoDoLaudo(
+          numero: 6,
           titulo: 'Observações Técnicas',
           child: DeFuloTextInput(
             label: 'Observações (opcional)',
@@ -198,8 +280,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
           ),
         ),
         SecaoDoLaudo(
-          numero: 6,
+          numero: 7,
           titulo: 'Prescrição de Manejo',
+          explicacao: 'Não substitui o receituário agronômico.',
           child: DeFuloTextInput(
             label: 'Recomendação técnica (opcional)',
             hint: 'Produto, dose, carência e quando monitorar de novo',

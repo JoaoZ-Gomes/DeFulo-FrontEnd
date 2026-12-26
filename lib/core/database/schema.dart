@@ -130,6 +130,13 @@ class InspecoesCampoLocal extends Table {
   /// Caminho local do arquivo de foto no dispositivo
   TextColumn get fotoPathLocal => text().nullable()();
 
+  /// Caminho da foto na API; preenchido quando o laudo volta do servidor.
+  TextColumn get fotoUrl => text().nullable()();
+
+  /// Engenheiro que assina o laudo, como o servidor informou.
+  TextColumn get responsavelNome => text().nullable()();
+  TextColumn get responsavelCrea => text().nullable()();
+
   /// Timestamps ISO 8601 UTC
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();

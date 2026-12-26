@@ -2073,6 +2073,24 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
   late final GeneratedColumn<String> fotoPathLocal = GeneratedColumn<String>(
       'foto_path_local', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _fotoUrlMeta =
+      const VerificationMeta('fotoUrl');
+  @override
+  late final GeneratedColumn<String> fotoUrl = GeneratedColumn<String>(
+      'foto_url', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _responsavelNomeMeta =
+      const VerificationMeta('responsavelNome');
+  @override
+  late final GeneratedColumn<String> responsavelNome = GeneratedColumn<String>(
+      'responsavel_nome', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _responsavelCreaMeta =
+      const VerificationMeta('responsavelCrea');
+  @override
+  late final GeneratedColumn<String> responsavelCrea = GeneratedColumn<String>(
+      'responsavel_crea', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -2100,6 +2118,9 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
         latitude,
         longitude,
         fotoPathLocal,
+        fotoUrl,
+        responsavelNome,
+        responsavelCrea,
         createdAt,
         updatedAt
       ];
@@ -2185,6 +2206,22 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
           fotoPathLocal.isAcceptableOrUnknown(
               data['foto_path_local']!, _fotoPathLocalMeta));
     }
+    if (data.containsKey('foto_url')) {
+      context.handle(_fotoUrlMeta,
+          fotoUrl.isAcceptableOrUnknown(data['foto_url']!, _fotoUrlMeta));
+    }
+    if (data.containsKey('responsavel_nome')) {
+      context.handle(
+          _responsavelNomeMeta,
+          responsavelNome.isAcceptableOrUnknown(
+              data['responsavel_nome']!, _responsavelNomeMeta));
+    }
+    if (data.containsKey('responsavel_crea')) {
+      context.handle(
+          _responsavelCreaMeta,
+          responsavelCrea.isAcceptableOrUnknown(
+              data['responsavel_crea']!, _responsavelCreaMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -2233,6 +2270,12 @@ class $InspecoesCampoLocalTable extends InspecoesCampoLocal
           .read(DriftSqlType.string, data['${effectivePrefix}longitude']),
       fotoPathLocal: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}foto_path_local']),
+      fotoUrl: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}foto_url']),
+      responsavelNome: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}responsavel_nome']),
+      responsavelCrea: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}responsavel_crea']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -2290,6 +2333,13 @@ class InspecoesCampoLocalData extends DataClass
   /// Caminho local do arquivo de foto no dispositivo
   final String? fotoPathLocal;
 
+  /// Caminho da foto na API; preenchido quando o laudo volta do servidor.
+  final String? fotoUrl;
+
+  /// Engenheiro que assina o laudo, como o servidor informou.
+  final String? responsavelNome;
+  final String? responsavelCrea;
+
   /// Timestamps ISO 8601 UTC
   final String createdAt;
   final String updatedAt;
@@ -2307,6 +2357,9 @@ class InspecoesCampoLocalData extends DataClass
       this.latitude,
       this.longitude,
       this.fotoPathLocal,
+      this.fotoUrl,
+      this.responsavelNome,
+      this.responsavelCrea,
       required this.createdAt,
       required this.updatedAt});
   @override
@@ -2336,6 +2389,15 @@ class InspecoesCampoLocalData extends DataClass
     }
     if (!nullToAbsent || fotoPathLocal != null) {
       map['foto_path_local'] = Variable<String>(fotoPathLocal);
+    }
+    if (!nullToAbsent || fotoUrl != null) {
+      map['foto_url'] = Variable<String>(fotoUrl);
+    }
+    if (!nullToAbsent || responsavelNome != null) {
+      map['responsavel_nome'] = Variable<String>(responsavelNome);
+    }
+    if (!nullToAbsent || responsavelCrea != null) {
+      map['responsavel_crea'] = Variable<String>(responsavelCrea);
     }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
@@ -2369,6 +2431,15 @@ class InspecoesCampoLocalData extends DataClass
       fotoPathLocal: fotoPathLocal == null && nullToAbsent
           ? const Value.absent()
           : Value(fotoPathLocal),
+      fotoUrl: fotoUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fotoUrl),
+      responsavelNome: responsavelNome == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsavelNome),
+      responsavelCrea: responsavelCrea == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsavelCrea),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2393,6 +2464,9 @@ class InspecoesCampoLocalData extends DataClass
       latitude: serializer.fromJson<String?>(json['latitude']),
       longitude: serializer.fromJson<String?>(json['longitude']),
       fotoPathLocal: serializer.fromJson<String?>(json['fotoPathLocal']),
+      fotoUrl: serializer.fromJson<String?>(json['fotoUrl']),
+      responsavelNome: serializer.fromJson<String?>(json['responsavelNome']),
+      responsavelCrea: serializer.fromJson<String?>(json['responsavelCrea']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -2414,6 +2488,9 @@ class InspecoesCampoLocalData extends DataClass
       'latitude': serializer.toJson<String?>(latitude),
       'longitude': serializer.toJson<String?>(longitude),
       'fotoPathLocal': serializer.toJson<String?>(fotoPathLocal),
+      'fotoUrl': serializer.toJson<String?>(fotoUrl),
+      'responsavelNome': serializer.toJson<String?>(responsavelNome),
+      'responsavelCrea': serializer.toJson<String?>(responsavelCrea),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -2433,6 +2510,9 @@ class InspecoesCampoLocalData extends DataClass
           Value<String?> latitude = const Value.absent(),
           Value<String?> longitude = const Value.absent(),
           Value<String?> fotoPathLocal = const Value.absent(),
+          Value<String?> fotoUrl = const Value.absent(),
+          Value<String?> responsavelNome = const Value.absent(),
+          Value<String?> responsavelCrea = const Value.absent(),
           String? createdAt,
           String? updatedAt}) =>
       InspecoesCampoLocalData(
@@ -2454,6 +2534,13 @@ class InspecoesCampoLocalData extends DataClass
         longitude: longitude.present ? longitude.value : this.longitude,
         fotoPathLocal:
             fotoPathLocal.present ? fotoPathLocal.value : this.fotoPathLocal,
+        fotoUrl: fotoUrl.present ? fotoUrl.value : this.fotoUrl,
+        responsavelNome: responsavelNome.present
+            ? responsavelNome.value
+            : this.responsavelNome,
+        responsavelCrea: responsavelCrea.present
+            ? responsavelCrea.value
+            : this.responsavelCrea,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -2483,6 +2570,13 @@ class InspecoesCampoLocalData extends DataClass
       fotoPathLocal: data.fotoPathLocal.present
           ? data.fotoPathLocal.value
           : this.fotoPathLocal,
+      fotoUrl: data.fotoUrl.present ? data.fotoUrl.value : this.fotoUrl,
+      responsavelNome: data.responsavelNome.present
+          ? data.responsavelNome.value
+          : this.responsavelNome,
+      responsavelCrea: data.responsavelCrea.present
+          ? data.responsavelCrea.value
+          : this.responsavelCrea,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2504,6 +2598,9 @@ class InspecoesCampoLocalData extends DataClass
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('fotoPathLocal: $fotoPathLocal, ')
+          ..write('fotoUrl: $fotoUrl, ')
+          ..write('responsavelNome: $responsavelNome, ')
+          ..write('responsavelCrea: $responsavelCrea, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2525,6 +2622,9 @@ class InspecoesCampoLocalData extends DataClass
       latitude,
       longitude,
       fotoPathLocal,
+      fotoUrl,
+      responsavelNome,
+      responsavelCrea,
       createdAt,
       updatedAt);
   @override
@@ -2544,6 +2644,9 @@ class InspecoesCampoLocalData extends DataClass
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
           other.fotoPathLocal == this.fotoPathLocal &&
+          other.fotoUrl == this.fotoUrl &&
+          other.responsavelNome == this.responsavelNome &&
+          other.responsavelCrea == this.responsavelCrea &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2563,6 +2666,9 @@ class InspecoesCampoLocalCompanion
   final Value<String?> latitude;
   final Value<String?> longitude;
   final Value<String?> fotoPathLocal;
+  final Value<String?> fotoUrl;
+  final Value<String?> responsavelNome;
+  final Value<String?> responsavelCrea;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   const InspecoesCampoLocalCompanion({
@@ -2579,6 +2685,9 @@ class InspecoesCampoLocalCompanion
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.fotoPathLocal = const Value.absent(),
+    this.fotoUrl = const Value.absent(),
+    this.responsavelNome = const Value.absent(),
+    this.responsavelCrea = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2596,6 +2705,9 @@ class InspecoesCampoLocalCompanion
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.fotoPathLocal = const Value.absent(),
+    this.fotoUrl = const Value.absent(),
+    this.responsavelNome = const Value.absent(),
+    this.responsavelCrea = const Value.absent(),
     required String createdAt,
     required String updatedAt,
   })  : fazendaId = Value(fazendaId),
@@ -2618,6 +2730,9 @@ class InspecoesCampoLocalCompanion
     Expression<String>? latitude,
     Expression<String>? longitude,
     Expression<String>? fotoPathLocal,
+    Expression<String>? fotoUrl,
+    Expression<String>? responsavelNome,
+    Expression<String>? responsavelCrea,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
   }) {
@@ -2636,6 +2751,9 @@ class InspecoesCampoLocalCompanion
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       if (fotoPathLocal != null) 'foto_path_local': fotoPathLocal,
+      if (fotoUrl != null) 'foto_url': fotoUrl,
+      if (responsavelNome != null) 'responsavel_nome': responsavelNome,
+      if (responsavelCrea != null) 'responsavel_crea': responsavelCrea,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2655,6 +2773,9 @@ class InspecoesCampoLocalCompanion
       Value<String?>? latitude,
       Value<String?>? longitude,
       Value<String?>? fotoPathLocal,
+      Value<String?>? fotoUrl,
+      Value<String?>? responsavelNome,
+      Value<String?>? responsavelCrea,
       Value<String>? createdAt,
       Value<String>? updatedAt}) {
     return InspecoesCampoLocalCompanion(
@@ -2671,6 +2792,9 @@ class InspecoesCampoLocalCompanion
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       fotoPathLocal: fotoPathLocal ?? this.fotoPathLocal,
+      fotoUrl: fotoUrl ?? this.fotoUrl,
+      responsavelNome: responsavelNome ?? this.responsavelNome,
+      responsavelCrea: responsavelCrea ?? this.responsavelCrea,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2718,6 +2842,15 @@ class InspecoesCampoLocalCompanion
     if (fotoPathLocal.present) {
       map['foto_path_local'] = Variable<String>(fotoPathLocal.value);
     }
+    if (fotoUrl.present) {
+      map['foto_url'] = Variable<String>(fotoUrl.value);
+    }
+    if (responsavelNome.present) {
+      map['responsavel_nome'] = Variable<String>(responsavelNome.value);
+    }
+    if (responsavelCrea.present) {
+      map['responsavel_crea'] = Variable<String>(responsavelCrea.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -2743,6 +2876,9 @@ class InspecoesCampoLocalCompanion
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('fotoPathLocal: $fotoPathLocal, ')
+          ..write('fotoUrl: $fotoUrl, ')
+          ..write('responsavelNome: $responsavelNome, ')
+          ..write('responsavelCrea: $responsavelCrea, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -6156,6 +6292,9 @@ typedef $$InspecoesCampoLocalTableCreateCompanionBuilder
   Value<String?> latitude,
   Value<String?> longitude,
   Value<String?> fotoPathLocal,
+  Value<String?> fotoUrl,
+  Value<String?> responsavelNome,
+  Value<String?> responsavelCrea,
   required String createdAt,
   required String updatedAt,
 });
@@ -6174,6 +6313,9 @@ typedef $$InspecoesCampoLocalTableUpdateCompanionBuilder
   Value<String?> latitude,
   Value<String?> longitude,
   Value<String?> fotoPathLocal,
+  Value<String?> fotoUrl,
+  Value<String?> responsavelNome,
+  Value<String?> responsavelCrea,
   Value<String> createdAt,
   Value<String> updatedAt,
 });
@@ -6257,6 +6399,17 @@ class $$InspecoesCampoLocalTableFilterComposer
 
   ColumnFilters<String> get fotoPathLocal => $composableBuilder(
       column: $table.fotoPathLocal, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get fotoUrl => $composableBuilder(
+      column: $table.fotoUrl, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get responsavelNome => $composableBuilder(
+      column: $table.responsavelNome,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get responsavelCrea => $composableBuilder(
+      column: $table.responsavelCrea,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -6352,6 +6505,17 @@ class $$InspecoesCampoLocalTableOrderingComposer
       column: $table.fotoPathLocal,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get fotoUrl => $composableBuilder(
+      column: $table.fotoUrl, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get responsavelNome => $composableBuilder(
+      column: $table.responsavelNome,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get responsavelCrea => $composableBuilder(
+      column: $table.responsavelCrea,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -6441,6 +6605,15 @@ class $$InspecoesCampoLocalTableAnnotationComposer
   GeneratedColumn<String> get fotoPathLocal => $composableBuilder(
       column: $table.fotoPathLocal, builder: (column) => column);
 
+  GeneratedColumn<String> get fotoUrl =>
+      $composableBuilder(column: $table.fotoUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get responsavelNome => $composableBuilder(
+      column: $table.responsavelNome, builder: (column) => column);
+
+  GeneratedColumn<String> get responsavelCrea => $composableBuilder(
+      column: $table.responsavelCrea, builder: (column) => column);
+
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6527,6 +6700,9 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             Value<String?> latitude = const Value.absent(),
             Value<String?> longitude = const Value.absent(),
             Value<String?> fotoPathLocal = const Value.absent(),
+            Value<String?> fotoUrl = const Value.absent(),
+            Value<String?> responsavelNome = const Value.absent(),
+            Value<String?> responsavelCrea = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
           }) =>
@@ -6544,6 +6720,9 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             latitude: latitude,
             longitude: longitude,
             fotoPathLocal: fotoPathLocal,
+            fotoUrl: fotoUrl,
+            responsavelNome: responsavelNome,
+            responsavelCrea: responsavelCrea,
             createdAt: createdAt,
             updatedAt: updatedAt,
           ),
@@ -6561,6 +6740,9 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             Value<String?> latitude = const Value.absent(),
             Value<String?> longitude = const Value.absent(),
             Value<String?> fotoPathLocal = const Value.absent(),
+            Value<String?> fotoUrl = const Value.absent(),
+            Value<String?> responsavelNome = const Value.absent(),
+            Value<String?> responsavelCrea = const Value.absent(),
             required String createdAt,
             required String updatedAt,
           }) =>
@@ -6578,6 +6760,9 @@ class $$InspecoesCampoLocalTableTableManager extends RootTableManager<
             latitude: latitude,
             longitude: longitude,
             fotoPathLocal: fotoPathLocal,
+            fotoUrl: fotoUrl,
+            responsavelNome: responsavelNome,
+            responsavelCrea: responsavelCrea,
             createdAt: createdAt,
             updatedAt: updatedAt,
           ),

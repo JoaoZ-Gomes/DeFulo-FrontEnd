@@ -95,10 +95,15 @@ void main() {
     final app = await abrirCadastro(tester, servidor);
     await tocar(tester, find.text('Engenheiro'));
     expect(find.textContaining('precisa aprovar'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(
+            TextFormField, 'CREA (opcional, necessário para o PDF do laudo)'),
+        'BA-12345/D');
     await preencher(tester);
     await tocar(tester, botao);
 
     expect(servidor.total('/api/engenheiros'), 1);
+    expect((servidor.chamadas.single.data as Map)['crea'], 'BA-12345/D');
     expect(servidor.total('/login'), 0);
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.textContaining('administrador aprovar'), findsOneWidget);

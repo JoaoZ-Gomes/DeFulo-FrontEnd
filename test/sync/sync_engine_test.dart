@@ -11,6 +11,8 @@ import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/core/sync/engine/sync_engine.dart';
 import 'package:defulo/features/evento/model/evento_repository.dart';
 import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
+import 'package:defulo/features/inspecao/model/inspecao_model.dart';
+import 'package:defulo/features/inspecao/repository/inspecao_repository.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
@@ -243,6 +245,52 @@ void main() {
     expect(laudo.estagioFenologico, 'ENCHIMENTOGRAOS');
     expect(laudo.talhaoId, 4);
     expect(laudo.pragas, '["Trips"]');
+  });
+
+  test('laudo envia o conteúdo da foto e volta com o responsável', () async {
+    final pasta = Directory.systemTemp.createTempSync('defulo_foto');
+    addTearDown(() => pasta.deleteSync(recursive: true));
+    final foto = File('${pasta.path}/foto.jpg')..writeAsBytesSync([1, 2, 3]);
+    await db.vincularIds('FAZENDA', 3, 30);
+    await db.vincularIds('TALHAO', 4, 40);
+    final agora = DateTime.now();
+    await InspecaoRepository(db).salvarInspecao(InspecaoLocal(
+      fazendaId: 3,
+      talhaoId: 4,
+      estagioFenologico: EstagioFenologico.vegetativo,
+      nivelInfestacao: NivelInfestacao.ausente,
+      latitude: '-11.3',
+      longitude: '-41.8',
+      fotoPathLocal: foto.path,
+      createdAt: agora,
+      updatedAt: agora,
+    ));
+    // A foto não ocupa a fila, só o caminho dela.
+    expect(
+        (await db.getPendingItems()).single.payload, isNot(contains('Base64')));
+    servidor.pull = [
+      _item('INSPECAO_FITOSSANITARIA', 500, {
+        'fazendaId': 30,
+        'talhaoId': 40,
+        'estagioFenologico': 'VEGETATIVO',
+        'nivelInfestacao': 'AUSENTE',
+        'latitude': '-11.3',
+        'longitude': '-41.8',
+        'fotoUrl': '/api/files/inspecoes/x.jpg',
+        'responsavelNome': 'Ana',
+        'responsavelCrea': 'BA-1',
+      }),
+    ];
+    await engine.startSync();
+
+    final enviado = servidor.recebidos.single['payload'] as Map;
+    expect(enviado['fotoBase64'], base64Encode([1, 2, 3]));
+    expect(enviado, isNot(contains('fotoPathLocal')));
+    expect(enviado['latitude'], '-11.3');
+    final laudo = (await db.select(db.inspecoesCampoLocal).get()).single;
+    expect(laudo.fotoPathLocal, foto.path);
+    expect(laudo.fotoUrl, '/api/files/inspecoes/x.jpg');
+    expect(laudo.responsavelCrea, 'BA-1');
   });
 
   test('não faz pull quando o envio falhou por falta de rede', () async {

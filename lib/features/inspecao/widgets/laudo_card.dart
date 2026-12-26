@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:defulo/core/database/database.dart';
 import 'package:defulo/core/theme/app_tokens.dart';
 import 'package:defulo/features/inspecao/model/inspecao_model.dart';
+import 'package:defulo/features/inspecao/model/laudo.dart';
 import 'package:defulo/features/inspecao/widgets/cor_do_nivel.dart';
 import 'package:defulo/features/inspecao/widgets/status_do_laudo.dart';
 import 'package:defulo/shared/formatos.dart';
@@ -11,29 +10,20 @@ import 'package:defulo/shared/widgets/defulo_card.dart';
 import 'package:defulo/shared/widgets/status_badge.dart';
 import 'package:flutter/material.dart';
 
-/// Laudo na lista. Mostra o texto completo: ainda não há tela de detalhe.
+/// Laudo na lista.
 class LaudoCard extends StatelessWidget {
   final InspecoesCampoLocalData laudo;
 
-  const LaudoCard({super.key, required this.laudo});
+  final VoidCallback aoAbrir;
 
-  List<String> get _pragas {
-    try {
-      return (jsonDecode(laudo.pragas) as List)
-          .cast<String>()
-          .map(PragasComuns.nomePopular)
-          .toList();
-    } catch (_) {
-      return const [];
-    }
-  }
+  const LaudoCard({super.key, required this.laudo, required this.aoAbrir});
 
   @override
   Widget build(BuildContext context) {
-    final nivel = NivelInfestacao.fromString(laudo.nivelInfestacao);
-    final estagio = EstagioFenologico.fromString(laudo.estagioFenologico);
+    final nivel = laudo.nivel;
+    final estagio = laudo.estagio;
     final status = StatusDoLaudo.deCodigo(laudo.statusSync);
-    final pragas = _pragas;
+    final pragas = laudo.pragasDetectadas.map(PragasComuns.nomePopular);
     final observacoes = laudo.observacoesTecnicas ?? '';
     final recomendacao = laudo.recomendacaoManejo ?? '';
 
@@ -45,7 +35,7 @@ class LaudoCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  Formatos.dataHora(DateTime.parse(laudo.createdAt)),
+                  Formatos.dataHora(laudo.data),
                   style: context.textos.bodySmall,
                 ),
               ),
@@ -92,6 +82,14 @@ class LaudoCard extends StatelessWidget {
               cor: context.cores.erro,
             ),
           ],
+          const SizedBox(height: AppEspacos.sm),
+          OutlinedButton.icon(
+            onPressed: aoAbrir,
+            icon: Icon(laudo.temFoto
+                ? Icons.photo_outlined
+                : Icons.description_outlined),
+            label: Text(laudo.temFoto ? 'Ver laudo e foto' : 'Ver laudo'),
+          ),
         ],
       ),
     );

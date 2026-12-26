@@ -155,6 +155,8 @@ class _MeusDadosScreenState extends ConsumerState<MeusDadosScreen> {
                     ('E-mail', conta.email, Icons.email_outlined),
                     ('Telefone', ou(conta.telefone), Icons.phone_outlined),
                     ('CPF', ou(conta.cpf), Icons.badge_outlined),
+                    if (conta.ehEngenheiro)
+                      ('CREA', ou(conta.crea), Icons.verified_outlined),
                     ('Perfil', conta.perfilDescricao, Icons.work_outline),
                     (
                       'Conta criada em',

@@ -24,6 +24,7 @@ class Cadastro {
   final String email;
   final String senha;
   final String? telefone;
+  final String? crea;
 
   const Cadastro({
     required this.tipo,
@@ -31,6 +32,7 @@ class Cadastro {
     required this.email,
     required this.senha,
     this.telefone,
+    this.crea,
   });
 
   /// Cria a conta no servidor. Lança [DioException] se ele recusar.
@@ -41,6 +43,7 @@ class Cadastro {
           'email': email,
           'senha': senha,
           'telefone': telefone,
+          if (tipo == TipoDeConta.engenheiro) 'crea': crea,
         },
       );
 }
