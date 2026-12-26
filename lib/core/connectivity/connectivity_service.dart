@@ -1,7 +1,8 @@
-import 'package:dio/dio.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:logger/logger.dart';
 import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 
 /// Serviço de Conectividade com 3 camadas de verificação
 ///
@@ -125,7 +126,7 @@ class ConnectivityService {
       final stopwatch = Stopwatch()..start();
 
       final response = await _dio
-          .get(
+          .get<dynamic>(
             '$_baseUrl/api/health',
             options: Options(
               receiveTimeout: _healthCheckTimeout,

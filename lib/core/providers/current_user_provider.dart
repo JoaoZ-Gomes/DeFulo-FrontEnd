@@ -1,9 +1,8 @@
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/core/services/auth_service.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../database/database.dart';
-import '../services/auth_service.dart';
-import 'database_provider.dart';
 
 /// Garante que a pessoa conectada exista em `usuarios_local`, ligada ao id dela
 /// no servidor, e devolve o id local. Fazendas referenciam esse id.

@@ -1,12 +1,13 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
-import '../config/api_config.dart';
-import '../connectivity/connectivity_providers.dart';
-import '../providers/current_user_provider.dart';
-import '../providers/database_provider.dart';
-import '../services/api_client.dart';
-import 'background_sync_service.dart';
-import 'engine/sync_engine.dart';
+import 'package:defulo/core/config/api_config.dart';
+import 'package:defulo/core/connectivity/connectivity_providers.dart';
+import 'package:defulo/core/providers/current_user_provider.dart';
+import 'package:defulo/core/providers/database_provider.dart';
+import 'package:defulo/core/services/api_client.dart';
+import 'package:defulo/core/sync/background_sync_service.dart';
+import 'package:defulo/core/sync/engine/sync_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final syncEngineProvider = FutureProvider<SyncEngine>((ref) async {
   final db = await ref.watch(deFuloDatabaseProvider.future);
@@ -32,7 +33,7 @@ final sincronizacaoProvider =
     db: await ref.watch(deFuloDatabaseProvider.future),
   );
   ref.onDispose(service.dispose);
-  service.initialize();
+  unawaited(service.initialize());
   return service;
 });
 

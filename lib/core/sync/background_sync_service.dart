@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import '../connectivity/connectivity_service.dart';
-import '../database/database.dart';
-import 'engine/sync_engine.dart';
+import 'package:defulo/core/connectivity/connectivity_service.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/sync/engine/sync_engine.dart';
 
 /// Decide quando sincronizar enquanto o app está aberto: ao abrir, ao voltar a
 /// conexão, ao salvar algo novo e a cada cinco minutos.

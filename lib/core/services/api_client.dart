@@ -1,7 +1,6 @@
+import 'package:defulo/core/services/auth_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'auth_service.dart';
 
 /// Cliente HTTP da API: envia o token e o renova quando vence.
 final dioProvider = Provider<Dio>((ref) {

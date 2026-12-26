@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+import 'package:defulo/core/connectivity/connectivity_service.dart';
+import 'package:defulo/core/database/database.dart';
+import 'package:defulo/core/sync/conflict/conflict_resolver.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
-import '../../connectivity/connectivity_service.dart';
-import '../../database/database.dart';
-import '../conflict/conflict_resolver.dart';
 
 /// Motor principal de sincronização offline-first
 ///
@@ -343,8 +344,8 @@ class SyncEngine {
 
   /// V7: VERIFICAR CONFLITO DE VERSÃO (OCC)
   Future<bool> _checkVersionConflict(SyncQueueData item) async {
-    if (item.operation == 'CREATE')
-      return false; // CREATE não tem versão conflitante
+    // CREATE não tem versão conflitante
+    if (item.operation == 'CREATE') return false;
 
     try {
       // Buscar versão remota do recurso
@@ -389,7 +390,7 @@ class SyncEngine {
         ]
       };
 
-      final response = await _dio.post(
+      final response = await _dio.post<dynamic>(
         '$_baseUrl/api/sync/push',
         data: pushRequest,
         options: Options(receiveTimeout: const Duration(seconds: 10)),
@@ -520,7 +521,7 @@ class SyncEngine {
     try {
       final lastSyncTime = await _db.getLastSyncTimestamp();
 
-      final response = await _dio.get(
+      final response = await _dio.get<dynamic>(
         '$_baseUrl/api/sync/pull',
         queryParameters: {'since': lastSyncTime.toIso8601String()},
         options: Options(receiveTimeout: const Duration(seconds: 15)),
@@ -622,8 +623,9 @@ class SyncEngine {
     Future<int> pai(String tipoPai, String campo) async {
       final remoto = d[campo] as int;
       final local = await _db.idLocalDe(tipoPai, remoto);
-      if (local == null)
+      if (local == null) {
         throw StateError('$tipoPai $remoto não está no aparelho');
+      }
       return local;
     }
 

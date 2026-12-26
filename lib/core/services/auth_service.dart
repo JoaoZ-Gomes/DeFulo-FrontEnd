@@ -1,13 +1,12 @@
 import 'dart:async';
 
+import 'package:defulo/core/config/api_config.dart';
+import 'package:defulo/core/services/sessao.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
-import '../config/api_config.dart';
-import 'sessao.dart';
-
-export 'sessao.dart' show Usuario;
+export 'package:defulo/core/services/sessao.dart' show Usuario;
 
 /// Login recusado, com uma mensagem pronta para mostrar na tela.
 class FalhaDeLogin implements Exception {
