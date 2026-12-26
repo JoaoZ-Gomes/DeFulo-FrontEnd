@@ -29,6 +29,7 @@ import 'package:defulo/features/talhao/screens/talhoes_screen.dart';
 import 'package:defulo/features/usuario/screens/editar_dados_screen.dart';
 import 'package:defulo/features/usuario/screens/meus_dados_screen.dart';
 import 'package:defulo/features/usuario/screens/perfil_screen.dart';
+import 'package:defulo/features/usuario/screens/trocar_senha_screen.dart';
 import 'package:defulo/features/usuario/screens/usuarios_screen.dart';
 import 'package:defulo/shared/widgets/connectivity_wrapper.dart';
 import 'package:dio/dio.dart';
@@ -107,6 +108,7 @@ final _telas = <String, Widget Function()>{
   'perfil do adm': PerfilScreen.new,
   'usuários (adm)': UsuariosScreen.new,
   'meus dados': () => const MeusDadosScreen(usuarioId: 77),
+  'trocar senha': TrocarSenhaScreen.new,
   'editar dados': () => const EditarDadosScreen(usuarioId: 77),
 };
 

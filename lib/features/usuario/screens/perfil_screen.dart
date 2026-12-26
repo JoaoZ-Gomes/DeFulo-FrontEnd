@@ -6,6 +6,7 @@ import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/features/usuario/providers/saida_provider.dart';
 import 'package:defulo/features/usuario/screens/editar_dados_screen.dart';
 import 'package:defulo/features/usuario/screens/meus_dados_screen.dart';
+import 'package:defulo/features/usuario/screens/trocar_senha_screen.dart';
 import 'package:defulo/features/usuario/screens/usuarios_screen.dart';
 import 'package:defulo/features/usuario/widgets/escolha_de_saida.dart';
 import 'package:defulo/features/usuario/widgets/escolha_de_tema.dart';
@@ -107,7 +108,14 @@ class PerfilScreen extends ConsumerWidget {
                       const SizedBox(height: AppEspacos.lg),
                     ],
                     if (usuario != null) ...[
-                      const TituloDeSecao('Privacidade'),
+                      const TituloDeSecao('Conta'),
+                      ItemDeNavegacao(
+                        icone: Icons.lock_outline_rounded,
+                        titulo: 'Trocar senha',
+                        detalhe: 'Desconecta os outros aparelhos',
+                        aoTocar: () => context.abrir(const TrocarSenhaScreen()),
+                      ),
+                      const SizedBox(height: AppEspacos.xs),
                       ItemDeNavegacao(
                         icone: Icons.privacy_tip_outlined,
                         titulo: 'Meus dados',
