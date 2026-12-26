@@ -2,6 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'connectivity_service.dart';
 
+/// URL do backend, definida por ambiente no build:
+/// `flutter run --dart-define-from-file=.env` (modelo em `.env.example`).
+const apiBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'http://localhost:8080',
+);
+
 /// Provider base para o Dio (cliente HTTP)
 final dioProvider = Provider<Dio>((ref) {
   return Dio(BaseOptions(
@@ -19,8 +26,7 @@ final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
   
   final service = ConnectivityService(
     dio: dio,
-    // TODO: Substituir pela URL real do backend em produção
-    baseUrl: 'http://localhost:8080',
+    baseUrl: apiBaseUrl,
   );
 
   // Inicializa o serviço (dispara o listener interno)
