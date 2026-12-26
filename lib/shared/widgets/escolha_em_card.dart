@@ -3,12 +3,20 @@ import 'package:defulo/shared/widgets/defulo_card.dart';
 import 'package:defulo/shared/widgets/info_tile.dart';
 import 'package:flutter/material.dart';
 
-/// Talhão inspecionado, com a opção de escolher ou trocar.
-class TalhaoDoLaudo extends StatelessWidget {
+/// Registro escolhido em uma lista, com a opção de escolher ou trocar.
+class EscolhaEmCard extends StatelessWidget {
+  final IconData icone;
+  final String rotulo;
   final String? nome;
   final VoidCallback? aoEscolher;
 
-  const TalhaoDoLaudo({super.key, required this.nome, this.aoEscolher});
+  const EscolhaEmCard({
+    super.key,
+    required this.icone,
+    required this.rotulo,
+    required this.nome,
+    this.aoEscolher,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +27,8 @@ class TalhaoDoLaudo extends StatelessWidget {
         children: [
           Expanded(
             child: InfoTile(
-              icon: Icons.map_outlined,
-              label: 'Talhão selecionado',
+              icon: icone,
+              label: rotulo,
               value: nome ?? 'Nenhum',
             ),
           ),

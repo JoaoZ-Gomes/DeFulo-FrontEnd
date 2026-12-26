@@ -5,11 +5,11 @@ import 'package:defulo/features/inspecao/providers/inspecao_providers.dart';
 import 'package:defulo/features/inspecao/widgets/escolha_de_nivel.dart';
 import 'package:defulo/features/inspecao/widgets/escolha_de_pragas.dart';
 import 'package:defulo/features/inspecao/widgets/secao_do_laudo.dart';
-import 'package:defulo/features/inspecao/widgets/talhao_do_laudo.dart';
 import 'package:defulo/features/talhao/model/talhao_repository.dart';
 import 'package:defulo/features/talhao/providers/talhao_providers.dart';
 import 'package:defulo/shared/dialogos.dart';
 import 'package:defulo/shared/widgets/defulo_text_input.dart';
+import 'package:defulo/shared/widgets/escolha_em_card.dart';
 import 'package:defulo/shared/widgets/formulario_padrao.dart';
 import 'package:defulo/shared/widgets/grade_de_opcoes.dart';
 import 'package:defulo/shared/widgets/sem_permissao.dart';
@@ -147,7 +147,9 @@ class _InspecaoFormScreenState extends ConsumerState<InspecaoFormScreen> {
         SecaoDoLaudo(
           numero: 1,
           titulo: 'Local da Inspeção',
-          child: TalhaoDoLaudo(
+          child: EscolhaEmCard(
+            icone: Icons.map_outlined,
+            rotulo: 'Talhão selecionado',
             nome: talhao == null
                 ? null
                 : '${talhao.nome} · ${_nomeDaFazenda(talhao.fazendaId)}',

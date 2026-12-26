@@ -92,6 +92,7 @@ final _telas = <String, Widget Function()>{
   'principal offline': () => const ConnectivityWrapper(child: MainTabScreen()),
   'fazendas': FazendasScreen.new,
   'nova fazenda': NovaFazendaScreen.new,
+  'nova fazenda do adm': NovaFazendaScreen.new,
   'editar fazenda': () => NovaFazendaScreen(fazendaExistente: _fazenda),
   'fazenda': () => const FazendaDetailScreen(fazendaId: 1),
   'talhões': TalhoesScreen.new,

@@ -1,4 +1,5 @@
 import 'package:defulo/core/providers/current_user_provider.dart';
+import 'package:defulo/core/providers/database_provider.dart';
 import 'package:defulo/core/services/auth_service.dart';
 import 'package:defulo/features/fazenda/model/fazenda_repository.dart';
 import 'package:defulo/features/fazenda/providers/fazenda_providers.dart';
@@ -6,10 +7,12 @@ import 'package:defulo/shared/dialogos.dart';
 import 'package:defulo/shared/formatos.dart';
 import 'package:defulo/shared/validadores.dart';
 import 'package:defulo/shared/widgets/defulo_text_input.dart';
+import 'package:defulo/shared/widgets/escolha_em_card.dart';
 import 'package:defulo/shared/widgets/formulario_padrao.dart';
 import 'package:defulo/shared/widgets/sem_permissao.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logger/logger.dart';
 
 /// Cadastro de fazenda ou, com [fazendaExistente], edição.
 class NovaFazendaScreen extends ConsumerStatefulWidget {
@@ -31,6 +34,9 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
     text: Formatos.numeroParaCampo(widget.fazendaExistente?.areaTotal),
   );
 
+  /// Dono escolhido pelo administrador.
+  Usuario? _produtor;
+
   bool get _editando => widget.fazendaExistente != null;
 
   @override
@@ -41,12 +47,55 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
     super.dispose();
   }
 
+  bool get _escolheProdutor =>
+      !_editando &&
+      (ref.read(authStateProvider).valueOrNull?.escolheProdutor ?? false);
+
+  Future<void> _escolherProdutor() async {
+    final List<Usuario> produtores;
+    try {
+      produtores = await ref.read(produtoresProvider.future);
+    } catch (e) {
+      Logger().e('Falha ao listar os produtores', error: e);
+      if (mounted) {
+        mostrarAviso(context, 'Não foi possível carregar os produtores.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (produtores.isEmpty) {
+      mostrarAviso(context, 'Nenhum produtor cadastrado ainda.');
+      return;
+    }
+    final escolhido = await escolherEmLista(
+      context,
+      titulo: 'De quem é a fazenda?',
+      itens: produtores,
+      icone: Icons.person_outline,
+      nome: (p) => p.nome,
+      detalhe: (p) => p.email.contains('@') ? p.email : null,
+    );
+    if (escolhido != null && mounted) setState(() => _produtor = escolhido);
+  }
+
+  /// Id local do dono da fazenda.
+  Future<int?> _donoLocal() async {
+    if (!_escolheProdutor) {
+      return ref.read(currentUsuarioLocalIdProvider.future);
+    }
+    final db = await ref.read(deFuloDatabaseProvider.future);
+    return registrarUsuarioLocal(db, _produtor!);
+  }
+
   Future<void> _salvar() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_escolheProdutor && _produtor == null) {
+      mostrarAviso(context, 'Escolha de qual produtor é a fazenda.');
+      return;
+    }
 
     final existente = widget.fazendaExistente;
-    final produtorId = existente?.produtorId ??
-        await ref.read(currentUsuarioLocalIdProvider.future);
+    final produtorId = existente?.produtorId ?? await _donoLocal();
     if (!mounted) return;
     if (produtorId == null) {
       mostrarAviso(context, 'Não foi possível identificar o produtor logado.');
@@ -88,7 +137,8 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
         titulo: 'Fazenda',
         mensagem: _editando
             ? 'Seu perfil não pode alterar fazendas.'
-            : 'Pelo app, a fazenda é cadastrada pelo próprio produtor.',
+            : 'A fazenda é cadastrada pelo próprio produtor ou por um '
+                'administrador.',
       );
     }
 
@@ -99,6 +149,13 @@ class _NovaFazendaScreenState extends ConsumerState<NovaFazendaScreen> {
       salvando: ref.watch(fazendaFormProvider).isLoading,
       aoSalvar: _salvar,
       campos: [
+        if (_escolheProdutor)
+          EscolhaEmCard(
+            icone: Icons.person_outline,
+            rotulo: 'Produtor',
+            nome: _produtor?.nome,
+            aoEscolher: _escolherProdutor,
+          ),
         DeFuloTextInput(
           label: 'Nome da fazenda',
           hint: 'Ex.: Fazenda Boa Vista',
