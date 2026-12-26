@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/database.dart';
+import '../../../core/repository/exclusao_recusada.dart';
 
 // ============================================================================
 // MODELO DE DOMÍNIO — TalhaoLocal
@@ -165,14 +166,29 @@ class TalhaoRepository {
     });
   }
 
-  /// Remove um talhão (e seus eventos de manejo) e enfileira DELETE no sync.
+  /// Remove um talhão e enfileira DELETE no sync.
+  ///
+  /// Lança [ExclusaoRecusada] se ele ainda tem eventos ou laudos.
   Future<void> deletar(int id) async {
     final agora = DateTime.now().toUtc().toIso8601String();
     final localUuid = _uuid.v4();
     final deviceId = await _db.getDeviceId();
 
     return _db.transaction(() async {
-      await (_db.delete(_db.eventosManejosLocal)..where((tbl) => tbl.talhaoId.equals(id))).go();
+      final eventos = await (_db.select(_db.eventosManejosLocal)
+            ..where((tbl) => tbl.talhaoId.equals(id)))
+          .get();
+      if (eventos.isNotEmpty) {
+        throw const ExclusaoRecusada(
+            'Este talhão ainda tem eventos. Exclua os eventos primeiro.');
+      }
+      final laudos = await (_db.select(_db.inspecoesCampoLocal)
+            ..where((tbl) => tbl.talhaoId.equals(id)))
+          .get();
+      if (laudos.isNotEmpty) {
+        throw const ExclusaoRecusada(
+            'Este talhão tem laudos de inspeção e não pode ser excluído.');
+      }
       await (_db.delete(_db.talhoesLocal)..where((tbl) => tbl.id.equals(id))).go();
 
       final payloadJson = jsonEncode({'id': id});
